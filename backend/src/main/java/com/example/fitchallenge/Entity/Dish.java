@@ -61,6 +61,14 @@ public class Dish {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    /** Khối lượng 1 khẩu phần (gram). Null = chưa có dữ liệu. */
+    @Column(name = "serving_weight_g")
+    private Integer servingWeightG;
+
+    /** Công thức nấu — lưu dạng JSON array các bước (chuỗi). Null = chưa có. */
+    @Column(name = "recipe_steps", columnDefinition = "TEXT")
+    private String recipeSteps;
+
     @JsonIgnore
     @OneToMany(mappedBy = "dish", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
