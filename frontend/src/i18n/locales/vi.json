@@ -20,7 +20,10 @@
     "operatorId": "Mã người dùng: {{id}}"
   },
   "dashboard": {
-    "syncingProfile": "Đang đồng bộ hồ sơ..."
+    "syncingProfile": "Đang đồng bộ hồ sơ...",
+    "profileLoadErrorTitle": "Không tải được hồ sơ",
+    "profileLoadErrorBody": "Máy chủ chưa phản hồi hoặc mạng đang gián đoạn. Hồ sơ của bạn không bị thay đổi — hãy thử lại sau ít giây.",
+    "retry": "Thử lại"
   },
   "auth": {
     "loginTitle": "Đăng nhập",

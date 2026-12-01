@@ -48,6 +48,12 @@ function ensureSaved(response: ApiResponse<SaveEnvelope>): SaveEnvelope | undefi
   return body;
 }
 
+/** Kết quả tải hồ sơ cơ thể: có hồ sơ / chưa có (API trả lời thành công) / lỗi tải. */
+export type BodyProfileLoadResult =
+  | { status: 'ok'; profile: UserBodyProfile }
+  | { status: 'empty' }
+  | { status: 'error' };
+
 export interface UserStats {
   totalWorkouts: number;
   completedChallenges: number;
@@ -321,6 +327,35 @@ class UserService {
   saveHealthProfile = async (payload: Record<string, unknown>): Promise<SaveEnvelope | undefined> => {
     const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.HEALTH.PROFILE, payload);
     return ensureSaved(response);
+  };
+
+  /**
+   * Tải hồ sơ cơ thể và phân biệt rõ "chưa có hồ sơ" với "không tải được".
+   * Backend trả HTTP 200 + `{success:false, message:"Body profile not found"}` khi
+   * người dùng chưa onboarding, và cũng HTTP 200 + `{success:false, message:"Error…"}`
+   * khi lỗi phía máy chủ — chỉ trường hợp đầu (hoặc HTTP 404) mới là `empty`.
+   * Lỗi mạng, 5xx, timeout, phản hồi lạ → `error`, để màn hình không đẩy người
+   * dùng cũ về onboarding và ghi đè hồ sơ thật (QA-02).
+   */
+  loadBodyProfile = async (): Promise<BodyProfileLoadResult> => {
+    const response = await apiClient.get<unknown>(API_ENDPOINTS.USER.BODY_PROFILE);
+    if (!response.success) {
+      if (response.error?.code === 'HTTP_404') return { status: 'empty' };
+      return { status: 'error' };
+    }
+    const body = response.data;
+    if (!body || typeof body !== 'object') return { status: 'error' };
+    const env = body as { success?: unknown; message?: unknown; data?: unknown };
+    if (env.success === false) {
+      const msg = typeof env.message === 'string' ? env.message : '';
+      return msg.trim().toLowerCase() === 'body profile not found' ? { status: 'empty' } : { status: 'error' };
+    }
+    const profile = env.success === true ? env.data : body;
+    if (!profile || typeof profile !== 'object') {
+      // success:true mà không có data: API đã trả lời thành công → coi là chưa có hồ sơ.
+      return env.success === true ? { status: 'empty' } : { status: 'error' };
+    }
+    return { status: 'ok', profile: profile as UserBodyProfile };
   };
 
   getBodyProfile = async (): Promise<UserBodyProfile | null> => {
