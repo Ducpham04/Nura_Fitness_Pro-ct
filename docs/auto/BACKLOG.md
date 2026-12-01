@@ -23,7 +23,7 @@ Ký hiệu: `[ ]` chưa làm · `[x]` xong · `[!]` kẹt (xem QUESTIONS.md). Ư
 
 ## Sửa lỗi
 <!-- Agent điền từ A02/A03 và INBOX. Mỗi dòng: - [ ] **UX-01 (P1) [Trang]** mô tả — cách tái hiện — xong khi: ... -->
-- [ ] **UX-01 (P2) [Đăng nhập/Đăng ký]** Ở khổ 390×844, hai nút tab "ĐĂNG NHẬP" / "ĐĂNG KÝ" trong modal bị xuống 2 dòng, trông chật — mở `/login` trên mobile (ảnh `audit/A01/login-mobile.png`) — xong khi: chữ tab nằm trên 1 dòng ở 360–390px, không tràn, vẫn đủ vùng chạm ≥ 44px.
+- [x] **UX-01 (P2) [Đăng nhập/Đăng ký]** *(01/12, ui: tab 1 dòng, cao 44px ở 320–414px; desktop giữ nguyên)* Ở khổ 390×844, hai nút tab "ĐĂNG NHẬP" / "ĐĂNG KÝ" trong modal bị xuống 2 dòng, trông chật — mở `/login` trên mobile (ảnh `audit/A01/login-mobile.png`) — xong khi: chữ tab nằm trên 1 dòng ở 360–390px, không tràn, vẫn đủ vùng chạm ≥ 44px.
 - [x] **UX-02 (P1) [Toàn frontend]** *(01/12, ui: typecheck sạch; lint 312 → 302, còn lại toàn bộ là `no-explicit-any`)* `npm run typecheck` đang lỗi sẵn 4 chỗ (`AuthModal.tsx` import thừa `AlertTriangle`, `MealViewEnhanced.tsx` biến thừa `needShoppingCount`, `AdminPanel.tsx:1526,1552` render giá trị `unknown`) và `npm run lint` báo 312 lỗi, nên bước 6 của quy trình không thể xanh — xong khi: typecheck sạch; lint không tăng lỗi mới (ghi số lỗi còn lại vào PROGRESS).
 
 - [ ] **UX-03 (P2) [Dashboard → Góp ý]** Gửi góp ý thất bại bị nuốt im lặng (`DashboardLayout.tsx:85`, `catch { // silent }`), người dùng tưởng đã gửi — tái hiện: tắt mạng rồi gửi góp ý — xong khi: hiện lỗi + nút thử lại. Vi phạm X1. *(subagent soát UX-02 phát hiện)*

@@ -31,3 +31,9 @@
 - Chấm 48 mã STANDARDS bằng đọc code: 1 Đạt (F2), 26 Một phần, 21 Chưa có → `audit/GAP.md`. Ghi kèm PR #7 sẽ cải thiện R1/R2/R3/F8 (thêm V25, V26; không đụng V1–V24).
 - Thêm STD-01…18 vào BACKLOG, 3 P0 mới: onboarding không hỏi đối tượng đặc biệt + không chặn mục tiêu BMI < 18,5 (STD-01), lọc dị ứng chỉ theo tên món, `food_allergens` không dùng (STD-02), tick "đã ăn" lỗi bị nuốt (STD-03). Thêm Q02 (xoá dữ liệu khi xoá tài khoản), Q03 (giới hạn 3 log/ngày), Q04 (màu nhấn #CCFF00 hay #D4FF00).
 - Tự soát bằng subagent: đối chiếu ~25 bằng chứng, đúng gần hết; đã sửa P1 (H2, N1, F6 hạ xuống "Một phần"; thêm "xong khi" cho 5 dòng STD; ghi rõ chỗ trùng D06/DATA-xx). Chỉ sửa tài liệu nên không chạy typecheck/build.
+
+## 2026-12-01 19:20 (giờ VN) · agent ui · UX-01 Tab Đăng nhập/Đăng ký trên mobile → [x]
+- Review Codex trên PR #8: không có comment mới. Maven Central vẫn bị chặn (403) nên A01 giữ [!], A02 vẫn cần backend; chọn UX-01. Mục Codex trong INBOX đã xử lý từ 640db61, chỉ đánh dấu.
+- `AuthModal.tsx`: tab `whitespace-nowrap`, chữ 11px/`tracking-wide` trên mobile, cao 44px (từ `sm` trở lên giữ nguyên kích thước cũ); nút đóng 44×44 trên mobile; header/body `px-4` trên mobile; logo co lại được (`min-w-0 overflow-hidden`) và ẩn chữ "viway" dưới 380px (vẫn còn biểu tượng). Thêm `type="button"`, nhóm tab dùng `role="group"` + `aria-pressed`.
+- Kiểm tra: Playwright đo 320/360/375/380/385/390/414/1440px, tab 1 dòng, không tràn header; ảnh trước/sau ở `audit/UX-01/` (desktop 1440×900, mobile 390×844, 360×740). `typecheck` sạch, lint 302 lỗi (không tăng), `vite build` OK. 3–4 console error trên `/login` có sẵn từ trước (không có backend), không đổi.
+- Tự soát bằng subagent: không P0/P1; đã sửa 2 P2 (header sát mép ở 380–389px → logo co lại được; ARIA tab thiếu → đổi sang `aria-pressed`).
