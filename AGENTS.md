@@ -12,7 +12,16 @@ Hồ sơ làm việc tự động nằm ở `docs/auto/`:
 - `QUESTIONS.md`: chỗ cần Đức quyết định
 - `audit/`: ảnh chụp và báo cáo audit
 
+## Ba agent, ba làn (đọc kỹ để không giẫm chân nhau)
+Lịch chạy cho bạn biết bạn là agent nào. Mỗi agent **chỉ lấy việc trong làn của mình**:
+- **UI/UX** (`ui`): A01 nếu chưa xong, A02, mọi `UX-*`, D06, D07, và việc `[Đức]` thuộc về giao diện.
+- **Dữ liệu** (`data`): A01 nếu chưa xong, A03, A04, A05, D01–D05, D08, mọi `DATA-*` và `STD-*`, và việc `[Đức]` thuộc về dữ liệu/công thức.
+- **QA** (`qa`): **không sửa code sản phẩm.** Dựng app local, chạy các luồng chính như người dùng thật bằng Playwright (desktop + mobile), rồi ghi lỗi mới vào cuối `INBOX.md` với tiền tố `[QA]` (trang, cách tái hiện, mã tiêu chuẩn). Kiểm tra lại các việc đã đánh `[x]`: nếu thấy vẫn lỗi thì mở lại thành `[ ]` và ghi lý do. Được viết test e2e trong `frontend/e2e/` (Z01). Lượt cuối (tối 05/12) viết `docs/auto/REPORT.md` (Z02).
+Nếu A01 chưa xong thì agent nào chạy trước cũng làm A01. Nếu làn của mình hết việc thì lấy việc P2 của làn kia.
+Các agent chạy so le nhau 2 tiếng trên cùng nhánh `auto/dev`. **Trước khi push luôn chạy `git pull --rebase origin auto/dev`**. Nếu xung đột ở file `docs/auto/*` thì giữ cả hai phần nội dung.
+
 ## Mỗi lượt chạy
+0. **Báo lên dashboard ngay khi bắt đầu** (xem mục "Dashboard" bên dưới).
 1. `git fetch origin auto/dev --depth=50 && git checkout auto/dev`. Nếu nhánh chưa có thì tạo từ `main`.
 2. Đọc `docs/auto/PROGRESS.md` (5 mục cuối), `INBOX.md` và `BACKLOG.md`.
 2b. **Xử lý review của Codex trước tiên.** Mở PR `auto/dev → main` và đọc các comment review chưa xử lý (`gh pr view --comments` hoặc GitHub API).
@@ -22,12 +31,23 @@ Hồ sơ làm việc tự động nằm ở `docs/auto/`:
 3. Nếu INBOX có mục chưa xử lý thì chuyển mục đó vào đầu phần "Sửa lỗi" của BACKLOG (ghi `[Đức]`), và đánh dấu đã chuyển trong INBOX.
 4. Lấy **1 việc `[ ]` đầu tiên** để làm. Các lỗi P2 nhỏ cùng một trang có thể gộp tối đa 3 lỗi một lượt.
 5. Sửa lỗi. Mọi thay đổi UI phải kiểm tra bằng Playwright ở **2 khổ màn hình**: desktop 1440×900 và mobile 390×844. Chụp ảnh trước/sau vào `docs/auto/audit/<mã-việc>/`.
+5b. **Tự soát bằng subagent:** trước khi commit, gọi một subagent (Agent tool, loại `general-purpose`) **chưa thấy quá trình làm**. Đưa cho nó `git diff` cùng mã việc, và yêu cầu nó soát theo STANDARDS và mục "Không bao giờ", trả về danh sách lỗi P0/P1/P2. Sửa hết P0/P1 rồi mới commit.
 6. Chạy kiểm tra trước khi commit:
    - `cd frontend && npm run typecheck && npm run lint && npx vite build`
    - Nếu có sửa backend: `cd backend && ./mvnw -q test`
    - Nếu có sửa luồng thao tác: chạy thử luồng đó thật (backend + Postgres local) bằng Playwright.
 7. Đánh dấu `[x]` trong BACKLOG, ghi 2–5 dòng vào PROGRESS: thời gian, mã việc, đã sửa gì, kiểm tra bằng cách nào, còn lưu ý gì.
 8. Commit dạng `UX-07: sửa form cân nặng không lưu`, rồi push lên `auto/dev` bằng `git -c push.negotiate=true push origin auto/dev`. Nếu chưa có PR `auto/dev → main` thì mở PR tên "Viway: sửa lỗi UI/UX tự động".
+
+9. **Báo kết quả lên dashboard** (xem mục "Dashboard").
+
+## Dashboard (Đức theo dõi ở đây)
+Dashboard là artifact có slug `f9f78e3e-0585-4aa6-9567-5cb1423e9a41`. Ghi bằng tool `mcp__claude-artifacts__db_write`; nếu chưa có tool đó thì tải qua ToolSearch (`select:mcp__claude-artifacts__db_write,mcp__claude-artifacts__db_get`). Nếu hoàn toàn không có tool này thì bỏ qua mục này, ghi một dòng "không ghi được dashboard" vào PROGRESS, và vẫn làm việc bình thường.
+- **Khi bắt đầu:** `set` document `runs/<agent>-<YYYYMMDD-HHmm theo UTC>` với `{agent:"ui"|"data"|"qa", task:"<mã việc>", title:"<tên ngắn>", status:"working", startedAt:"<ISO UTC>"}`. Giữ lại `version` mà lệnh ghi trả về.
+- **Khi kết thúc:** `update` document đó (dùng `ifVersion`) với `{status:"done"|"blocked"|"failed", finishedAt, summary:"<1–2 câu tiếng Việt>", commit:"<sha ngắn>"}`.
+- **Backlog:** `db_get` `board/backlog` để lấy version, rồi `set` (dùng `ifVersion`) toàn bộ `{updatedAt, items:[{code,title,lane:"ui"|"data"|"qa"|"all",status:"todo"|"doing"|"done"|"blocked",priority}]}` cho khớp với BACKLOG.md. Không bỏ sót việc nào.
+- **Câu hỏi:** nếu có ghi thêm vào QUESTIONS.md thì cũng `db_get`, rồi `set` `board/questions` = `{items:[{code,text,agent,at,resolved:false}]}`.
+- Ghi từng lệnh một. Nếu bị từ chối vì sai version thì đọc lại rồi ghi lại.
 
 ## Không bao giờ
 - Push, merge hoặc force-push vào `main`.
