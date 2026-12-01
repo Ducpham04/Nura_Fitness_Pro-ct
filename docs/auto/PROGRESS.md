@@ -25,3 +25,9 @@
 - Sửa 4 lỗi typecheck (import/biến thừa; `!!dashboard.userStats` trong AdminPanel) và 10 lỗi lint không phải `any` (catch rỗng có chú thích, bỏ biến catch thừa, toggle Set dùng if/else). Không đổi hành vi.
 - Kiểm tra: `typecheck` sạch, `lint` 312 → 302 lỗi (còn lại 100% `no-explicit-any`, không lỗi mới), `vite build` OK; `/login` 1440×900 và 390×844 không có console error (`audit/UX-02/`).
 - Tự soát bằng subagent: không P0/P1; 2 lỗi X1 có sẵn ghi thành UX-03, UX-04. Không ghi được dashboard (không có tool `mcp__claude-artifacts__db_write` trong phiên).
+
+## 2026-12-01 17:40 (giờ VN) · agent data · A04 Đối chiếu tiêu chuẩn → [x]
+- Review Codex trên PR #8: không có comment mới. Chọn A04 vì là việc `[ ]` đầu tiên của làn data (D00 làm ở lượt sau).
+- Chấm 48 mã STANDARDS bằng đọc code: 1 Đạt (F2), 26 Một phần, 21 Chưa có → `audit/GAP.md`. Ghi kèm PR #7 sẽ cải thiện R1/R2/R3/F8 (thêm V25, V26; không đụng V1–V24).
+- Thêm STD-01…18 vào BACKLOG, 3 P0 mới: onboarding không hỏi đối tượng đặc biệt + không chặn mục tiêu BMI < 18,5 (STD-01), lọc dị ứng chỉ theo tên món, `food_allergens` không dùng (STD-02), tick "đã ăn" lỗi bị nuốt (STD-03). Thêm Q02 (xoá dữ liệu khi xoá tài khoản), Q03 (giới hạn 3 log/ngày), Q04 (màu nhấn #CCFF00 hay #D4FF00).
+- Tự soát bằng subagent: đối chiếu ~25 bằng chứng, đúng gần hết; đã sửa P1 (H2, N1, F6 hạ xuống "Một phần"; thêm "xong khi" cho 5 dòng STD; ghi rõ chỗ trùng D06/DATA-xx). Chỉ sửa tài liệu nên không chạy typecheck/build.

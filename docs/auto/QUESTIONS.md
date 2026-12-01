@@ -6,3 +6,18 @@
 - **Đức cần quyết định:** (a) mở quyền mạng tới `repo.maven.apache.org` (và `repo1.maven.org`) trong cài đặt môi trường của phiên tự động, để agent QA và UI test được luồng có đăng nhập; hoặc (b) chấp nhận agent chỉ audit phần giao diện không cần backend (Landing, Đăng nhập/Đăng ký), còn luồng có dữ liệu thì Đức tự chạy `scripts/auto/run-local.sh` trên máy.
 - **Agent đang làm theo:** (b) cho đến khi có thay đổi.
 
+
+## Q02 · STD-04 · Xoá tài khoản có xoá luôn dữ liệu không? (agent data, 01/12)
+- **Việc:** STANDARDS H5 yêu cầu người dùng xoá được tài khoản cùng toàn bộ dữ liệu. Hiện `DELETE /api/user/account` chỉ vô hiệu hoá và giữ dữ liệu.
+- **Đức cần quyết định:** (a) thêm lựa chọn "xoá vĩnh viễn" (xoá log, số đo, hồ sơ sức khoẻ; giữ bản ghi thanh toán ẩn danh nếu luật kế toán cần); hoặc (b) giữ như cũ.
+- **Agent đang làm theo:** chưa sửa, vì xoá dữ liệu là việc không hoàn tác được.
+
+## Q03 · STD-08 · Gói miễn phí chỉ ghi được 3 lần dinh dưỡng/ngày (agent data, 01/12)
+- **Việc:** `LogLimitService` giới hạn 3 lần ghi dinh dưỡng/ngày cho gói miễn phí, nên người ăn 3 bữa + 1 bữa phụ không ghi đủ (mâu thuẫn U1).
+- **Đức cần quyết định:** (a) bỏ giới hạn cho log thủ công, chỉ giới hạn các lần gọi AI (quét ảnh, ghi bằng câu chữ); (b) nâng lên ~6 lần/ngày; (c) giữ nguyên vì là mô hình kinh doanh.
+- **Agent đang làm theo:** giữ nguyên cho đến khi Đức chọn. Gợi ý của agent: (a).
+
+## Q04 · STD-13 · Màu nhấn chính là #CCFF00 hay #D4FF00? (agent data, 01/12)
+- **Việc:** code (tailwind, `index.css`) dùng `#CCFF00`, còn AGENTS.md và STANDARDS X5 ghi `#D4FF00`. Nút chính ở tab Dinh dưỡng/Tập lại dùng màu teal.
+- **Đức cần quyết định:** màu nào là chuẩn, và có muốn đổi nút teal sang màu nhấn không.
+- **Agent đang làm theo:** không đổi màu (quy tắc không đổi nhận diện thương hiệu).
