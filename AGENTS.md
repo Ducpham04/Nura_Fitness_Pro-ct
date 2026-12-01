@@ -44,7 +44,8 @@ Các agent chạy so le nhau 2 tiếng trên cùng nhánh `auto/dev`. **Trước
 ## Dashboard (Đức theo dõi ở đây)
 Dashboard là artifact có slug `f9f78e3e-0585-4aa6-9567-5cb1423e9a41`. Ghi bằng tool `mcp__claude-artifacts__db_write`; nếu chưa có tool đó thì tải qua ToolSearch (`select:mcp__claude-artifacts__db_write,mcp__claude-artifacts__db_get`). Nếu hoàn toàn không có tool này thì bỏ qua mục này, ghi một dòng "không ghi được dashboard" vào PROGRESS, và vẫn làm việc bình thường.
 - **Khi bắt đầu:** `set` document `runs/<agent>-<YYYYMMDD-HHmm theo UTC>` với `{agent:"ui"|"data"|"qa", task:"<mã việc>", title:"<tên ngắn>", status:"working", startedAt:"<ISO UTC>"}`. Giữ lại `version` mà lệnh ghi trả về.
-- **Khi kết thúc:** `update` document đó (dùng `ifVersion`) với `{status:"done"|"blocked"|"failed", finishedAt, summary:"<1–2 câu tiếng Việt>", commit:"<sha ngắn>"}`.
+- **Khi kết thúc:** đo token trước. Gọi Skill `explain-usage`; nó trả về JSON mức dùng của phiên, gồm `tokens:{input,cacheWrite,cacheRead,output}`. Chỉ lấy số đo, không cần vẽ biểu đồ hay giải thích. Tính `effective = input + 2×cacheWrite + 0,1×cacheRead + 5×output`.
+  Rồi `update` document đó (dùng `ifVersion`) với `{status:"done"|"blocked"|"failed", finishedAt, summary:"<1–2 câu tiếng Việt>", commit:"<sha ngắn>", tokens:{input,cacheWrite,cacheRead,output,effective}}`. Nếu không có skill `explain-usage` thì bỏ trường `tokens`.
 - **Backlog:** `db_get` `board/backlog` để lấy version, rồi `set` (dùng `ifVersion`) toàn bộ `{updatedAt, items:[{code,title,lane:"ui"|"data"|"qa"|"all",status:"todo"|"doing"|"done"|"blocked",priority}]}` cho khớp với BACKLOG.md. Không bỏ sót việc nào.
 - **Câu hỏi:** nếu có ghi thêm vào QUESTIONS.md thì cũng `db_get`, rồi `set` `board/questions` = `{items:[{code,text,agent,at,resolved:false}]}`.
 - Ghi từng lệnh một. Nếu bị từ chối vì sai version thì đọc lại rồi ghi lại.
