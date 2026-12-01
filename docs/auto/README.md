@@ -13,7 +13,7 @@ scripts/auto/run-local.sh frontend # chỉ bật frontend (khi không build đư
 
 Script làm gì:
 - **Database riêng `viway_auto`**: không dùng `fit_challenge` để không chạy Flyway/sửa dữ liệu trên DB dev sẵn có. Nếu `viway_auto` đã có bảng mà chưa có lịch sử Flyway thì script dừng, không ghi đè.
-- **Postgres**: dùng docker (`docker-compose.local.yml`, service `db`) nếu docker daemon chạy được. Nếu không có docker thì dùng Postgres cài sẵn trên máy, dữ liệu nằm ở `.auto-local/pgdata` (đã bị gitignore).
+- **Postgres**: dùng docker (`docker-compose.local.yml`, service `db`) nếu docker daemon chạy được. Không bắt buộc cài `psql` trên máy: nếu thiếu, script chạy `psql` bên trong container `db`. Nếu không có docker thì dùng Postgres cài sẵn trên máy, dữ liệu nằm ở `.auto-local/pgdata` (đã bị gitignore).
 - **Backend**: build jar (`./mvnw`, nếu lỗi thì dùng `mvn`), chạy profile `local`, **bật Flyway** để có schema và dữ liệu seed (V1…Vn: vai trò, 300 thực phẩm, challenge…). Health: http://localhost:8080/actuator/health. Không bật dịch vụ AI; app dùng fallback ở dev.
 - **Tài khoản test**: đăng ký `user@viway.test` và `admin@viway.test` qua `POST /api/auth/register`, rồi nâng `admin@viway.test` lên role `ADMIN` bằng SQL trên DB local. Sau đó thử đăng nhập cả hai.
 - **Frontend**: `vite` ở http://localhost:5173 với `VITE_API_URL=''`, nên trình duyệt gọi `/api` tương đối và vite proxy sang 8080 (không dính CORS).

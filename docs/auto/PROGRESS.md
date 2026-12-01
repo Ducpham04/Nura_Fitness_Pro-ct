@@ -9,3 +9,6 @@
 - Kiểm tra frontend (không sửa FE): `vite build` OK; `typecheck` lỗi sẵn có 4 chỗ (AuthModal, MealViewEnhanced, AdminPanel ×2), `lint` lỗi sẵn có 312 → ghi UX-02.
 - Phát hiện thêm UX-01 (P2): tab Đăng nhập/Đăng ký bị xuống dòng trên mobile.
 - Không có PR auto/dev → main trước lượt này nên không có review Codex để xử lý.
+
+## 2026-12-01 11:40 (giờ VN) · agent ui · review Codex PR #8
+- Codex (P1): máy chỉ cài Docker thì không có `psql`, `pg_ready` luôn sai. Đã sửa: mọi lệnh SQL đi qua `pg_sql`, dùng psql trên máy nếu có, không thì `docker compose exec -T db psql`. Kiểm tra lại nhánh psql trên máy (start/reset); nhánh docker chưa thử được vì cloud không có docker daemon.

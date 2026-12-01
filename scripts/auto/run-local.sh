@@ -77,7 +77,20 @@ as_pg() {
   if [[ "$(id -u)" == "0" ]]; then runuser -u postgres -- "$@"; else "$@"; fi
 }
 
-pg_ready() { PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d postgres -tAc 'select 1' >/dev/null 2>&1; }
+# Chạy psql: dùng psql trên máy nếu có; nếu không (máy chỉ cài Docker) thì chạy psql
+# bên trong container `db`. Tham số đầu là tên database.
+pg_sql() {
+  local db="$1"; shift
+  if command -v psql >/dev/null 2>&1; then
+    PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d "$db" "$@"
+  elif docker_ok; then
+    docker compose -f "$ROOT/docker-compose.local.yml" exec -T db psql -U "$DB_USER" -d "$db" "$@"
+  else
+    warn "Không có psql trên máy và không có docker — cần cài PostgreSQL client."; return 127
+  fi
+}
+
+pg_ready() { pg_sql postgres -tAc 'select 1' >/dev/null 2>&1; }
 
 start_db() {
   if pg_ready; then log "Postgres đã chạy ở cổng $DB_PORT."; ensure_database; return; fi
@@ -113,9 +126,9 @@ start_db() {
 
 ensure_database() {
   local exists
-  exists="$(PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d postgres -tAc "select 1 from pg_database where datname='$DB_NAME'")"
+  exists="$(pg_sql postgres -tAc "select 1 from pg_database where datname='$DB_NAME'")"
   if [[ "$exists" != "1" ]]; then
-    PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d postgres -qc "create database $DB_NAME" >/dev/null
+    pg_sql postgres -qc "create database $DB_NAME" >/dev/null
     log "Đã tạo database $DB_NAME."
   fi
   # An toàn: không để Flyway baseline lên một DB do ddl-auto tạo (có users nhưng chưa có lịch sử Flyway).
@@ -195,7 +208,7 @@ register() { # email password fullname
   esac
 }
 
-psql_app() { PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 -tAc "$1"; }
+psql_app() { pg_sql "$DB_NAME" -v ON_ERROR_STOP=1 -tAc "$1"; }
 
 seed_accounts() {
   register "$AUTO_USER_EMAIL"  "$AUTO_USER_PASSWORD"  "Người dùng Test"
@@ -271,7 +284,7 @@ case "${1:-start}" in
   reset)
     kill_pid frontend; kill_pid backend
     if pg_ready; then
-      PGPASSWORD="$DB_PASS" psql -h localhost -p "$DB_PORT" -U "$DB_USER" -d postgres -qc "drop database if exists $DB_NAME" >/dev/null
+      pg_sql postgres -qc "drop database if exists $DB_NAME" >/dev/null
       log "Đã xoá database $DB_NAME."
     fi
     stop_db
