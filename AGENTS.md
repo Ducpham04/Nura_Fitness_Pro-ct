@@ -73,7 +73,7 @@ Không gọi được dịch vụ AI vì không có key là chuyện **bình th�
 ## Tiết kiệm token
 Chỉ đọc file liên quan đến việc đang làm. Dùng `grep`/`rg` để tìm, không đọc cả thư mục. Không đọc các file báo cáo `.docx`.
 
-## Review guidelines (dành cho Codex khi review PR)
+## Code Review Rules (dành cho Codex khi review PR)
 Vai trò của Codex là **người review độc lập**, không viết lại code của Claude. Khi review PR `auto/dev → main`:
 - Đối chiếu thay đổi với `docs/auto/STANDARDS.md` và mục "Không bao giờ" ở trên. Ghi rõ mã tiêu chuẩn bị vi phạm.
 - Ưu tiên tìm: (1) lỗi làm mất hoặc sai dữ liệu người dùng; (2) công thức dinh dưỡng/calo sai; (3) vi phạm an toàn nhóm H; (4) migration nguy hiểm hoặc sửa migration cũ; (5) lộ secret; (6) UI vỡ trên mobile, thiếu trạng thái loading/rỗng/lỗi.
