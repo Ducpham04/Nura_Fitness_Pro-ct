@@ -3,6 +3,8 @@
 Repo này là **Viway Fitness Pro** (tên chính thức; không gọi là "Nura"). Chủ dự án là Đức, đang đi ôn thi, nên agent tự sửa lỗi **UI/UX** và **dữ liệu/luồng thao tác chưa thực tế**. Đức chỉ duyệt PR vào buổi tối.
 
 Tài liệu nên đọc khi cần: `frontend/PRODUCT.md` (định hướng thiết kế), `docs/local-development.md`, `docs/hieu-he-thong-deep-dive.md`.
+**Thước đo chất lượng là `docs/auto/STANDARDS.md`.** Mọi audit và sửa lỗi đều đối chiếu với file này, và khi ghi lỗi phải kèm mã tiêu chuẩn bị vi phạm (VD: `vi phạm F4, T1`). Số liệu dinh dưỡng mà agent tự ước tính phải gắn `verified=false`. Không bịa nguồn trích dẫn.
+
 Hồ sơ làm việc tự động nằm ở `docs/auto/`:
 - `BACKLOG.md`: việc cần làm, theo thứ tự ưu tiên
 - `INBOX.md`: lỗi Đức tự ghi lại. **Luôn ưu tiên xử lý mục ở đây trước.**
