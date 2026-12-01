@@ -15,6 +15,10 @@ Hồ sơ làm việc tự động nằm ở `docs/auto/`:
 ## Mỗi lượt chạy
 1. `git fetch origin auto/dev --depth=50 && git checkout auto/dev`. Nếu nhánh chưa có thì tạo từ `main`.
 2. Đọc `docs/auto/PROGRESS.md` (5 mục cuối), `INBOX.md` và `BACKLOG.md`.
+2b. **Xử lý review của Codex trước tiên.** Mở PR `auto/dev → main` và đọc các comment review chưa xử lý (`gh pr view --comments` hoặc GitHub API).
+   - Comment hợp lý: sửa ngay trong lượt này, commit dạng `review: ...`, rồi trả lời comment là "Đã sửa ở <commit>".
+   - Comment không đồng ý: trả lời kèm lý do và ghi vào QUESTIONS để Đức phân xử.
+   - Nếu không có gì cần sửa, hoặc không đọc được comment, thì làm tiếp bước 3.
 3. Nếu INBOX có mục chưa xử lý thì chuyển mục đó vào đầu phần "Sửa lỗi" của BACKLOG (ghi `[Đức]`), và đánh dấu đã chuyển trong INBOX.
 4. Lấy **1 việc `[ ]` đầu tiên** để làm. Các lỗi P2 nhỏ cùng một trang có thể gộp tối đa 3 lỗi một lượt.
 5. Sửa lỗi. Mọi thay đổi UI phải kiểm tra bằng Playwright ở **2 khổ màn hình**: desktop 1440×900 và mobile 390×844. Chụp ảnh trước/sau vào `docs/auto/audit/<mã-việc>/`.
@@ -47,3 +51,11 @@ Không gọi được dịch vụ AI vì không có key là chuyện **bình th�
 
 ## Tiết kiệm token
 Chỉ đọc file liên quan đến việc đang làm. Dùng `grep`/`rg` để tìm, không đọc cả thư mục. Không đọc các file báo cáo `.docx`.
+
+## Review guidelines (dành cho Codex khi review PR)
+Vai trò của Codex là **người review độc lập**, không viết lại code của Claude. Khi review PR `auto/dev → main`:
+- Đối chiếu thay đổi với `docs/auto/STANDARDS.md` và mục "Không bao giờ" ở trên. Ghi rõ mã tiêu chuẩn bị vi phạm.
+- Ưu tiên tìm: (1) lỗi làm mất hoặc sai dữ liệu người dùng; (2) công thức dinh dưỡng/calo sai; (3) vi phạm an toàn nhóm H; (4) migration nguy hiểm hoặc sửa migration cũ; (5) lộ secret; (6) UI vỡ trên mobile, thiếu trạng thái loading/rỗng/lỗi.
+- Bỏ qua các góp ý thuần phong cách code mà lint đã bắt.
+- Mỗi comment ghi mức độ **P0/P1/P2** và cách sửa gợi ý cụ thể. Viết bằng tiếng Việt.
+- Số liệu dinh dưỡng có `verified=false` là được phép. Chỉ báo lỗi khi con số phi lý (VD: sai quy tắc 4-4-9 quá 10%).
