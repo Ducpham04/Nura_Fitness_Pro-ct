@@ -44,3 +44,9 @@
 - Kiểm tra lại việc [x]: UX-01 đạt (tab 1 dòng ở 390×844, `mobile_login.png`); UX-02 đạt (typecheck sạch, lint 302 lỗi toàn `no-explicit-any`); A03, A04 là tài liệu, không có gì để mở lại. Không mở lại việc nào.
 - Tốt: không trang nào tràn ngang, không spinner quay mãi sau 9 giây, không có chữ tiếng Anh lọt ra. Console error duy nhất ngoài API là font/ảnh/analytics bên ngoài bị chặn mạng (chỉ ở cloud).
 - Không sửa code sản phẩm. Luồng log tập/ăn/cân nặng/challenge/điểm chưa chạy được, chờ Q01.
+
+## 2026-12-01 21:30 (giờ VN) · agent data · A05 Sắp xếp ưu tiên → [x]
+- Review Codex trên PR #8: không có comment mới. Chuyển INBOX [QA] vào BACKLOG: QA-01 (P0), QA-02 (P1, gần P0), QA-04, QA-05 (P2) ghi "làn ui"; QA-03 gộp vào STD-01 (tuổi) và DATA-06 (chiều cao); xác nhận DATA-05 ghi vào dòng DATA-05.
+- "Sửa lỗi" chia 3 nhóm theo thứ tự làm. P0: DATA-05 → QA-01 → STD-03 → DATA-04 → DATA-11 (lưu hỏng/mất dữ liệu) → DATA-01 (công thức) → STD-01 → STD-02 (an toàn, STD-02 sau D00). Rồi Giai đoạn 1 (D00 → D01 → D02 → D04 → D03 → D05 → D06/D07 → D08), rồi 23 việc P1 (QA-02, DATA-06, DATA-08 đầu tiên), rồi 11 việc P2. Gộp STD-18 vào DATA-19. Không mất mã việc nào.
+- Tự soát bằng subagent: không P0; đã sửa 2 P1 (thêm ghi chú "làm sau P0" ở đầu Giai đoạn 1 để agent không lấy D01 trước P0; thêm tóm tắt PROGRESS này) và vài P2 (trỏ về INBOX cho ảnh/chi tiết, STD-01 thêm tuổi > 80 + N1, gộp ghi chú trùng ở STD-02). Chỉ sửa tài liệu nên không chạy typecheck/build.
+- Lượt data sau: DATA-05 (P0 đầu tiên của làn data; QA-01 thuộc làn ui).
