@@ -295,13 +295,9 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         return userProfile;
     }
 
-    /** So khớp tên thực phẩm với từ khóa loại trừ (đã chuẩn hóa bỏ dấu, lowercase). */
+    /** Thực phẩm có dính dị ứng/không ăn không (nhóm dị ứng, đ→d, so khớp theo từ). */
     private boolean matchesAvoidKeyword(String foodName, List<String> avoidKeywords) {
-        if (foodName == null) return false;
-        String name = java.text.Normalizer.normalize(foodName, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT);
-        return avoidKeywords.stream().anyMatch(name::contains);
+        return com.example.fitchallenge.nutrition.AllergenMatcher.shouldAvoid(foodName, List.of(), avoidKeywords);
     }
 
     @SuppressWarnings("unchecked")

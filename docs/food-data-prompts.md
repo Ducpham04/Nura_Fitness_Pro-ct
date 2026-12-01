@@ -16,30 +16,17 @@
 
 ## 2. Danh sách cần làm
 
-### 23 MÓN (dishes)
-1. Cơm trắng
-2. Bông cải xanh hấp
-3. Cháo yến mạch trứng
-4. Nấm hương xào cải
-5. Salad dưa leo cà chua
-6. Canh bí đỏ tôm
-7. Canh cải nấm
-8. Heo nạc áp chảo
-9. Cá thu sốt cà chua
-10. Cơm yến mạch
-11. Ức gà áp chảo
-12. Cá hồi áp chảo
-13. Bò xào cà chua
-14. Tôm hấp rau củ
-15. Canh bông cải cà rốt
-16. Rau củ luộc
-17. Đậu phụ sốt cà chua
-18. Phở gà tinh gọn
-19. Bún tôm rau cải
-20. Cháo đậu xanh trứng
-21. Khoai lang luộc
-22. Bún gạo xào
-23. Bí đỏ hấp
+### 62 MÓN (dishes) — theo vai trò trong mâm cơm
+
+**Cơm/tinh bột** (7): Cơm trắng, Cơm yến mạch, Khoai lang luộc, Bún gạo, Bí đỏ hấp, Cơm gạo lứt, Ngô luộc
+
+**Món mặn** (22): Ức gà áp chảo, Cá hồi áp chảo, Cá thu sốt cà chua, Bò xào cà chua, Heo nạc áp chảo, Tôm hấp rau củ, Đậu phụ sốt cà chua, Thịt kho trứng, Thịt rang cháy cạnh, Cá kho tộ, Cá rô phi chiên, Gà kho gừng, Thịt luộc, Trứng đúc thịt, Đậu phụ nhồi thịt sốt cà, Tôm rim, Mực xào hành tây, Bò xào hành tây, Sườn xào chua ngọt, Trứng hấp thịt, Gà luộc, Ngao hấp sả
+
+**Canh** (12): Canh bông cải cà rốt, Canh cải nấm, Canh bí đỏ tôm, Canh chua cá, Canh rau ngót thịt băm, Canh mồng tơi mướp, Canh bí xanh nấu tôm, Canh cải nấu thịt, Canh trứng cà chua, Canh khổ qua nhồi thịt, Canh bầu nấu tôm, Canh đậu phụ hành
+
+**Rau** (12): Rau củ luộc, Salad dưa leo cà chua, Nấm hương xào cải, Bông cải xanh hấp, Rau muống xào tỏi, Rau muống luộc, Cải thìa xào nấm, Su su xào, Bắp cải luộc, Đậu cô ve xào, Giá xào, Cải bó xôi luộc
+
+**Ăn sáng** (9): Cháo yến mạch trứng, Phở gà tinh gọn, Bún tôm rau cải, Cháo đậu xanh trứng, Phở bò, Bánh mì trứng, Cháo thịt bằm, Miến gà, Bún chả
 
 ### 71 NGUYÊN LIỆU (foods)
 Chuối; Táo; Gạo tẻ; Thịt gà; Cá hồi; Trứng gà; Bông cải xanh; Cà rốt; Yến mạch; Sữa tươi; Đậu phụ; Thịt bò; Tôm; Cà chua; Nấm hương; Dầu olive; Bơ; Rau cải ngọt; Đậu xanh; Bí đỏ; Khoai lang; Thịt heo nạc; Hạt điều; Cá thu; Phở tươi; Dưa leo; Bún gạo; Gạo lứt; Cơm trắng chín; Ức gà chín; Đùi gà bỏ da; Cá ngừ; Cá basa; Lòng trắng trứng; Bông cải trắng; Cải bó xôi; Rau muống; Cải thìa; Khoai tây; Ngô ngọt; Cam; Ổi; Thanh long; Dâu tây; Bánh mì nguyên cám; Mì soba; Quinoa chín; Sữa chua không đường; Sữa Hy Lạp không đường; Phô mai tươi cottage; Đậu đen chín; Đậu đỏ chín; Đậu nành chín; Tempeh; Bò nạc thăn; Thịt heo thăn; Mực; Ngao; Nấm đùi gà; Ớt chuông; Hành tây; Rong biển; Hạnh nhân; Hạt óc chó; Hạt chia; Hạt lanh; Đậu phộng; Dầu đậu nành; Ức vịt bỏ da; Gan gà; Sữa đậu nành không đường

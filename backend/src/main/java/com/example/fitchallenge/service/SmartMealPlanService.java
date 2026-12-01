@@ -4,6 +4,7 @@ import com.example.fitchallenge.DTO.SmartMealDTO.DishCatalogEntryDTO;
 import com.example.fitchallenge.DTO.SmartMealDTO.SmartDishMealAiDTO;
 import com.example.fitchallenge.DTO.SmartMealDTO.SmartDishPlanAiResponseDTO;
 import com.example.fitchallenge.Entity.*;
+import com.example.fitchallenge.nutrition.AllergenMatcher;
 import com.example.fitchallenge.nutrition.NutritionSafetyAdvice;
 import com.example.fitchallenge.nutrition.NutritionSafetyResolver;
 import com.example.fitchallenge.repository.*;
@@ -12,7 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -44,7 +45,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SmartMealPlanService {
 
-    private static final int TOP_DISH_PER_ROLE = 6;
+    private static final int TOP_DISH_PER_ROLE = 10;
+    /** Dầu ăn/chất béo cho 1 người mỗi món (gram). */
+    private static final double MIN_FAT_GRAMS = 5.0;
+    private static final double MAX_FAT_GRAMS = 15.0;
     private static final int MAX_DAYS = 28;
 
     @Value("${ai.service.url:http://localhost:8001}")
@@ -78,7 +82,7 @@ public class SmartMealPlanService {
         int budgetPerDay = Math.max(50_000, requestedBudget);
 
         NutritionSafetyAdvice safety = safetyAdviceFor(userId);
-        Map<Dish.DishRole, List<Dish>> topDishes = applySafetyFilter(prefilterTopDishes(), safety);
+        Map<Dish.DishRole, List<Dish>> topDishes = sampleDishesPerRole(applySafetyFilter(prefilterTopDishes(), safety));
         SmartDishPlanAiResponseDTO aiPlan = callGroqDishPlanner(days, budgetPerDay, profile, topDishes, user, safety);
 
         Map<Long, Dish> dishById = topDishes.values().stream()
@@ -167,10 +171,13 @@ public class SmartMealPlanService {
         }
 
         NutritionSafetyAdvice safety = safetyAdviceFor(authenticatedUserId);
-        List<Dish> catalog = dishRepository.findActiveByRole(
-                        currentDish.getDishRole(), PageRequest.of(0, TOP_DISH_PER_ROLE + 1)).stream()
+        List<Dish> roleDishes = dishRepository.findActiveByRole(currentDish.getDishRole(), Pageable.unpaged());
+        Map<Long, List<String>> ingredientNames = safety.getAvoidKeywords().isEmpty()
+                ? Map.of()
+                : ingredientNamesByDish(roleDishes.stream().map(Dish::getDishId).toList());
+        List<Dish> catalog = roleDishes.stream()
                 .filter(d -> d.getDishId().equals(currentDish.getDishId())
-                        || !matchesAvoidKeyword(d.getDishName(), safety.getAvoidKeywords()))
+                        || !isUnsafe(d, ingredientNames, safety))
                 .toList();
         if (catalog.size() <= 1) {
             throw new IllegalStateException("No alternative dishes available for role: " + currentDish.getDishRole());
@@ -234,9 +241,24 @@ public class SmartMealPlanService {
      * seasonal pricing, and user dislikes without changing the Groq contract.
      */
     private Map<Dish.DishRole, List<Dish>> prefilterTopDishes() {
+        // Lấy TOÀN BỘ món đang bật (trước đây ORDER BY id + limit 6 → món mới thêm không bao giờ tới AI).
         Map<Dish.DishRole, List<Dish>> result = new EnumMap<>(Dish.DishRole.class);
         for (Dish.DishRole role : Dish.DishRole.values()) {
-            result.put(role, dishRepository.findActiveByRole(role, PageRequest.of(0, TOP_DISH_PER_ROLE)));
+            result.put(role, dishRepository.findActiveByRole(role, Pageable.unpaged()));
+        }
+        return result;
+    }
+
+    /**
+     * Sau khi đã lọc an toàn: chọn ngẫu nhiên tối đa TOP_DISH_PER_ROLE món mỗi role để prompt gọn
+     * mà mọi món trong catalog đều có cơ hội xuất hiện (đa dạng mâm cơm giữa các lần tạo kế hoạch).
+     */
+    private Map<Dish.DishRole, List<Dish>> sampleDishesPerRole(Map<Dish.DishRole, List<Dish>> safeDishes) {
+        Map<Dish.DishRole, List<Dish>> result = new EnumMap<>(Dish.DishRole.class);
+        for (var entry : safeDishes.entrySet()) {
+            List<Dish> pool = new ArrayList<>(entry.getValue());
+            Collections.shuffle(pool);
+            result.put(entry.getKey(), List.copyOf(pool.subList(0, Math.min(TOP_DISH_PER_ROLE, pool.size()))));
         }
         return result;
     }
@@ -252,29 +274,38 @@ public class SmartMealPlanService {
         return nutritionSafetyResolver.resolve(health, dislikedFoods);
     }
 
-    /** Loại món có tên khớp từ khóa dị ứng/không ăn ra khỏi catalog trước khi đưa cho Groq. */
+    /**
+     * Loại món dính dị ứng/không ăn (xét cả TÊN MÓN lẫn NGUYÊN LIỆU) trước khi đưa cho Groq.
+     * KHÔNG trả lại danh sách chưa lọc khi một role bị lọc hết: thà bữa thiếu canh/rau
+     * (planner Python chịu được) còn hơn đưa món có chất gây dị ứng cho user.
+     */
     private Map<Dish.DishRole, List<Dish>> applySafetyFilter(
             Map<Dish.DishRole, List<Dish>> topDishes, NutritionSafetyAdvice safety) {
         if (safety.getAvoidKeywords().isEmpty()) {
             return topDishes;
         }
+        List<Long> allIds = topDishes.values().stream().flatMap(List::stream).map(Dish::getDishId).toList();
+        Map<Long, List<String>> ingredientNames = ingredientNamesByDish(allIds);
         Map<Dish.DishRole, List<Dish>> filtered = new EnumMap<>(Dish.DishRole.class);
         for (var entry : topDishes.entrySet()) {
-            List<Dish> kept = entry.getValue().stream()
-                    .filter(dish -> !matchesAvoidKeyword(dish.getDishName(), safety.getAvoidKeywords()))
-                    .toList();
-            // Không để trống role (solver cần fallback) — chỉ áp filter khi còn món thay thế
-            filtered.put(entry.getKey(), kept.isEmpty() ? entry.getValue() : kept);
+            filtered.put(entry.getKey(), entry.getValue().stream()
+                    .filter(dish -> !isUnsafe(dish, ingredientNames, safety))
+                    .toList());
         }
         return filtered;
     }
 
-    private boolean matchesAvoidKeyword(String dishName, List<String> avoidKeywords) {
-        if (dishName == null) return false;
-        String name = java.text.Normalizer.normalize(dishName, java.text.Normalizer.Form.NFD)
-                .replaceAll("\\p{M}+", "")
-                .toLowerCase(Locale.ROOT);
-        return avoidKeywords.stream().anyMatch(name::contains);
+    private Map<Long, List<String>> ingredientNamesByDish(List<Long> dishIds) {
+        if (dishIds.isEmpty()) return Map.of();
+        return dishIngredientRepository.findByDishIdsWithFood(dishIds).stream()
+                .filter(di -> di.getFood() != null)
+                .collect(Collectors.groupingBy(di -> di.getDish().getDishId(),
+                        Collectors.mapping(di -> di.getFood().getName(), Collectors.toList())));
+    }
+
+    private boolean isUnsafe(Dish dish, Map<Long, List<String>> ingredientNames, NutritionSafetyAdvice safety) {
+        return AllergenMatcher.shouldAvoid(dish.getDishName(),
+                ingredientNames.getOrDefault(dish.getDishId(), List.of()), safety.getAvoidKeywords());
     }
 
     private SmartDishPlanAiResponseDTO callGroqDishPlanner(
@@ -357,8 +388,10 @@ public class SmartMealPlanService {
      * Step 4: Heuristic Macro Solver.
      *
      * Rules:
-     * - FIBER is fixed to 150g per fiber ingredient.
-     * - FAT is derived from target.fat() (clamped 5–80g per ingredient).
+     * - FIBER is fixed per dish by role (VEGETABLE 150g, SOUP 100g, ONE_POT 60g, other 50g),
+     *   split across that dish's fiber ingredients.
+     * - FAT (cooking oil) is solved LAST from the fat still missing after protein/carb foods,
+     *   clamped 5–15g per fat ingredient.
      * - Remaining protein target is filled by PROTEIN foods.
      * - Remaining carb target is filled by CARB foods.
      * - PIECE serving units are rounded to whole pieces and converted back to grams.
@@ -378,40 +411,40 @@ public class SmartMealPlanService {
         List<SolvedLine> solved = new ArrayList<>();
         MacroTarget remaining = target.copy();
 
+        // Rau: lượng cố định theo VAI TRÒ món, chia đều cho các loại rau trong món đó.
+        // Mâm cơm Việt (cơm + mặn + canh + rau) → ~150g rau + ~100g rau trong canh + ~50g rau ăn kèm.
         List<DishIngredient> fibers = byCategory.getOrDefault(Food.FoodCategory.FIBER, List.of());
-        BigDecimal fiberGrams = fibers.isEmpty()
-                ? BigDecimal.ZERO
-                : BigDecimal.valueOf(150.0 / fibers.size()).setScale(2, RoundingMode.HALF_UP);
-        for (DishIngredient fiber : fibers) {
-            solved.add(buildSolvedLine(fiber, fiberGrams, inventory));
-            remaining = remaining.minus(nutritionFor(fiber.getFood(), fiberGrams));
-        }
-
-        List<DishIngredient> fats = byCategory.getOrDefault(Food.FoodCategory.FAT, List.of());
-        if (!fats.isEmpty()) {
-            // Solve fat ingredients to meet the fat macro target.
-            // Cap per-food fat at 50g (avoids overloading with a single oil source).
-            double fatTargetTotal = Math.min(target.fat(), 50.0 * fats.size());
-            BigDecimal fatGramsPerItem = BigDecimal.valueOf(fatTargetTotal / fats.size()).setScale(2, RoundingMode.HALF_UP);
-            for (DishIngredient fat : fats) {
-                Food fatFood = fat.getFood();
-                // Derive quantity from fat content per 100 g so macros actually reach target
-                double fatPer100 = safe(fatFood.getFatPer100g());
-                BigDecimal derivedGrams = fatPer100 > 0
-                        ? BigDecimal.valueOf((fatTargetTotal / fats.size() / fatPer100) * 100.0)
-                                .setScale(2, RoundingMode.HALF_UP)
-                        : fatGramsPerItem;
-                // Guard: realistic cooking amount (5–80 g per fat ingredient)
-                double clamped = Math.min(80.0, Math.max(5.0, derivedGrams.doubleValue()));
-                BigDecimal normalized = normalizeServing(fatFood, BigDecimal.valueOf(clamped));
-                solved.add(buildSolvedLine(fat, normalized, inventory));
-                remaining = remaining.minus(nutritionFor(fatFood, normalized));
+        Map<Long, List<DishIngredient>> fibersByDish = fibers.stream()
+                .collect(Collectors.groupingBy(di -> di.getDish().getDishId(), LinkedHashMap::new, Collectors.toList()));
+        for (List<DishIngredient> dishFibers : fibersByDish.values()) {
+            double dishTotal = fiberGramsForRole(dishFibers.get(0).getDish().getDishRole());
+            BigDecimal fiberGrams = BigDecimal.valueOf(dishTotal / dishFibers.size()).setScale(2, RoundingMode.HALF_UP);
+            for (DishIngredient fiber : dishFibers) {
+                solved.add(buildSolvedLine(fiber, fiberGrams, inventory));
+                remaining = remaining.minus(nutritionFor(fiber.getFood(), fiberGrams));
             }
         }
 
         solveCategory(byCategory.getOrDefault(Food.FoodCategory.PROTEIN, List.of()), remaining.protein(), MacroKind.PROTEIN, inventory, solved);
         MacroTarget afterProtein = target.minus(totalNutrition(solved));
         solveCategory(byCategory.getOrDefault(Food.FoodCategory.CARB, List.of()), afterProtein.carbs(), MacroKind.CARB, inventory, solved);
+
+        // Dầu ăn/chất béo giải SAU CÙNG: chỉ bù phần béo còn thiếu sau khi đã tính mỡ có sẵn
+        // trong thịt, trứng, cá. Trước đây giải trước → dồn cả chỉ tiêu béo của bữa vào dầu
+        // (vd 20g dầu/177 kcal cho 1 đĩa rau muống) rồi cộng thêm mỡ thịt → vượt calo ~30%.
+        List<DishIngredient> fats = byCategory.getOrDefault(Food.FoodCategory.FAT, List.of());
+        if (!fats.isEmpty()) {
+            double fatLeft = Math.max(0.0, target.fat() - totalNutrition(solved).fat());
+            for (DishIngredient fat : fats) {
+                Food fatFood = fat.getFood();
+                double fatPer100 = safe(fatFood.getFatPer100g());
+                double derived = fatPer100 > 0 ? (fatLeft / fats.size() / fatPer100) * 100.0 : MIN_FAT_GRAMS;
+                // Lượng nấu thực tế cho 1 người/món: 5g (1 thìa cà phê) – 15g (1 thìa canh)
+                double clamped = Math.min(MAX_FAT_GRAMS, Math.max(MIN_FAT_GRAMS, derived));
+                BigDecimal normalized = normalizeServing(fatFood, BigDecimal.valueOf(clamped));
+                solved.add(buildSolvedLine(fat, normalized, inventory));
+            }
+        }
 
         // Calorie top-up: if total calories fall below 92% of the meal target, scale up
         // CARB lines proportionally to close the gap. Carbs are the safest macro to boost
@@ -497,6 +530,17 @@ public class SmartMealPlanService {
                 })
                 .filter(line -> line.quantityGrams().compareTo(BigDecimal.ZERO) > 0)
                 .toList();
+    }
+
+    /** Tổng gram rau cho một món theo vai trò (khẩu phần 1 người). */
+    static double fiberGramsForRole(Dish.DishRole role) {
+        if (role == null) return 50.0;
+        return switch (role) {
+            case VEGETABLE -> 150.0;   // đĩa rau xào/luộc
+            case SOUP -> 100.0;        // rau trong bát canh
+            case ONE_POT -> 60.0;      // rau trong bát phở/bún/miến
+            case MAIN_PROTEIN, CARB_BASE -> 50.0; // rau/cà chua/hành ăn kèm món mặn
+        };
     }
 
     private void solveCategory(

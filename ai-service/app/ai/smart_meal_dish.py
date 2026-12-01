@@ -30,7 +30,8 @@ STRICT OUTPUT RULES:
 3) Every dish_id must exist in the provided catalog. Never invent dish_id.
 4) Vietnamese meal structure:
    - BREAKFAST: exactly 1 ONE_POT dish.
-   - LUNCH and DINNER: exactly 1 CARB_BASE + 1 MAIN_PROTEIN + 1 SOUP or VEGETABLE.
+   - LUNCH and DINNER: a Vietnamese family tray (mâm cơm) = exactly 1 CARB_BASE + 1 MAIN_PROTEIN
+     + 1 SOUP + 1 VEGETABLE (4 dishes). Do not pick two dishes of the same role.
    - SNACK: optional; if present choose 1 suitable light dish.
 5) Prefer dishes whose dish_name matches inventory phrases, but do not create new dishes.
 6) Spread variety across days and avoid repeating the same dish too often.
@@ -184,8 +185,15 @@ def compose_main_course_ids(
 
     carb = selected.get("CARB_BASE") or pick_id("CARB_BASE")
     protein = selected.get("MAIN_PROTEIN") or pick_id("MAIN_PROTEIN")
-    side = selected.get("SOUP") or selected.get("VEGETABLE")
-    if side is None:
-        side_role = "SOUP" if by_role.get("SOUP") else "VEGETABLE"
-        side = pick_id(side_role)
-    return [carb, protein, side]
+    ids = [carb, protein]
+    # Mâm cơm Việt: canh + rau. Role nào không còn món (vd bị lọc dị ứng) thì bỏ qua,
+    # nhưng bữa phải có ít nhất 1 trong 2.
+    for side_role in ("SOUP", "VEGETABLE"):
+        side = selected.get(side_role)
+        if side is None and by_role.get(side_role):
+            side = pick_id(side_role)
+        if side is not None:
+            ids.append(side)
+    if len(ids) == 2:
+        raise ValueError("No fallback dishes available for role=SOUP/VEGETABLE")
+    return ids
