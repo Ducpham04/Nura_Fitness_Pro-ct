@@ -3,6 +3,51 @@ import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
 import type { ApiResponse } from '../types';
 
+/**
+ * Lỗi khi lưu hồ sơ. Backend `/user/profile/body` và `/user/health-profile`
+ * trả HTTP 200 kèm `{ success: false, message }` khi lỗi, nên phải kiểm tra cả
+ * `response.success` (HTTP) lẫn `success` trong body.
+ */
+export class ProfileSaveError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProfileSaveError';
+  }
+}
+
+/** Body chung của NotificationResponse phía backend. */
+interface SaveEnvelope {
+  success?: boolean;
+  message?: string;
+  data?: unknown;
+}
+
+function profileSaveErrorMessage(response: ApiResponse<SaveEnvelope>): string {
+  const err = response.error;
+  if (err?.code === 'NETWORK_ERROR') return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  if (err?.code === 'SESSION_EXPIRED') return err.message;
+  const status = Number(/^HTTP_(\d{3})$/.exec(err?.code ?? '')?.[1]);
+  if (status >= 500) return 'Máy chủ đang gặp sự cố, chưa lưu được hồ sơ. Vui lòng thử lại.';
+  // Câu tiếng Việt từ backend thì giữ; câu kỹ thuật ("Error: ...", lỗi SQL,
+  // câu tiếng Anh) thì thay, tránh lộ chi tiết nội bộ.
+  const msg = (err?.message ?? response.data?.message ?? '').trim();
+  if (msg && /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(msg) && !/^error\b|exception|sql/i.test(msg)) return msg;
+  if (status === 400) return 'Thông tin hồ sơ chưa hợp lệ, vui lòng kiểm tra lại.';
+  return 'Chưa lưu được hồ sơ. Vui lòng thử lại.';
+}
+
+/**
+ * Ném ProfileSaveError trừ khi backend xác nhận rõ `success: true`. HTTP 200
+ * không phải JSON (proxy/SPA trả index.html) cũng tính là chưa lưu được.
+ */
+function ensureSaved(response: ApiResponse<SaveEnvelope>): SaveEnvelope | undefined {
+  const body = response.data;
+  if (!response.success || body?.success !== true) {
+    throw new ProfileSaveError(profileSaveErrorMessage(response));
+  }
+  return body;
+}
+
 export interface UserStats {
   totalWorkouts: number;
   completedChallenges: number;
@@ -262,6 +307,22 @@ class UserService {
     return response.success ? response.data || null : null;
   };
 
+  /**
+   * Lưu hồ sơ cơ thể và ném ProfileSaveError khi thất bại (khác postBodyProfile
+   * vốn trả null). Dùng cho luồng cần báo lỗi thật: onboarding, sửa hồ sơ.
+   * Chỉ gửi trường có giá trị — không gửi 0 thay cho số đo chưa có.
+   */
+  saveBodyProfile = async (payload: Partial<UserBodyProfile> & { activityLevel?: string; targetBudgetPerDay?: number }): Promise<SaveEnvelope | undefined> => {
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.USER.BODY_PROFILE, payload);
+    return ensureSaved(response);
+  };
+
+  /** Lưu hồ sơ sức khoẻ, ném ProfileSaveError khi thất bại. */
+  saveHealthProfile = async (payload: Record<string, unknown>): Promise<SaveEnvelope | undefined> => {
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.HEALTH.PROFILE, payload);
+    return ensureSaved(response);
+  };
+
   getBodyProfile = async (): Promise<UserBodyProfile | null> => {
     const response = await apiClient.get<any>(API_ENDPOINTS.USER.BODY_PROFILE);
     if (!response.success) return null;
@@ -287,8 +348,9 @@ class UserService {
 
   updateBudgetLimit = async (_userId: number, limit: number): Promise<boolean> => {
     // Persist budget limit in the user's body profile
-    const response = await apiClient.post<any>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
-    return response.success;
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
+    // Backend trả HTTP 200 + { success: false } khi lỗi → kiểm tra cả body
+    return response.success && response.data?.success === true;
   };
 
   postInventoryAdd = async (userId: number, payload: { foodName: string; quantityGrams: number; unit: string; expiryDate?: string; foodId?: number }): Promise<any | null> => {

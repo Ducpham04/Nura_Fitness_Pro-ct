@@ -6,8 +6,7 @@ import {
   Sofa, Footprints, Bike, Rocket, Gauge, Check,
   Flame, Dumbbell, HeartPulse, Wind, Trophy, Zap, Activity, Target,
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { userService } from '../services/userService';
+import { userService, ProfileSaveError } from '../services/userService';
 import { Vico } from '../components/ViwayIcons';
 
 interface FormData {
@@ -143,6 +142,7 @@ export default function Onboarding() {
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [backendGoals, setBackendGoals] = useState<any[]>([]);
   const [goalsLoading, setGoalsLoading] = useState(true);
 
@@ -166,7 +166,10 @@ export default function Onboarding() {
   }, []);
 
   const displayGoals = backendGoals.length > 0 ? backendGoals : FALLBACK_GOALS;
-  const update = (field: keyof FormData, value: string) => setForm(p => ({ ...p, [field]: value }));
+  const update = (field: keyof FormData, value: string) => {
+    setForm(p => ({ ...p, [field]: value }));
+    setSaveError(null);
+  };
 
   const canAdvance = () => {
     if (step === 0) return !!(form.age && form.weight && form.height && form.gender);
@@ -181,13 +184,19 @@ export default function Onboarding() {
       const mapLevel  = (l: string) => ({ sedentary: 'beginner', light: 'beginner', moderate: 'intermediate', very: 'advanced' }[l] ?? 'beginner');
       const mapGender = (g: string) => g === 'female' ? 'FEMALE' : 'MALE';
 
-      await userService.postBodyProfile({
+      setSaveError(null);
+      // Không gửi bodyFat/muscleMass: onboarding không hỏi 2 số này, gửi 0 sẽ
+      // bị lưu như số đo thật (DATA-05). Backend bỏ qua trường null.
+      // saveBodyProfile/saveHealthProfile ném lỗi khi HTTP lỗi hoặc body
+      // `success:false`, nên không chuyển trang khi chưa lưu được.
+      // Cả hai endpoint là upsert nên bấm "Thử lại" gửi lại cả hai vẫn an toàn.
+      await userService.saveBodyProfile({
         height: parseFloat(form.height), weight: parseFloat(form.weight),
-        bodyFat: 0, muscleMass: 0, age: parseInt(form.age),
+        age: parseInt(form.age),
         gender: mapGender(form.gender), experienceLevel: mapLevel(form.activityLevel),
         goal: form.goal, injuryNotes: 'none',
       });
-      await userService.postHealthProfile({
+      await userService.saveHealthProfile({
         heightCm: parseFloat(form.height), weightKg: parseFloat(form.weight),
         age: parseInt(form.age), gender: mapGender(form.gender),
         dailyActivityLevel: form.activityLevel, currentInjuries: 'none',
@@ -208,8 +217,11 @@ export default function Onboarding() {
           goal: form.goal, activityLevel: form.activityLevel,
         },
       });
-    } catch {
-      toast.error('Đã có lỗi xảy ra khi lưu hồ sơ!');
+    } catch (e) {
+      const msg = e instanceof ProfileSaveError ? e.message : 'Chưa lưu được hồ sơ. Vui lòng thử lại.';
+      // Chỉ hiện khối role="alert" trên trang (không thêm toast để trình đọc
+      // màn hình không đọc lỗi hai lần).
+      setSaveError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -398,6 +410,12 @@ export default function Onboarding() {
 
         </div>
 
+        {saveError && !isSubmitting && step === STEPS.length - 1 && (
+          <div role="alert" className="mb-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            {saveError} Thông tin bạn nhập vẫn được giữ nguyên.
+          </div>
+        )}
+
         {/* CTA button */}
         <button onClick={handleNext} disabled={!ok || isSubmitting}
           className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[15px] font-grotesk font-bold transition-all ${ok && !isSubmitting ? 'btn-lime' : ''}`}
@@ -405,7 +423,7 @@ export default function Onboarding() {
           {isSubmitting ? (
             <><div className="w-4 h-4 border-2 border-black/30 border-t-black rounded-full animate-spin" />Đang xử lý...</>
           ) : step === STEPS.length - 1 ? (
-            <><Award className="w-4 h-4" />Tạo kế hoạch cho tôi</>
+            <><Award className="w-4 h-4" />{saveError ? 'Thử lại' : 'Tạo kế hoạch cho tôi'}</>
           ) : (
             <>Tiếp tục<ArrowRight className="w-4 h-4" /></>
           )}
