@@ -37,3 +37,10 @@
 - `AuthModal.tsx`: tab `whitespace-nowrap`, chữ 11px/`tracking-wide` trên mobile, cao 44px (từ `sm` trở lên giữ nguyên kích thước cũ); nút đóng 44×44 trên mobile; header/body `px-4` trên mobile; logo co lại được (`min-w-0 overflow-hidden`) và ẩn chữ "viway" dưới 380px (vẫn còn biểu tượng). Thêm `type="button"`, nhóm tab dùng `role="group"` + `aria-pressed`.
 - Kiểm tra: Playwright đo 320/360/375/380/385/390/414/1440px, tab 1 dòng, không tràn header; ảnh trước/sau ở `audit/UX-01/` (desktop 1440×900, mobile 390×844, 360×740). `typecheck` sạch, lint 302 lỗi (không tăng), `vite build` OK. 3–4 console error trên `/login` có sẵn từ trước (không có backend), không đổi.
 - Tự soát bằng subagent: không P0/P1; đã sửa 2 P2 (header sát mép ở 380–389px → logo co lại được; ARIA tab thiếu → đổi sang `aria-pressed`).
+
+## 2026-12-01 20:40 (giờ VN) · agent qa · lượt QA đầu tiên (A03b một phần)
+- Dựng local: Maven Central (và mọi mirror thử: google, spring, aliyun, jitpack, gradle) vẫn bị proxy chặn 403 → backend không build được; chỉ chạy `run-local.sh frontend`. Chạy Playwright 1440×900 và 390×844 qua 8 trang công khai + 11 trang cần đăng nhập (phiên giả, API trả 500), thử đăng ký, đăng nhập sai và hoàn tất onboarding. Ảnh ở `audit/QA-20261201/`.
+- Lỗi mới ghi vào INBOX: QA-01 (P0, lỗi đăng nhập/đăng ký bị nuốt vì `App` unmount modal khi `isLoading`), QA-02 (P1, lỗi API hồ sơ đẩy người dùng cũ về onboarding), QA-03 (P1, tuổi 10–80 / cao 130–220 ở onboarding), QA-04 (P2, /welcome báo "đã sẵn sàng" khi chưa lưu gì), QA-05 (P2, mật khẩu 6 vs 8 ký tự). Xác nhận DATA-05 khi chạy thật (lưu hỏng vẫn tới /welcome).
+- Kiểm tra lại việc [x]: UX-01 đạt (tab 1 dòng ở 390×844, `mobile_login.png`); UX-02 đạt (typecheck sạch, lint 302 lỗi toàn `no-explicit-any`); A03, A04 là tài liệu, không có gì để mở lại. Không mở lại việc nào.
+- Tốt: không trang nào tràn ngang, không spinner quay mãi sau 9 giây, không có chữ tiếng Anh lọt ra. Console error duy nhất ngoài API là font/ảnh/analytics bên ngoài bị chặn mạng (chỉ ở cloud).
+- Không sửa code sản phẩm. Luồng log tập/ăn/cân nặng/challenge/điểm chưa chạy được, chờ Q01.
