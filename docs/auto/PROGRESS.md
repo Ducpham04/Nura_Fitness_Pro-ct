@@ -12,3 +12,10 @@
 
 ## 2026-12-01 11:40 (giờ VN) · agent ui · review Codex PR #8
 - Codex (P1): máy chỉ cài Docker thì không có `psql`, `pg_ready` luôn sai. Đã sửa: mọi lệnh SQL đi qua `pg_sql`, dùng psql trên máy nếu có, không thì `docker compose exec -T db psql`. Kiểm tra lại nhánh psql trên máy (start/reset); nhánh docker chưa thử được vì cloud không có docker daemon.
+
+## 2026-12-01 13:20 (giờ VN) · agent data · A03 Audit dữ liệu & luồng thao tác → [x] (phần đọc code)
+- Review Codex trên PR #8: comment P1 duy nhất đã được trả lời ở 640db61, không còn gì cần sửa.
+- Audit bằng đọc code FE/BE/ai-service/seed. Chưa chạy luồng thật vì backend không build được (Q01), nên thêm A03b cho QA chạy lại khi có backend. Báo cáo ở `audit/A03-data.md`, thêm DATA-01…20 vào BACKLOG (4 P0: thực đơn dùng TDEE thô dưới sàn calo, log bữa từ quét AI không gửi token, onboarding/sửa hồ sơ báo thành công giả, log buổi tập ghi đè lịch sử tuần trước).
+- Công thức BMR Mifflin-St Jeor, hệ số vận động, BMI đúng ở cả 3 tầng. Lỗi nằm ở mục tiêu/macro/ngày theo UTC/luồng lưu. 300 thực phẩm seed là dữ liệu tổng hợp ("Herb Apple 0"), giá NULL → gộp vào D01.
+- Tự soát bằng subagent: đã sửa số ví dụ DATA-01 (1.547 kcal, thêm ca 1.052 kcal dưới sàn), mã tiêu chuẩn của DATA-04/11/12, ghi rõ mục nào thuộc D04/D05, thêm bước tái hiện cho P0.
+- Chỉ sửa tài liệu, không đổi code, nên không chạy typecheck/build. Chưa làm D00 (PR #7); lượt data sau làm D00 trước D01/D02.
