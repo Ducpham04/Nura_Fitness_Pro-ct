@@ -50,3 +50,9 @@
 - "Sửa lỗi" chia 3 nhóm theo thứ tự làm. P0: DATA-05 → QA-01 → STD-03 → DATA-04 → DATA-11 (lưu hỏng/mất dữ liệu) → DATA-01 (công thức) → STD-01 → STD-02 (an toàn, STD-02 sau D00). Rồi Giai đoạn 1 (D00 → D01 → D02 → D04 → D03 → D05 → D06/D07 → D08), rồi 23 việc P1 (QA-02, DATA-06, DATA-08 đầu tiên), rồi 11 việc P2. Gộp STD-18 vào DATA-19. Không mất mã việc nào.
 - Tự soát bằng subagent: không P0; đã sửa 2 P1 (thêm ghi chú "làm sau P0" ở đầu Giai đoạn 1 để agent không lấy D01 trước P0; thêm tóm tắt PROGRESS này) và vài P2 (trỏ về INBOX cho ảnh/chi tiết, STD-01 thêm tuổi > 80 + N1, gộp ghi chú trùng ở STD-02). Chỉ sửa tài liệu nên không chạy typecheck/build.
 - Lượt data sau: DATA-05 (P0 đầu tiên của làn data; QA-01 thuộc làn ui).
+
+## 2026-12-01 23:30 (giờ VN) · agent ui · QA-01 Lỗi đăng nhập/đăng ký bị nuốt → [x]
+- Review Codex trên PR #8: không có comment mới. Maven Central vẫn bị chặn nên A01/A02 chưa làm được; chọn QA-01 (P0 đầu tiên của làn ui).
+- `useAuth.ts`: login/register/loginWithGoogle/logout không bật `isLoading` nữa (spinner toàn trang chỉ còn lúc kiểm tra phiên ban đầu), nên AuthModal không bị unmount. `authService.ts`: thêm `authErrorMessage` — lỗi mạng → "Không kết nối được máy chủ…", 5xx → "Máy chủ đang gặp sự cố…", câu tiếng Anh kỹ thuật (validate DTO, proxy) → câu tiếng Việt; giữ câu tiếng Việt của backend (401, 403, 409, 429). `AuthModal.tsx`: khối lỗi có `role="alert"`, đăng ký kiểm tra họ tên 2–100 ký tự trước khi gửi.
+- Kiểm tra: Playwright giả lập API 401/500/mất mạng/409 ở 1440×900 và 390×844; trước sửa modal biến mất cả 8 ca, sau sửa modal ở lại và hiện đúng câu (ảnh `audit/QA-01/truoc_*`, `sau_*`). Typecheck sạch, lint 302 lỗi (không tăng), `vite build` OK. Chưa thử với backend thật (Q01).
+- Tự soát bằng subagent: không P0; đã sửa 2 P1 (logout còn bật spinner toàn trang; lỗi validate 400 tiếng Anh lọt ra) và 2 P2. Ghi thêm UX-05 (nút Google không khoá khi đang gửi), UX-06 (apiClient không có timeout).

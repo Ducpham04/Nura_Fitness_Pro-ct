@@ -110,7 +110,7 @@ function LoginForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwitch
         </div>
 
         {error && (
-          <div className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
+          <div role="alert" className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
             <div className="w-1 h-1 rounded-full bg-red-400 mt-1.5 flex-shrink-0" />
             <p className="text-red-400 text-xs">{error}</p>
           </div>
@@ -177,13 +177,15 @@ function RegisterForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwi
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 100) { setError('Họ tên cần từ 2 đến 100 ký tự'); return; }
     if (password.length < 8) { setError(t('auth.passwordMin')); return; }
     if (!passwordMatch) { setError(t('auth.passwordMismatch')); return; }
     if (!agreed) { setError(t('auth.mustAgree')); return; }
     setLoading(true);
     try {
       if (refCode) localStorage.setItem('pendingReferral', refCode);
-      const ok = await register({ email, password, fullName: name });
+      const ok = await register({ email, password, fullName: trimmedName });
       if (ok) {
         trackEvent('Signup', { hasReferral: !!refCode });
         onSuccess();
@@ -274,7 +276,7 @@ function RegisterForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwi
         </div>
 
         {error && (
-          <div className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
+          <div role="alert" className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
             <div className="w-1 h-1 rounded-full bg-red-400 mt-1.5 flex-shrink-0" />
             <p className="text-red-400 text-xs">{error}</p>
           </div>

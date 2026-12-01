@@ -9,8 +9,36 @@ import type {
   User,
   ChangePasswordRequest,
   BEAuthResponse,
-  BEUserInfo
+  BEUserInfo,
+  ApiError
 } from '../types/auth';
+
+/**
+ * Đổi lỗi API của đăng nhập/đăng ký thành câu tiếng Việt cho người dùng.
+ * Backend đã trả tiếng Việt cho 401 ("Email hoặc mật khẩu không đúng"),
+ * 409 ("Email này đã được đăng ký!"), 403, 429 → giữ nguyên các câu đó.
+ * Lỗi mạng, lỗi máy chủ (5xx, proxy trả HTML) thì message là tiếng Anh
+ * kỹ thuật ("Failed to fetch", "Internal Server Error") → thay bằng câu dễ hiểu.
+ */
+export function authErrorMessage(error: ApiError | undefined, fallback: string): string {
+  if (!error) return fallback;
+  if (error.code === 'NETWORK_ERROR') {
+    return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  }
+  const status = Number(/^HTTP_(\d{3})$/.exec(error.code)?.[1]);
+  if (status >= 500) {
+    return 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau ít phút.';
+  }
+  const msg = error.message?.trim();
+  // Câu không có dấu tiếng Việt là câu kỹ thuật (validate DTO, proxy, Spring:
+  // "Full name is required", "HTTP 403"...) → dùng câu tiếng Việt thay thế.
+  if (!msg || !/[À-ỹ]/.test(msg)) {
+    if (status === 401) return 'Email hoặc mật khẩu không đúng';
+    if (status === 400) return 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại.';
+    return fallback;
+  }
+  return msg;
+}
 
 const ACCESS_TOKEN_KEY = 'accessToken';
 const REFRESH_TOKEN_KEY = 'refreshToken';
@@ -30,7 +58,7 @@ class AuthService {
       return true;
     }
     // Ném message thật từ backend (vd "Sai email hoặc mật khẩu") để UI hiển thị đúng
-    throw new Error(response.error?.message || 'Đăng nhập thất bại');
+    throw new Error(authErrorMessage(response.error, 'Đăng nhập thất bại. Vui lòng thử lại.'));
   }
 
   // Login with Google — gửi ID token từ Google Identity Services, BE verify rồi trả JWT
@@ -45,7 +73,7 @@ class AuthService {
       this.saveAuthData(feData);
       return true;
     }
-    throw new Error(response.error?.message || 'Đăng nhập Google thất bại');
+    throw new Error(authErrorMessage(response.error, 'Đăng nhập Google thất bại. Vui lòng thử lại.'));
   }
 
   // Register
@@ -64,7 +92,7 @@ class AuthService {
       return true;
     }
     // Ném kèm message từ backend (vd "Email này đã được đăng ký!") để UI hiển thị
-    throw new Error(response.error?.message || 'Đăng ký thất bại');
+    throw new Error(authErrorMessage(response.error, 'Đăng ký thất bại. Vui lòng thử lại.'));
   }
 
   // Logout
