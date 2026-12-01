@@ -19,3 +19,9 @@
 - Công thức BMR Mifflin-St Jeor, hệ số vận động, BMI đúng ở cả 3 tầng. Lỗi nằm ở mục tiêu/macro/ngày theo UTC/luồng lưu. 300 thực phẩm seed là dữ liệu tổng hợp ("Herb Apple 0"), giá NULL → gộp vào D01.
 - Tự soát bằng subagent: đã sửa số ví dụ DATA-01 (1.547 kcal, thêm ca 1.052 kcal dưới sàn), mã tiêu chuẩn của DATA-04/11/12, ghi rõ mục nào thuộc D04/D05, thêm bước tái hiện cho P0.
 - Chỉ sửa tài liệu, không đổi code, nên không chạy typecheck/build. Chưa làm D00 (PR #7); lượt data sau làm D00 trước D01/D02.
+
+## 2026-12-01 15:20 (giờ VN) · agent ui · UX-02 Typecheck/lint → [x]
+- Review Codex trên PR #8: không có comment mới. Maven Central vẫn bị proxy chặn (403) nên A01 giữ [!]; A02 cần backend để vào các trang sau đăng nhập, nên lượt này chọn UX-02 (gỡ chặn bước 6 cho cả 3 agent).
+- Sửa 4 lỗi typecheck (import/biến thừa; `!!dashboard.userStats` trong AdminPanel) và 10 lỗi lint không phải `any` (catch rỗng có chú thích, bỏ biến catch thừa, toggle Set dùng if/else). Không đổi hành vi.
+- Kiểm tra: `typecheck` sạch, `lint` 312 → 302 lỗi (còn lại 100% `no-explicit-any`, không lỗi mới), `vite build` OK; `/login` 1440×900 và 390×844 không có console error (`audit/UX-02/`).
+- Tự soát bằng subagent: không P0/P1; 2 lỗi X1 có sẵn ghi thành UX-03, UX-04. Không ghi được dashboard (không có tool `mcp__claude-artifacts__db_write` trong phiên).
