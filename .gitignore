@@ -83,3 +83,6 @@ skills-lock.json
 .codex/
 .impeccable/
 response.json
+
+# Runtime của scripts/auto/run-local.sh (pgdata, log, pid)
+.auto-local/
