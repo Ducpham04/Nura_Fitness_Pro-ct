@@ -1553,7 +1553,7 @@ public class DataSeederServiceImpl implements DataSeederService {
         created += createDishIfMissing(foods, "Cháo đậu xanh trứng", Dish.DishRole.ONE_POT, "BREAKFAST",
                 "Đậu xanh", "Trứng gà", "Sữa tươi");
 
-        created += createDishIfMissing(foods, "Cơm trắng", Dish.DishRole.CARB_BASE, "MAIN_COURSE", "Gạo tẻ");
+        created += createDishIfMissing(foods, "Cơm trắng", Dish.DishRole.CARB_BASE, "MAIN_COURSE", "Cơm trắng chín");
         created += createDishIfMissing(foods, "Cơm yến mạch", Dish.DishRole.CARB_BASE, "MAIN_COURSE", "Yến mạch");
         created += createDishIfMissing(foods, "Khoai lang luộc", Dish.DishRole.CARB_BASE, "MAIN_COURSE", "Khoai lang");
         created += createDishIfMissing(foods, "Bún gạo", Dish.DishRole.CARB_BASE, "MAIN_COURSE", "Bún gạo");
@@ -1590,7 +1590,111 @@ public class DataSeederServiceImpl implements DataSeederService {
         created += createDishIfMissing(foods, "Bông cải xanh hấp", Dish.DishRole.VEGETABLE, "MAIN_COURSE",
                 "Bông cải xanh");
 
+        created += seedVietnameseHomeMeals(foods);
+
+        // Cơm trắng: dùng số liệu CƠM CHÍN để gram hiển thị đúng lượng cơm bới ra bát
+        // (trước đây gắn "Gạo tẻ" = số liệu gạo sống 360 kcal/100g → "89g" dễ hiểu nhầm là 89g cơm).
+        relinkDishIngredients(foods, "Cơm trắng", "Cơm trắng chín");
+
         return created;
+    }
+
+    /**
+     * Mâm cơm nhà Việt hằng ngày: món mặn + canh + rau + cơm, và món ăn sáng một bát.
+     * Món đã tồn tại (theo tên) được bỏ qua → chạy lại import an toàn.
+     */
+    private int seedVietnameseHomeMeals(Map<String, Food> foods) {
+        int created = 0;
+        String main = "MAIN_COURSE";
+
+        // ── Món mặn ──
+        created += createDishIfMissing(foods, "Thịt kho trứng", Dish.DishRole.MAIN_PROTEIN, main, "Thịt heo ba chỉ", "Trứng gà");
+        created += createDishIfMissing(foods, "Thịt rang cháy cạnh", Dish.DishRole.MAIN_PROTEIN, main, "Thịt heo ba chỉ");
+        created += createDishIfMissing(foods, "Cá kho tộ", Dish.DishRole.MAIN_PROTEIN, main, "Cá basa");
+        created += createDishIfMissing(foods, "Cá rô phi chiên", Dish.DishRole.MAIN_PROTEIN, main, "Cá rô phi", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Gà kho gừng", Dish.DishRole.MAIN_PROTEIN, main, "Đùi gà bỏ da");
+        created += createDishIfMissing(foods, "Thịt luộc", Dish.DishRole.MAIN_PROTEIN, main, "Thịt heo ba chỉ");
+        created += createDishIfMissing(foods, "Trứng đúc thịt", Dish.DishRole.MAIN_PROTEIN, main, "Trứng gà", "Thịt heo thăn", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Đậu phụ nhồi thịt sốt cà", Dish.DishRole.MAIN_PROTEIN, main, "Đậu phụ", "Thịt heo thăn", "Cà chua");
+        created += createDishIfMissing(foods, "Tôm rim", Dish.DishRole.MAIN_PROTEIN, main, "Tôm");
+        created += createDishIfMissing(foods, "Mực xào hành tây", Dish.DishRole.MAIN_PROTEIN, main, "Mực", "Hành tây", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Bò xào hành tây", Dish.DishRole.MAIN_PROTEIN, main, "Bò nạc thăn", "Hành tây", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Sườn xào chua ngọt", Dish.DishRole.MAIN_PROTEIN, main, "Sườn heo", "Cà chua");
+        created += createDishIfMissing(foods, "Trứng hấp thịt", Dish.DishRole.MAIN_PROTEIN, main, "Trứng gà", "Thịt heo thăn");
+        created += createDishIfMissing(foods, "Gà luộc", Dish.DishRole.MAIN_PROTEIN, main, "Thịt gà");
+        created += createDishIfMissing(foods, "Ngao hấp sả", Dish.DishRole.MAIN_PROTEIN, main, "Ngao");
+
+        // ── Canh ──
+        created += createDishIfMissing(foods, "Canh chua cá", Dish.DishRole.SOUP, main, "Cá basa", "Cà chua", "Dứa", "Giá đỗ");
+        created += createDishIfMissing(foods, "Canh rau ngót thịt băm", Dish.DishRole.SOUP, main, "Rau ngót", "Thịt heo thăn");
+        created += createDishIfMissing(foods, "Canh mồng tơi mướp", Dish.DishRole.SOUP, main, "Mồng tơi", "Mướp");
+        created += createDishIfMissing(foods, "Canh bí xanh nấu tôm", Dish.DishRole.SOUP, main, "Bí xanh", "Tôm");
+        created += createDishIfMissing(foods, "Canh cải nấu thịt", Dish.DishRole.SOUP, main, "Rau cải ngọt", "Thịt heo thăn");
+        created += createDishIfMissing(foods, "Canh trứng cà chua", Dish.DishRole.SOUP, main, "Trứng gà", "Cà chua");
+        created += createDishIfMissing(foods, "Canh khổ qua nhồi thịt", Dish.DishRole.SOUP, main, "Mướp đắng", "Thịt heo thăn");
+        created += createDishIfMissing(foods, "Canh bầu nấu tôm", Dish.DishRole.SOUP, main, "Bầu", "Tôm");
+        created += createDishIfMissing(foods, "Canh đậu phụ hành", Dish.DishRole.SOUP, main, "Đậu phụ");
+
+        // ── Rau ──
+        created += createDishIfMissing(foods, "Rau muống xào tỏi", Dish.DishRole.VEGETABLE, main, "Rau muống", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Rau muống luộc", Dish.DishRole.VEGETABLE, main, "Rau muống");
+        created += createDishIfMissing(foods, "Cải thìa xào nấm", Dish.DishRole.VEGETABLE, main, "Cải thìa", "Nấm hương", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Su su xào", Dish.DishRole.VEGETABLE, main, "Su su", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Bắp cải luộc", Dish.DishRole.VEGETABLE, main, "Bắp cải");
+        created += createDishIfMissing(foods, "Đậu cô ve xào", Dish.DishRole.VEGETABLE, main, "Đậu cô ve", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Giá xào", Dish.DishRole.VEGETABLE, main, "Giá đỗ", "Dầu đậu nành");
+        created += createDishIfMissing(foods, "Cải bó xôi luộc", Dish.DishRole.VEGETABLE, main, "Cải bó xôi");
+
+        // ── Cơm / tinh bột ──
+        created += createDishIfMissing(foods, "Cơm gạo lứt", Dish.DishRole.CARB_BASE, main, "Gạo lứt");
+        created += createDishIfMissing(foods, "Ngô luộc", Dish.DishRole.CARB_BASE, main, "Ngô ngọt");
+
+        // ── Ăn sáng (một bát/một phần) ──
+        created += createDishIfMissing(foods, "Phở bò", Dish.DishRole.ONE_POT, "BREAKFAST", "Phở tươi", "Bò nạc thăn", "Hành tây");
+        created += createDishIfMissing(foods, "Bánh mì trứng", Dish.DishRole.ONE_POT, "BREAKFAST", "Bánh mì", "Trứng gà", "Dưa leo");
+        created += createDishIfMissing(foods, "Cháo thịt bằm", Dish.DishRole.ONE_POT, "BREAKFAST", "Gạo tẻ", "Thịt heo thăn");
+        created += createDishIfMissing(foods, "Miến gà", Dish.DishRole.ONE_POT, "BREAKFAST", "Miến dong", "Thịt gà", "Nấm hương");
+        created += createDishIfMissing(foods, "Bún chả", Dish.DishRole.ONE_POT, "BREAKFAST", "Bún gạo", "Thịt heo ba chỉ", "Dưa leo");
+        return created;
+    }
+
+    /** Thay toàn bộ nguyên liệu của một món đã có (idempotent; bỏ qua nếu thiếu món hoặc thiếu food). */
+    private void relinkDishIngredients(Map<String, Food> foods, String dishName, String... foodNames) {
+        Dish dish = dishRepository.findAll().stream()
+                .filter(d -> dishName.equalsIgnoreCase(d.getDishName()))
+                .findFirst().orElse(null);
+        if (dish == null) return;
+        List<Food> targets = new ArrayList<>();
+        for (String name : foodNames) {
+            Food food = foods.get(name);
+            if (food == null) return;
+            targets.add(food);
+        }
+        // Đọc từ DB (không dùng dish.getIngredients(): với món vừa tạo trong cùng transaction,
+        // collection trong bộ nhớ rỗng → sẽ chèn trùng và vi phạm uk_dish_food).
+        List<DishIngredient> current = dishIngredientRepository.findByDishIdsWithFood(List.of(dish.getDishId()));
+        Set<Long> currentIds = current.stream()
+                .map(di -> di.getFood().getFoodId()).collect(Collectors.toSet());
+        Set<Long> targetIds = targets.stream().map(Food::getFoodId).collect(Collectors.toSet());
+        if (currentIds.equals(targetIds)) return;
+
+        List<DishIngredient> stale = current.stream()
+                .filter(di -> !targetIds.contains(di.getFood().getFoodId()))
+                .toList();
+        dish.getIngredients().removeAll(stale);
+        dishIngredientRepository.deleteAll(stale);
+        dishIngredientRepository.flush();
+
+        List<DishIngredient> added = new ArrayList<>();
+        for (Food food : targets) {
+            if (currentIds.contains(food.getFoodId())) continue;
+            DishIngredient di = new DishIngredient();
+            di.setDish(dish);
+            di.setFood(food);
+            di.setIsCoreIngredient(true);
+            added.add(di);
+        }
+        dishIngredientRepository.saveAll(added);
     }
 
     private void normalizeFoodForHybridSolver() {
@@ -1651,7 +1755,27 @@ public class DataSeederServiceImpl implements DataSeederService {
                 Map.entry("Nấm hương", new String[]{"FIBER", "34", "2.2", "6.8", "0.5", "7000"}),
                 Map.entry("Hạt điều", new String[]{"FAT", "553", "18", "30", "44", "18000"}),
                 Map.entry("Bơ", new String[]{"FAT", "160", "2", "8.5", "14.7", "6000"}),
-                Map.entry("Dầu olive", new String[]{"FAT", "884", "0", "0", "100", "16000"})
+                Map.entry("Dầu olive", new String[]{"FAT", "884", "0", "0", "100", "16000"}),
+                Map.entry("Cơm trắng chín", new String[]{"CARB", "130", "2.7", "28.2", "0.3", "1200"}),
+                // ── Mâm cơm Việt (category, kcal, protein, carbs, fat, giá VND/100g) ──
+                // Nguồn: Bảng thành phần thực phẩm Việt Nam (Viện Dinh dưỡng, 2007), phần ăn được, sống.
+                Map.entry("Thịt heo ba chỉ", new String[]{"PROTEIN", "260", "16.5", "0", "21.5", "13000"}),
+                Map.entry("Cá rô phi", new String[]{"PROTEIN", "100", "19.7", "0", "2.3", "6000"}),
+                Map.entry("Rau ngót", new String[]{"FIBER", "35", "5.3", "3.4", "0", "3000"}),
+                Map.entry("Mồng tơi", new String[]{"FIBER", "14", "2.0", "1.4", "0", "2000"}),
+                Map.entry("Mướp", new String[]{"FIBER", "17", "0.9", "3.0", "0", "2000"}),
+                Map.entry("Bí xanh", new String[]{"FIBER", "12", "0.6", "2.4", "0", "1500"}),
+                Map.entry("Bầu", new String[]{"FIBER", "14", "0.6", "2.9", "0", "1500"}),
+                Map.entry("Mướp đắng", new String[]{"FIBER", "16", "0.9", "3.0", "0", "2500"}),
+                Map.entry("Su su", new String[]{"FIBER", "18", "0.8", "3.7", "0", "1500"}),
+                Map.entry("Bắp cải", new String[]{"FIBER", "29", "1.8", "5.4", "0.1", "1500"}),
+                Map.entry("Dứa", new String[]{"FIBER", "29", "0.8", "6.5", "0", "2500"}),
+                Map.entry("Bánh mì", new String[]{"CARB", "249", "7.9", "52.6", "0.8", "6000"}),
+                Map.entry("Miến dong", new String[]{"CARB", "332", "0.6", "82.2", "0.1", "6000"}),
+                // Nguồn: USDA FoodData Central (không chắc số liệu bảng VN cho các loại này — cần đối chiếu).
+                Map.entry("Sườn heo", new String[]{"PROTEIN", "277", "15.5", "0", "23.4", "14000"}),
+                Map.entry("Đậu cô ve", new String[]{"FIBER", "31", "1.8", "7.0", "0.2", "3000"}),
+                Map.entry("Giá đỗ", new String[]{"FIBER", "30", "3.0", "5.9", "0.2", "2000"})
         );
         Set<String> existing = foodRepository.findAll().stream()
                 .map(Food::getName)

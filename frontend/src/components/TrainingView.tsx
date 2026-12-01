@@ -36,6 +36,18 @@ import { useAiUsage } from '../hooks/useAiUsage';
 import { useDashboard } from '../hooks/useDashboard';
 import { Sparkles } from 'lucide-react';
 
+// Placeholder hiển thị khi ảnh bài tập lỗi/thiếu (inline SVG — không phụ thuộc mạng, không vỡ icon).
+const EXERCISE_IMG_FALLBACK =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231a2230'/%3E%3Cg fill='none' stroke='%234b5a74' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M16 26v12M48 26v12M10 30v4M54 30v4M16 32h32'/%3E%3C/g%3E%3C/svg%3E";
+const handleExerciseImgError = (e: { currentTarget: HTMLImageElement }) => {
+  const img = e.currentTarget;
+  if (img.getAttribute('src') === EXERCISE_IMG_FALLBACK) return;
+  img.onerror = null;
+  img.src = EXERCISE_IMG_FALLBACK;
+  img.classList.remove('object-cover');
+  img.classList.add('object-contain', 'opacity-70');
+};
+
 interface TrainingExercise {
   id: number;
   name: string;
@@ -970,7 +982,7 @@ function TrainingView() {
             <div className="relative overflow-hidden rounded-[22px] border border-teal-100 bg-white dark:border-teal-400/20 dark:bg-[#121821]">
               <div className="relative h-64 overflow-hidden bg-slate-100 dark:bg-[#0d1118]">
                 {activeExercise.imageUrl ? (
-                  <img src={activeExercise.imageUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={activeExercise.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#ccfbf1,#fff7ed)] dark:bg-[linear-gradient(135deg,#0f2a28,#1f1a12)]">
                     <Dumbbell className="h-16 w-16 text-teal-700" />
@@ -1163,7 +1175,7 @@ function TrainingView() {
                   );
                 }
                 if (activeExercise.imageUrl) {
-                  return <img src={activeExercise.imageUrl} alt={exerciseName} className="h-full w-full object-cover" />;
+                  return <img src={activeExercise.imageUrl} alt={exerciseName} className="h-full w-full object-cover" onError={handleExerciseImgError} />;
                 }
                 return (
                   <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#0f766e,#f97316)]">
@@ -1857,7 +1869,7 @@ function TrainingView() {
             <div className="flex items-start gap-4">
               <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
                 {focusExercise?.imageUrl ? (
-                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <Dumbbell className="h-6 w-6 text-slate-600" />
@@ -1898,7 +1910,7 @@ function TrainingView() {
             <div className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
               <div className="relative h-28">
                 {focusExercise?.imageUrl ? (
-                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" />
+                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#ccfbf1,#fff7ed)] dark:bg-[linear-gradient(135deg,#0f2a28,#1f1a12)]">
                     <Dumbbell className="h-10 w-10 text-teal-700" />
@@ -2192,7 +2204,7 @@ function TrainingView() {
                         <div className="relative">
                           <div className="h-12 w-12 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
                             {ex.imageUrl ? (
-                              <img src={ex.imageUrl} alt="" className="h-full w-full object-cover" />
+                              <img src={ex.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center">
                                 <Dumbbell className="h-5 w-5 text-slate-600" />
