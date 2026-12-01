@@ -17,6 +17,7 @@ import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { API_CONFIG } from '../config/api';
 
 interface Props { budget: number; }
@@ -127,12 +128,13 @@ const toNumber = (value: unknown) => {
 
 // ── MealCard ─────────────────────────────────────────────────────────────────
 const MealCard = ({
-  meal, onCheck, onSwap, isSwapping,
+  meal, onCheck, onSwap, isSwapping, isChecking,
 }: {
   meal: Meal;
   onCheck: () => void;
   onSwap: () => void;
   isSwapping: boolean;
+  isChecking: boolean;
 }) => (
   <div className={`rounded-[16px] border p-3 transition-all ${
     meal.isEaten ? 'border-teal-100 bg-teal-50' : 'border-slate-200 bg-slate-50 hover:border-slate-300'
@@ -188,13 +190,19 @@ const MealCard = ({
       {/* Check — chính */}
       <button
         onClick={onCheck}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-all ${
+        disabled={isChecking}
+        aria-busy={isChecking}
+        aria-pressed={!!meal.isEaten}
+        aria-label={`Đã ăn: ${meal.name}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-all disabled:cursor-wait disabled:opacity-60 ${
           meal.isEaten
             ? 'bg-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(13,148,136,0.6)]'
             : 'border border-slate-200 bg-white text-slate-400 hover:border-teal-300 hover:text-teal-600'
         }`}
       >
-        <Check className="w-4 h-4" strokeWidth={2.5} />
+        {isChecking
+          ? <Loader2 className="w-4 h-4 animate-spin" />
+          : <Check className="w-4 h-4" strokeWidth={2.5} />}
       </button>
     </div>
 
@@ -223,12 +231,13 @@ const MealCard = ({
 
 // ── MealTimeBlock ─────────────────────────────────────────────────────────────
 const MealTimeBlock = ({
-  label, time, icon: Icon, meals, mealPct, onCheck, onSwap, swappingMealId,
+  label, time, icon: Icon, meals, mealPct, onCheck, onSwap, swappingMealId, checkingMealIds,
 }: {
   label: string; time: string; icon: ComponentType<{ className?: string }>; meals: Meal[]; mealPct: number;
   onCheck: (meal: Meal) => void;
   onSwap: (meal: Meal) => void;
   swappingMealId: number | null;
+  checkingMealIds: ReadonlySet<number>;
 }) => {
   const eatenCount = meals.filter(m => m.isEaten).length;
   const totalKcal = meals.reduce((s, m) => s + m.calories, 0);
@@ -272,6 +281,7 @@ const MealTimeBlock = ({
               onCheck={() => onCheck(meal)}
               onSwap={() => onSwap(meal)}
               isSwapping={swappingMealId === meal.mealDetailId}
+              isChecking={meal.mealDetailId != null && checkingMealIds.has(meal.mealDetailId)}
             />
           ))}
         </div>
@@ -290,6 +300,10 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [shoppingOpen, setShoppingOpen] = useState(false);
   const [swappingMealId, setSwappingMealId] = useState<number | null>(null);
+  // Món đang chờ API "đã ăn" — khoá nút để không gửi 2 lần, và chỉ đổi UI khi server xác nhận
+  const [checkingMealIds, setCheckingMealIds] = useState<ReadonlySet<number>>(() => new Set());
+  const checkingRef = useRef<Set<number>>(new Set());
+  const mealToastRef = useRef<Map<number, string | number>>(new Map());
   const [cyberpunkModalOpen, setCyberpunkModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [activePlanLoaded, setActivePlanLoaded] = useState(false);
@@ -461,22 +475,62 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
     }
   };
 
-  const handleMealCheck = async (meal: Meal) => {
-    if (!meal.mealDetailId) return;
-    const next = !meal.isEaten;
-    const res = await nutritionService.updateMealFeedback(meal.mealDetailId, { wasEaten: next, rating: next ? 5 : undefined });
-    if (!res.success) return;
-    // Dispatch event để dashboard refresh
-    window.dispatchEvent(new CustomEvent('meal-logged'));
-    setWeeklyPlan(prev => {
-      if (!prev) return prev;
-      const up = (ms: Meal[]) => ms.map(m => m.mealDetailId === meal.mealDetailId ? { ...m, isEaten: next } : m);
-      return {
-        ...prev,
-        days: prev.days.map(d => ({ ...d, breakfast: up(d.breakfast||[]), lunch: up(d.lunch||[]), dinner: up(d.dinner||[]), snacks: up(d.snacks||[]) })),
-      };
-    });
+  // STD-03: chỉ đánh dấu "đã ăn" sau khi server lưu xong; lỗi thì báo rõ + nút "Thử lại",
+  // không còn `return` im lặng khiến người dùng tưởng đã ghi bữa.
+  // `next` là trạng thái muốn lưu; "Thử lại" gửi lại đúng trạng thái đó (idempotent), không đảo lần nữa.
+  const saveMealEaten = async (meal: Meal, next: boolean): Promise<void> => {
+    const id = meal.mealDetailId;
+    if (!id || checkingRef.current.has(id)) return;
+    const setChecking = (on: boolean) => {
+      if (on) checkingRef.current.add(id); else checkingRef.current.delete(id);
+      setCheckingMealIds(new Set(checkingRef.current));
+    };
+    // Mỗi lần gửi mới thì đóng toast lỗi cũ của món này: tránh thông báo sai sự thật
+    // và tránh bấm "Thử lại" cũ đè lên lựa chọn mới hơn. Mỗi lần lỗi dùng id toast mới
+    // (dùng lại id vừa dismiss thì sonner có thể nuốt toast mới).
+    const oldToast = mealToastRef.current.get(id);
+    if (oldToast !== undefined) { toast.dismiss(oldToast); mealToastRef.current.delete(id); }
+    setChecking(true);
+    try {
+      const res = await nutritionService.updateMealFeedback(id, { wasEaten: next, rating: next ? 5 : undefined });
+      const body = res.data as { success?: boolean } | undefined;
+      if (!res.success || body?.success === false) {
+        const code = res.error?.code ?? '';
+        // Phiên hết hạn: apiClient đã tự đăng xuất, không cần báo lỗi lưu.
+        if (code === 'SESSION_EXPIRED') return;
+        const offline = code === 'NETWORK_ERROR';
+        // 4xx (trừ 408/429) là lỗi nghiệp vụ, thử lại cũng không được → không gắn nút "Thử lại".
+        const status = /^HTTP_(\d{3})$/.exec(code)?.[1];
+        const retryable = !status || !/^4/.test(status) || status === '408' || status === '429';
+        const toastId = toast.error(next ? 'Chưa lưu được bữa ăn' : 'Chưa bỏ đánh dấu được bữa ăn', {
+          duration: 8000,
+          description: offline
+            ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'
+            : retryable
+              ? `"${meal.name}" vẫn ${next ? 'chưa được ghi' : 'được tính là đã ăn'}. Vui lòng thử lại.`
+              : `"${meal.name}" vẫn ${next ? 'chưa được ghi' : 'được tính là đã ăn'}. Hãy tải lại thực đơn rồi thử lại.`,
+          action: retryable
+            ? { label: 'Thử lại', onClick: () => { void saveMealEaten(meal, next); } }
+            : undefined,
+        });
+        mealToastRef.current.set(id, toastId);
+        return;
+      }
+      // Dispatch event để dashboard refresh
+      window.dispatchEvent(new CustomEvent('meal-logged'));
+      setWeeklyPlan(prev => {
+        if (!prev) return prev;
+        const up = (ms: Meal[]) => ms.map(m => m.mealDetailId === id ? { ...m, isEaten: next } : m);
+        return {
+          ...prev,
+          days: prev.days.map(d => ({ ...d, breakfast: up(d.breakfast||[]), lunch: up(d.lunch||[]), dinner: up(d.dinner||[]), snacks: up(d.snacks||[]) })),
+        };
+      });
+    } finally {
+      setChecking(false);
+    }
   };
+  const handleMealCheck = (meal: Meal) => { void saveMealEaten(meal, !meal.isEaten); };
 
   const handleNaturalFoodLog = async () => {
     const text = naturalLogText.trim();
@@ -918,6 +972,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
                 onCheck={handleMealCheck}
                 onSwap={handleSwapDish}
                 swappingMealId={swappingMealId}
+                checkingMealIds={checkingMealIds}
               />
             );
           })}
