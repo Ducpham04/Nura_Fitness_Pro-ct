@@ -1036,7 +1036,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               <button onClick={() => setScannerOpen(false)} className="text-slate-500 hover:text-slate-900"><X className="w-5 h-5" /></button>
             </div>
             <AIFoodScanner
-              onAnalysisComplete={() => setScannerOpen(false)}
+              onMealLogged={() => setScannerOpen(false)}
               onQuotaExceeded={() => { setScannerOpen(false); setUpgradeModalOpen(true); }}
             />
           </div>

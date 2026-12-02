@@ -20,15 +20,20 @@ interface FoodAnalysisResult {
 
 interface Props {
   onAnalysisComplete?: (result: FoodAnalysisResult) => void;
+  /** Gọi sau khi bữa ăn đã lưu thật xuống DB (DATA-04). */
+  onMealLogged?: (result: FoodAnalysisResult) => void;
   onQuotaExceeded?: () => void;
 }
 
-export default function AIFoodScanner({ onAnalysisComplete, onQuotaExceeded }: Props) {
+export default function AIFoodScanner({ onAnalysisComplete, onMealLogged, onQuotaExceeded }: Props) {
   const [isScanning, setIsScanning] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<FoodAnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [capturedImage, setCapturedImage] = useState<string | null>(null);
+  const [isLogging, setIsLogging] = useState(false);
+  const [logError, setLogError] = useState<string | null>(null);
+  const [canRetryLog, setCanRetryLog] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +160,54 @@ export default function AIFoodScanner({ onAnalysisComplete, onQuotaExceeded }: P
     }
   };
 
+  // DATA-04: lưu qua apiClient (có Bearer token, tự làm mới phiên), chỉ báo thành công khi máy chủ đã lưu.
+  // Không gửi ngày từ trình duyệt (trước đây gửi ngày UTC); backend tự gán ngày. Đổi sang giờ VN cho mọi
+  // đường đọc/ghi cùng lúc ở DATA-10, để không lệch ngày giữa ghi và đọc.
+  const logMeal = async () => {
+    if (!result || !user || isLogging) return;
+    setIsLogging(true);
+    setLogError(null);
+    try {
+      const res = await apiClient.post<{ success?: boolean; message?: string }>('/daily-nutrition/log', {
+        mealName: result.foodName,
+        calories: result.calories,
+        protein: result.protein,
+        carbs: result.carbs,
+        fat: result.fat,
+        mealType: 'OTHER',
+      }, { headers: { userId: user.id.toString() } });
+      if (res.success && res.data?.success !== false) {
+        window.dispatchEvent(new CustomEvent('trigger-confetti', {
+          detail: { calories: result.calories, spent: 0 }
+        }));
+        // Báo các màn khác (Tổng quan, Nhật ký) tải lại số liệu, giống các đường ghi bữa khác.
+        window.dispatchEvent(new CustomEvent('meal-logged'));
+        onMealLogged?.(result);
+        return;
+      }
+      const code = res.error?.code;
+      // Hết lượt/hết phiên thì bấm lại cũng không lưu được → không hiện "Thử lại".
+      setCanRetryLog(code !== 'QUOTA_EXCEEDED' && code !== 'SESSION_EXPIRED');
+      if (code === 'SESSION_EXPIRED') {
+        setLogError('Phiên đăng nhập đã hết hạn. Bữa ăn chưa được lưu, bạn đăng nhập lại rồi thử nhé.');
+      } else if (code === 'QUOTA_EXCEEDED') {
+        setLogError(res.error?.message || 'Bạn đã dùng hết lượt ghi bữa ăn hôm nay. Bữa ăn chưa được lưu.');
+      } else if (code === 'NETWORK_ERROR') {
+        setLogError('Mất kết nối, bữa ăn chưa được lưu. Kiểm tra mạng rồi thử lại.');
+      } else {
+        setLogError('Chưa lưu được bữa ăn, bạn thử lại nhé.');
+      }
+    } catch {
+      setCanRetryLog(true);
+      setLogError('Chưa lưu được bữa ăn, bạn thử lại nhé.');
+    } finally {
+      setIsLogging(false);
+    }
+  };
+
   const reset = () => {
+    setLogError(null);
+    setCanRetryLog(true);
     setResult(null);
     setCapturedImage(null);
     setError(null);
@@ -386,52 +438,32 @@ export default function AIFoodScanner({ onAnalysisComplete, onQuotaExceeded }: P
           {/* Action Buttons */}
           <div className="flex gap-3">
             <button 
-              onClick={async () => {
-                if (!result) return;
-                setIsAnalyzing(true);
-                try {
-                  const response = await fetch('/api/daily-nutrition/log', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      'userId': user?.id?.toString() || '1',
-                    },
-                    body: JSON.stringify({
-                      userId: user?.id,
-                      trackingDate: new Date().toISOString().split('T')[0],
-                      mealName: result.foodName,
-                      calories: result.calories,
-                      protein: result.protein,
-                      carbs: result.carbs,
-                      fat: result.fat,
-                      mealType: 'OTHER'
-                    })
-                  });
-                  if (response.ok) {
-                    window.dispatchEvent(new CustomEvent('trigger-confetti', { 
-                      detail: { calories: result.calories, spent: 0 } 
-                    }));
-                    onAnalysisComplete?.(result);
-                  }
-                } catch {
-                  setError('Ghi bữa ăn thất bại');
-                } finally {
-                  setIsAnalyzing(false);
-                }
-              }}
-              disabled={isAnalyzing}
-              className="flex-1 btn-lime py-3 flex items-center justify-center gap-2 disabled:opacity-50"
+              onClick={logMeal}
+              disabled={isLogging}
+              aria-busy={isLogging}
+              className="flex-1 btn-lime py-3 min-h-[44px] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Zap className="w-4 h-4" />
-              {isAnalyzing ? 'Logging...' : 'Log This Meal'}
+              <Zap className="w-4 h-4" aria-hidden="true" />
+              {isLogging ? 'Đang lưu…' : 'Ghi bữa này'}
             </button>
             <button
               onClick={reset}
-              className="flex-1 bg-white/[0.06] hover:bg-white/[0.06] text-white py-3 rounded-xl font-grotesk font-medium transition-all"
+              disabled={isLogging}
+              className="flex-1 bg-white/[0.06] hover:bg-white/[0.06] text-white py-3 min-h-[44px] rounded-xl font-grotesk font-medium transition-all disabled:opacity-50"
             >
-              Scan Another
+              Quét món khác
             </button>
           </div>
+          {logError && (
+            <div role="alert" className="rounded-xl border border-danger/30 bg-danger/10 p-3 text-sm text-danger flex flex-wrap items-center justify-between gap-2">
+              <span>{logError}</span>
+              {canRetryLog && (
+                <button type="button" onClick={logMeal} disabled={isLogging} className="min-h-[44px] px-3 font-grotesk font-bold text-danger underline disabled:opacity-50">
+                  Thử lại
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
