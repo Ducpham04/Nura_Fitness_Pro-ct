@@ -861,6 +861,7 @@ export default function HomePage() {
         <SetupWizard
           userId={user.id}
           userName={user.fullName}
+          onClose={() => setShowSetupWizard(false)}
           onComplete={(targetTab?: string) => {
             setShowSetupWizard(false);
             if (targetTab === 'diet') navigate('/dashboard/diet');

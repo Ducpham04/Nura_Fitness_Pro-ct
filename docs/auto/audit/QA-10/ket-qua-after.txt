@@ -1,0 +1,16 @@
+OK  desktop Esc đóng wizard
+OK  desktop nút X đóng wizard
+OK  desktop nút X ≥ 44px (44×44)
+OK  desktop hiện lỗi tiếng Việt, không lộ URL: "Chưa tạo được thực đơn. Trợ lý AI đang bận hoặc mất kết nối. Bạn thử lại sau ít phút nhé. "
+OK  desktop có nút Thử lại
+OK  desktop Thử lại chạy lại và báo lỗi lần nữa
+OK  desktop không tràn ngang
+OK  desktop Để sau đóng wizard
+OK  mobile Esc đóng wizard
+OK  mobile nút X đóng wizard
+OK  mobile nút X ≥ 44px (44×44)
+OK  mobile hiện lỗi tiếng Việt, không lộ URL: "Chưa tạo được thực đơn. Trợ lý AI đang bận hoặc mất kết nối. Bạn thử lại sau ít phút nhé. "
+OK  mobile có nút Thử lại
+OK  mobile Thử lại chạy lại và báo lỗi lần nữa
+OK  mobile không tràn ngang
+OK  mobile Để sau đóng wizard
