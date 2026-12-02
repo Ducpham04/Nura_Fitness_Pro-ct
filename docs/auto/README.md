@@ -34,11 +34,10 @@ await page.getByRole('button', { name: /Đăng nhập/ }).last().click();
 
 Chạy test với biến môi trường: `set -a; source .env.auto; set +a; cd frontend && npx playwright test`.
 
-## Giới hạn trong môi trường cloud của agent (01/12/2026)
+## Môi trường cloud của agent
 
-Máy cloud của agent **không có docker daemon** và **bị chặn mạng tới Maven Central** (`repo.maven.apache.org` trả 403 từ proxy). Vì vậy ở đó:
-- Postgres local chạy được (đã thử: cả 24 migration V1…V24 chạy sạch bằng psql trên Postgres 16 trống, có 4 role và 300 thực phẩm).
-- Backend **không build được**, nên chưa thử được bước tạo tài khoản và đăng nhập thật.
-- Frontend chạy được (`run-local.sh frontend`); trang đăng nhập hiển thị đúng ở 1440×900 và 390×844 (ảnh ở `audit/A01/`).
+**Từ 02/12/2026 chạy được đầy đủ** (Đức đã mở mạng tới Maven Central, xem Q01). Máy cloud không có docker daemon nên script tự dùng Postgres 16 cài sẵn (`.auto-local/pgdata`). Mỗi phiên cloud là máy mới nên lần chạy nào cũng mất vài phút để Maven tải thư viện và build. Đã thử: `scripts/auto/run-local.sh` tạo được 2 tài khoản, và Playwright đăng nhập qua giao diện được cả hai ở 1440×900 và 390×844 (ảnh ở `audit/A01/`).
 
-Trên máy của Đức (có mạng và docker) thì chạy `scripts/auto/run-local.sh` là đủ. Xem câu hỏi Q01 trong `QUESTIONS.md`.
+Lưu ý: DB local mới không có dữ liệu bảng `goals`, nên `GET /api/goals` trả 400 (onboarding vẫn dùng danh sách dự phòng) — xem DATA-22.
+
+*Trước 02/12 proxy chặn `repo.maven.apache.org` (403) nên backend không build được và chỉ chạy được `run-local.sh frontend`.*
