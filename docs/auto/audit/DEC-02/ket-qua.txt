@@ -1,0 +1,27 @@
+Trước khi xoá: A có 5 dòng dữ liệu cá nhân, B có 5 dòng
+  ĐẠT  A có dữ liệu thật trước khi xoá
+  ĐẠT  Xác nhận sai → 400 (400)
+  ĐẠT  Xác nhận sai không xoá gì (5)
+  ĐẠT  Thiếu xác nhận → 400 (400)
+  ĐẠT  Xoá vĩnh viễn → 200 (200)
+  phản hồi: {"success":true,"message":"Đã xoá vĩnh viễn tài khoản và dữ liệu của bạn. Bản ghi thanh toán được giữ ở dạng ẩn danh.","data":null}
+  ĐẠT  Mọi bảng dữ liệu cá nhân của A về 0 (0)
+  ĐẠT  Thanh toán của A còn (payment_requests) (1)
+  ĐẠT  Ghi chú thanh toán đã xoá (NULL)
+  ĐẠT  Ghi chú admin gõ tay đã xoá (NULL)
+  ĐẠT  Kế hoạch tập riêng của A đã xoá (0)
+  ĐẠT  Kế hoạch tập riêng của B còn (1)
+  ĐẠT  Giao dịch của A còn (transactions) (1)
+  ĐẠT  Token AI giữ số, bỏ user (0)
+  ĐẠT  Email ẩn danh (deleted-9@deleted.viway.invalid)
+  ĐẠT  Tên ẩn danh (Tài khoản đã xoá|deleted-9)
+  ĐẠT  Không còn email/tên thật ở đâu trong users (0)
+  ĐẠT  Mã giới thiệu cũ không còn, ảnh đã xoá (trueNULL)
+  ĐẠT  B bỏ liên kết 'giới thiệu bởi' A (NULL)
+  ĐẠT  B không mất dòng nào (5)
+  ĐẠT  Thanh toán của B nguyên vẹn (CK từ Nguyễn Văn A 0901234567)
+  ĐẠT  Đăng nhập lại bằng email cũ bị từ chối (401)
+  ĐẠT  Token cũ không dùng được (401)
+  ĐẠT  Đăng ký lại được bằng email cũ (200)
+  ĐẠT  Admin không tự xoá được → 400 (400)
+Kết quả: 24 đạt, 0 lỗi
