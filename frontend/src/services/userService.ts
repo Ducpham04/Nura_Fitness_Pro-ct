@@ -312,6 +312,22 @@ class UserService {
     return { ok: res.success, message: res.success ? (body?.message || 'Đã vô hiệu hoá tài khoản') : res.error?.message };
   };
 
+  /**
+   * DEC-02b: xoá vĩnh viễn tài khoản và dữ liệu cá nhân. `confirmation` là "XOÁ" hoặc email tài khoản.
+   * 400 trả `message` của máy chủ (VD: xác nhận sai, tài khoản quản trị). Trả { ok, message }.
+   */
+  eraseMyAccount = async (confirmation: string): Promise<{ ok: boolean; message?: string }> => {
+    const res = await apiClient.post<{ success?: boolean; message?: string }>('/user/account/erase', { confirmation });
+    if (res.success) return { ok: true, message: res.data?.message || 'Đã xoá vĩnh viễn tài khoản' };
+    const code = res.error?.code ?? '';
+    // Chỉ hiện nguyên văn câu của máy chủ cho 400 (xác nhận sai, tài khoản quản trị) và hết phiên;
+    // mất mạng/403/404/5xx thì câu tiếng Việt chung để không lộ chữ tiếng Anh.
+    if ((code === 'HTTP_400' || code === 'SESSION_EXPIRED') && res.error?.message) {
+      return { ok: false, message: res.error.message };
+    }
+    return { ok: false, message: 'Chưa xoá được tài khoản do lỗi mạng hoặc máy chủ. Hãy thử lại sau.' };
+  };
+
 
   postBodyProfile = async (bodyProfile: UserBodyProfile): Promise<UserBodyProfile | null> => {
     const response = await apiClient.post<UserBodyProfile>(API_ENDPOINTS.USER.BODY_PROFILE, bodyProfile);

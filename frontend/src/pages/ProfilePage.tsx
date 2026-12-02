@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   LogOut, User, Target, Award, Flame, Dumbbell,
   TrendingUp, Scale, Loader2, ChevronRight,
@@ -11,9 +11,12 @@ import {
 import { useAuthContext } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { userService } from '../services/userService';
+import { authService } from '../services/authService';
 import { useDashboard } from '../hooks/useDashboard';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { AiUpgradeModal } from '../components/AiUpgradeModal';
+import { DeleteAccountModal } from '../components/DeleteAccountModal';
+import { toast } from 'sonner';
 
 const GOAL_LABELS: Record<string, string> = {
   weight_loss: 'Giảm mỡ',
@@ -84,6 +87,7 @@ export default function ProfilePage() {
 
   const [deactivateConfirm, setDeactivateConfirm] = useState(false);
   const [deactivateBusy, setDeactivateBusy] = useState(false);
+  const [eraseOpen, setEraseOpen] = useState(false);
 
   // ── Avatar upload ──
   const [avatarUrl, setAvatarUrl] = useState<string | null>(() =>
@@ -155,6 +159,31 @@ export default function ProfilePage() {
     if (res.ok) { logout(); navigate('/login'); }
     else { setProfileMsg({ ok: false, text: res.message || 'Thao tác thất bại' }); setDeactivateConfirm(false); }
   };
+
+  // DEC-02b: máy chủ đã xoá xong → bỏ dữ liệu cá nhân còn lưu trên máy này, đăng xuất, về trang giới thiệu.
+  // Xoá token đồng bộ, điều hướng về Landing, và chỉ đặt user = null (logout) khi trang Hồ sơ đã gỡ ra,
+  // tức điều hướng đã xong. React Router chuyển trang bằng transition (Landing tải lazy), nên nếu logout
+  // ngay thì route /dashboard kịp render <Navigate to="/login"> và Landing mở modal đăng nhập đè toast.
+  const erasedRef = useRef(false);
+  const logoutRef = useRef(logout);
+  logoutRef.current = logout;
+  useEffect(() => () => {
+    if (erasedRef.current) void logoutRef.current().catch(() => { /* logout luôn xoá token ở finally */ });
+  }, []);
+  const handleErased = () => {
+    const uid = user?.id;
+    if (uid != null) {
+      for (const key of [`avatar_${uid}`, `coach_chat_${uid}`, `setupWizardAutoPrompted:${uid}`]) {
+        try { localStorage.removeItem(key); } catch { /* ignore */ }
+      }
+    }
+    authService.clearAuthData();
+    erasedRef.current = true;
+    navigate('/', { replace: true });
+    window.scrollTo(0, 0);
+    toast.success('Đã xoá vĩnh viễn tài khoản');
+  };
+  const isStaff = user?.role === 'ADMIN' || user?.role === 'EDITOR';
 
   useEffect(() => {
     if (!user?.id) return;
@@ -661,7 +690,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex-1 min-w-0 text-left">
             <p className="text-slate-800 text-sm font-semibold">Cài đặt tài khoản</p>
-            <p className="text-slate-400 text-xs">Đổi thông tin, mật khẩu, vô hiệu hoá tài khoản</p>
+            <p className="text-slate-400 text-xs">Đổi thông tin, mật khẩu, vô hiệu hoá hoặc xoá tài khoản</p>
           </div>
           <ChevronRight className={`w-4 h-4 text-slate-300 transition-transform ${showAccount ? 'rotate-90' : ''}`} />
         </button>
@@ -758,7 +787,7 @@ export default function ProfilePage() {
               {!deactivateConfirm ? (
                 <button
                   onClick={() => setDeactivateConfirm(true)}
-                  className="w-full py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-500 text-xs font-bold hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
+                  className="w-full min-h-[44px] py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-500 text-xs font-bold hover:bg-red-100 transition-colors flex items-center justify-center gap-2"
                 >
                   <Trash2 className="w-3.5 h-3.5" /> Vô hiệu hoá tài khoản
                 </button>
@@ -771,24 +800,48 @@ export default function ProfilePage() {
                     <button
                       onClick={handleDeactivate}
                       disabled={deactivateBusy}
-                      className="flex-1 py-2 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="flex-1 min-h-[44px] py-2 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
                     >
                       {deactivateBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
                       Xác nhận
                     </button>
                     <button
                       onClick={() => setDeactivateConfirm(false)}
-                      className="flex-1 py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-[44px] py-2 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-200 transition-colors flex items-center justify-center gap-1.5"
                     >
                       <X className="w-3.5 h-3.5" /> Huỷ
                     </button>
                   </div>
                 </div>
               )}
+              {isStaff ? (
+                <p className="text-[11px] text-slate-400">
+                  Tài khoản quản trị không tự xoá vĩnh viễn được. Hãy nhờ quản trị viên khác hạ quyền trước.
+                </p>
+              ) : (
+              <button
+                type="button"
+                onClick={() => { setDeactivateConfirm(false); setEraseOpen(true); }}
+                className="w-full min-h-[44px] py-2.5 rounded-xl bg-white border border-red-300 text-red-600 text-xs font-bold hover:bg-red-50 transition-colors flex items-center justify-center gap-2"
+              >
+                <ShieldAlert className="w-3.5 h-3.5" /> Xoá vĩnh viễn tài khoản và dữ liệu
+              </button>
+              )}
+              <p className="text-[11px] text-slate-400">
+                Vô hiệu hoá: giữ dữ liệu, có thể nhờ hỗ trợ khôi phục. Xoá vĩnh viễn: xoá hẳn nhật ký, số đo, kế hoạch — không hoàn tác được.
+              </p>
             </div>
           </div>
         )}
       </div>
+
+      <DeleteAccountModal
+        open={eraseOpen}
+        email={user?.email}
+        onClose={() => setEraseOpen(false)}
+        onConfirm={userService.eraseMyAccount}
+        onErased={handleErased}
+      />
 
       {/* ── Logout ── */}
       <button
