@@ -22,3 +22,8 @@
 - **Việc:** code (tailwind, `index.css`) dùng `#CCFF00`, còn AGENTS.md và STANDARDS X5 ghi `#D4FF00`. Nút chính ở tab Dinh dưỡng/Tập lại dùng màu teal.
 - **Đức cần quyết định:** màu nào là chuẩn, và có muốn đổi nút teal sang màu nhấn không.
 - **Agent đang làm theo:** không đổi màu (quy tắc không đổi nhận diện thương hiệu).
+
+## Q05 · QA-20 · Bữa ghi tay (không AI) có tính vào hạn mức 6 lần ghi dinh dưỡng/ngày của gói miễn phí không? (agent data, 02/12)
+- **Việc:** API ghi bữa không cần AI (`POST /api/daily-nutrition/manual`) mới làm xong. Theo Q03 gói FREE được ghi dinh dưỡng 6 lần/ngày. Tick "đã ăn" trong thực đơn thì không bị tính lượt.
+- **Đức cần quyết định:** (a) ghi tay tính chung 6 lần/ngày như bữa quét AI; (b) ghi tay không giới hạn (chỉ giới hạn các đường dùng AI); (c) ghi tay có hạn mức riêng (VD 10 lần/ngày).
+- **Agent đang làm theo:** (a), vì Q03 nói "ghi dinh dưỡng" chung. Lần thứ 7 trả 429. Nếu chọn (b) chỉ cần bỏ 1 dòng `ensureAndConsume` trong `ManualNutritionLogService`. Gợi ý của agent: (b), vì 3 bữa + vài lần cà phê/ăn vặt dễ vượt 6 và ghi tay không tốn chi phí AI.

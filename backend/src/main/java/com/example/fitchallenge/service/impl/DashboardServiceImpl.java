@@ -497,15 +497,18 @@ public class DashboardServiceImpl implements DashboardService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
-        // Fallback: đọc từ daily_nutrition_logs nếu có (log thủ công)
+        // QA-20: cộng thêm bữa ghi ngoài thực đơn (ghi tay, quét/gõ AI); xem ConsumedNutrition.
         List<DailyNutritionLog> todayNutritionLogs = dailyNutritionLogRepository
                 .findByUserAndTrackingDate(user, today);
-        if (caloriesConsumed.compareTo(BigDecimal.ZERO) == 0 && !todayNutritionLogs.isEmpty()) {
-            caloriesConsumed = sum(todayNutritionLogs, DailyNutritionLog::getCalories);
-            proteinConsumed  = sum(todayNutritionLogs, DailyNutritionLog::getProtein);
-            carbsConsumed    = sum(todayNutritionLogs, DailyNutritionLog::getCarbs);
-            fatConsumed      = sum(todayNutritionLogs, DailyNutritionLog::getFat);
-        }
+        com.example.fitchallenge.nutrition.ConsumedNutrition.Totals consumed =
+                com.example.fitchallenge.nutrition.ConsumedNutrition.combine(
+                        new com.example.fitchallenge.nutrition.ConsumedNutrition.Totals(
+                                caloriesConsumed, proteinConsumed, carbsConsumed, fatConsumed),
+                        todayNutritionLogs);
+        caloriesConsumed = consumed.calories();
+        proteinConsumed  = consumed.protein();
+        carbsConsumed    = consumed.carbs();
+        fatConsumed      = consumed.fat();
 
         // ── 3. Training logs hôm nay ─────────────────────────────────────
         List<DailyTrainingLog> todayLogs = dailyTrainingLogRepository
@@ -751,6 +754,8 @@ public class DashboardServiceImpl implements DashboardService {
         // (b) từ daily_nutrition_logs (log thủ công)
         for (DailyNutritionLog l : dailyNutritionLogRepository
                 .findByUser_IdAndTrackingDateBetween(userId, weekStart7, today)) {
+            // Dòng PLAN do tick "đã ăn" tạo ra — đã đếm ở (a), không đếm lại (QA-20)
+            if (com.example.fitchallenge.service.ManualNutritionLogService.SOURCE_PLAN.equals(l.getSource())) continue;
             String mt = l.getMealType() != null ? l.getMealType().toUpperCase() : "";
             switch (mt) {
                 case "BREAKFAST" -> doneBreakfast++;

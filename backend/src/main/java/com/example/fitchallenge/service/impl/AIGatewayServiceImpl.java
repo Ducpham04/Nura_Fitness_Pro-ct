@@ -1632,6 +1632,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                 .carbs(toBigDecimal(total.getOrDefault("carb_g", total.getOrDefault("carbs", 0))))
                 .fat(toBigDecimal(total.getOrDefault("fat_g", total.getOrDefault("fat", 0))))
                 .cost(0)
+                .source(com.example.fitchallenge.service.ManualNutritionLogService.SOURCE_AI_TEXT)
                 .build();
 
         return dailyNutritionLogRepository.save(logRow);

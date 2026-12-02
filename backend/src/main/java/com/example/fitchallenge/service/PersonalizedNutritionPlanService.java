@@ -223,6 +223,7 @@ public class PersonalizedNutritionPlanService {
                     .protein(toBigDecimal(meal.getTotalProtein()))
                     .carbs(toBigDecimal(meal.getTotalCarbs()))
                     .fat(toBigDecimal(meal.getTotalFat()))
+                    .source(ManualNutritionLogService.SOURCE_PLAN)
                     .build();
             dailyNutritionLogRepository.save(log);
         }
