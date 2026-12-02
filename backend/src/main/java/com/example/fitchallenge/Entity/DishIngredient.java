@@ -43,4 +43,11 @@ public class DishIngredient {
 
     @Column(name = "is_core_ingredient", nullable = false)
     private Boolean isCoreIngredient = true;
+
+    /**
+     * Khối lượng nguyên liệu cho 1 khẩu phần (gram) — dùng hiển thị công thức.
+     * Nullable; không thay thế lượng per-user mà AI tính khi sinh plan.
+     */
+    @Column(name = "quantity_grams", precision = 10, scale = 2)
+    private java.math.BigDecimal quantityGrams;
 }
