@@ -37,12 +37,13 @@ const PACKAGE_FEATURES: Record<string, string[]> = {
   ],
 };
 
-/** Dòng hạn mức lưu bữa quét bằng AI (đường duy nhất bị đếm lượt, `/daily-nutrition/log`), lấy từ dữ liệu gói của máy chủ (không ghi cứng con số). */
+/** Dòng hạn mức ghi bữa ăn mỗi ngày (bữa quét bằng AI `/daily-nutrition/log` và bữa ghi tay `/daily-nutrition/manual` tính chung — Q05),
+ *  lấy từ dữ liệu gói của máy chủ (không ghi cứng con số). Tick "đã ăn" trong thực đơn không tính lượt. */
 function logLimitFeatures(pkg: AiPackage): string[] {
   const lines: string[] = [];
   const meal = pkg.maxNutritionLogPerDay;
   if (typeof meal === 'number') {
-    lines.push(meal < 0 ? 'Lưu bữa quét bằng AI không giới hạn' : `Lưu bữa quét bằng AI ${meal} lần / ngày`);
+    lines.push(meal < 0 ? 'Ghi bữa ăn (quét AI hoặc ghi tay) không giới hạn' : `Ghi bữa ăn (quét AI hoặc ghi tay) ${meal} lần / ngày`);
   }
   return lines;
 }

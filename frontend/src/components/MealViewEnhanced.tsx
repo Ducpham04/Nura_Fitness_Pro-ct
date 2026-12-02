@@ -12,6 +12,7 @@ import {
 import { aiService } from '../services/aiService';
 import { useAuthContext } from '../context/AuthContext';
 import AIFoodScanner from './AIFoodScanner';
+import QuickMealLogPanel from './QuickMealLogPanel';
 import CyberpunkMealModal from './CyberpunkMealModal';
 import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
@@ -695,6 +696,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           <AiUsageBadge usage={usage} actionCost={5} onUpgradeClick={() => setUpgradeModalOpen(true)} />
         </div>
       </div>
+      {user?.id != null && <QuickMealLogPanel userId={user.id} />}
       {naturalLogPanel}
       <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
         <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -820,6 +822,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
         </div>
       </div>
 
+      {user?.id != null && <QuickMealLogPanel userId={user.id} />}
       {naturalLogPanel}
 
       {/* ── Day selector — nổi bật ── */}
