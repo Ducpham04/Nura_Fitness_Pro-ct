@@ -89,3 +89,10 @@
 - Tự soát bằng subagent: 0 P0, 0 P1; đã sửa 3 P2 tài liệu (dòng dẫn chiếu, cách gọi DB, bỏ con số dễ hiểu nhầm).
 - Phát hiện: bảng `goals` trống trên DB mới → `GET /api/goals` trả 400 (onboarding dùng danh sách dự phòng). Ghi DATA-22 (P2, làn data). Không ghi được dashboard (không có tool `mcp__claude-artifacts__db_write` trong phiên).
 - Lượt sau: A02 (audit UI/UX đầy đủ, nay đã có backend); QA chạy A03b.
+
+## 2026-12-02 08:55 (giờ VN) · agent qa · lượt QA thứ 2 (A03b, chạy thật với backend)
+- Dựng local bằng `scripts/auto/run-local.sh` (một lệnh, ~6 phút; Postgres 16 + backend Flyway + vite). Không có AI service (cổng 8001 cần khoá LLM). Playwright 1440×900 và 390×844: đăng ký → onboarding → đánh giá → 8 trang sau đăng nhập → cập nhật cân nặng → tham gia thử thách. Ảnh ở `audit/QA-20261202/`. Không trang nào tràn ngang.
+- Lỗi mới ghi vào INBOX: **QA-06 (P0)** trùng họ tên thì không đăng ký được (username = họ tên, UNIQUE → 500); **QA-07 (P0)** modal "Tạo kế hoạch AI" xoá sạch Tủ lạnh kể cả khi tạo hỏng; QA-08 (P1) AI lỗi vẫn trừ credit, mở tab Tủ lạnh tự trừ 2 credit; QA-09 (P1) 3 con số calo mục tiêu khác nhau cho cùng người (1.961 / 1.212 / 2.211→1.711); QA-10 (P1) SetupWizard không đóng được và kẹt "AI Đang Xử Lý"; QA-11 (P1) lỗi AI tiếng Anh lộ URL nội bộ; QA-12 (P1) modal thực đơn là màn debug; QA-18 (P1) không có giả lập AI ở dev nên không test được log tập/ăn; QA-13…17 (P2).
+- Kiểm tra lại việc [x] từ lượt trước, với backend thật: QA-01 đạt (sai mật khẩu → "Email hoặc mật khẩu không đúng", trùng email → "Email này đã được đăng ký!", modal ở lại, cả 2 khổ); QA-02 đạt (có hồ sơ vào được mọi trang, chưa có hồ sơ → /onboarding); QA-04 đạt (/welcome và /assessment chưa có hồ sơ → /onboarding); DATA-05 đạt (lưu thật thành công → /assessment, `bodyFat`/`muscleMass` = null); UX-01 đạt (tab cao 44px ở 390); A01 đạt. STD-03 chưa kiểm được với backend thật vì không tạo được thực đơn (QA-18). **Không mở lại việc nào.**
+- Đạt thêm: cập nhật cân nặng lưu DB, tải lại còn (65 → 63,5 kg, BMI 22,0); tham gia thử thách lưu được (đã nâng tài khoản QA lên PLUS bằng SQL trên DB local để thử).
+- Không sửa code sản phẩm.
