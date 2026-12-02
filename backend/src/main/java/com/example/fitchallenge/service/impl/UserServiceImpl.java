@@ -147,6 +147,8 @@ public class UserServiceImpl implements UserService {
         String fullName = registerRequestCustomer.getFullName() != null ? registerRequestCustomer.getFullName().trim() : "New User";
 
         newUser.setFullName(fullName);
+        // username là tên hiển thị (bảng xếp hạng, thử thách), KHÔNG duy nhất từ V25:
+        // hai người trùng họ tên (rất phổ biến với tên Việt) vẫn đăng ký được. Định danh là email.
         newUser.setUserName(fullName);
         newUser.setEmail(email);
         newUser.setPassword(passwordEncoder.encode(registerRequestCustomer.getPassword()));
@@ -179,8 +181,19 @@ public class UserServiceImpl implements UserService {
 
             return new JwtResponse(token, refreshToken, userInfo);
 
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Hai request đăng ký cùng email chạy song song: lần kiểm tra existsByEmail ở trên đều qua,
+            // ràng buộc UNIQUE(email) chặn ở DB → trả 409 với câu rõ ràng thay vì 500.
+            log.warn("Đăng ký vi phạm ràng buộc DB: {}", e.getMostSpecificCause().getMessage());
+            if (userRepository.existsByEmail(email)) {
+                throw new DuplicateResourceException("Email này đã được đăng ký!");
+            }
+            // Ràng buộc khác (vd. trùng referral_code): để GlobalExceptionHandler trả 409 như trước.
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi lưu dữ liệu: " + e.getMessage());
+            // Không đưa thông điệp SQL/exception nội bộ ra cho người dùng.
+            log.error("Đăng ký thất bại", e);
+            throw new RuntimeException("Không lưu được tài khoản, vui lòng thử lại.", e);
         }
     }
 
@@ -357,7 +370,7 @@ public class UserServiceImpl implements UserService {
                     ? g.name().trim()
                     : email.split("@")[0];
             newUser.setFullName(fullName);
-            // userName có ràng buộc UNIQUE — dùng email để chắc chắn không đụng giữa các user trùng tên
+            // userName là tên hiển thị (không còn UNIQUE từ V25); user Google giữ cách cũ là dùng email
             newUser.setUserName(email);
             newUser.setEmail(email);
             // User Google không có mật khẩu — set chuỗi ngẫu nhiên đã mã hoá (không ai login local bằng nó được)

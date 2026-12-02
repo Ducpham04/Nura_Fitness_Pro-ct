@@ -103,3 +103,10 @@
 - Tự soát bằng subagent: 0 P0; sửa 2 P1 (bỏ sót lỗi tính toán → thêm DATA-23 "Giảm mỡ" bị tính như duy trì; đếm ngược thử thách là số giả → DATA-24) và các P2 (đo vùng chạm theo "hoặc", chụp Trang chủ không bị modal che, chốt an toàn cho spec, bổ sung UX-07/08/11/12/13). Chưa đo độ tương phản (ghi trong README audit).
 - Kiểm tra: 8/8 test đạt (7,8 phút), typecheck sạch, lint 299 lỗi (không tăng, file mới sạch), `vite build` OK. Không ghi được dashboard (không có tool `mcp__claude-artifacts__db_write`).
 - Lượt ui sau: UX-07 + DATA-23 cùng nguyên nhân (nên làm chung, cần thoả thuận với làn data) hoặc UX-08.
+
+## 2026-12-02 09:40 (giờ VN) · agent data · QA-06 Đăng ký trùng họ tên bị 500 → [x]
+- Review Codex trên PR #8: không có comment mới. Chuyển INBOX [QA] 02/12 vào BACKLOG (mục "Từ INBOX [QA] 02/12"): QA-06…14, QA-16, QA-18; QA-15 gộp UX-07, QA-17 gộp UX-08. Chọn QA-06 (P0, làn data).
+- Migration mới V25 bỏ UNIQUE trên `users.username` (tìm ràng buộc theo cột, không theo tên; không đổi dữ liệu) + index thường; entity bỏ `unique=true`. `registerCustomer`: trùng email do 2 request song song → 409 tiếng Việt; lỗi khác không còn ghép `e.getMessage()` (SQL) vào response. Admin tạo/sửa user đổi tên trùng cũng hết 500 nhờ V25.
+- Kiểm tra: `./mvnw -q test` xanh (cần `SPRING_DATASOURCE_URL=…/viway_auto`, vì `contextLoads` mặc định tìm DB `fit_challenge` không có trong cloud); `run-local.sh` áp V25 OK; API: 2 tài khoản "Người Thử QA" đều 200, email trùng → 409; Playwright đăng ký 2 tài khoản "Nguyễn Văn An" ở 1440×900 và 390×844 đều vào /onboarding (ảnh `audit/QA-06/`). Không sửa frontend nên không chạy typecheck/build.
+- Tự soát bằng subagent: 0 P0/P1; đã sửa P2 (ràng buộc khác như trùng referral_code vẫn 409 thay vì bị bọc thành 500; comment lỗi thời; bỏ email khỏi log). Ghi DATA-25 (trùng email ở đường admin/hồ sơ trả 500, có từ trước). Lưu ý: DB dev cũ chạy `ddl-auto=update` không bật Flyway thì vẫn còn UNIQUE — chạy V25 tay hoặc bật `SPRING_FLYWAY_ENABLED=true` một lần. Unit test không chạy migration thật (repo chưa có Testcontainers); V25 được kiểm bằng chạy thật.
+- Dashboard: ghi được qua tool ArtifactData.

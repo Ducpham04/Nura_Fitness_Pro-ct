@@ -22,7 +22,8 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name="user_id")
     private Long id;
-    @Column(name="username", nullable = false, unique = true, length = 100)
+    // Tên hiển thị, không duy nhất (V25 bỏ UNIQUE): hai người trùng họ tên vẫn đăng ký được. Định danh là email.
+    @Column(name="username", nullable = false, length = 100)
     private String userName;
     @Column(name="email", nullable = false, unique = true, length = 255)
     private String email;
