@@ -328,6 +328,55 @@ const kgError = (raw: string): string | null => {
 };
 const formatKg = (kg: number) => kg.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
 
+/** GYM-02: số của lần tập trước cùng bài (lấy từ nhật ký của kế hoạch đang chạy). */
+interface PreviousPerformance { date: string; sets: SetLogEntry[] }
+
+const parseSetDetailsJson = (raw: unknown): SetLogEntry[] => {
+  if (typeof raw !== 'string' || !raw) return [];
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter(s => s && typeof s.reps === 'number' && s.reps >= 0)
+      .map(s => ({ reps: s.reps, kg: typeof s.kg === 'number' && s.kg > 0 ? s.kg : null }));
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Lần gần nhất đã ghi chi tiết hiệp cho bài này (cùng exerciseId), mới nhất theo ngày tập
+ * rồi theo giờ cập nhật. Không có chi tiết hiệp (log cũ, bài giữ tư thế) → null.
+ */
+const findPreviousPerformance = (logs: DailyTrainingLog[], exerciseId: number): PreviousPerformance | null => {
+  let best: { date: string; stamp: string; sets: SetLogEntry[] } | null = null;
+  for (const log of logs as Array<DailyTrainingLog & Record<string, unknown>>) {
+    if (Number(log.exerciseId) !== exerciseId) continue;
+    const sets = parseSetDetailsJson(log.setDetails);
+    if (sets.length === 0) continue;
+    const date = String(log.trainingDate || '');
+    const stamp = String(log.updatedAt || log.completedAt || log.createdAt || '');
+    if (!best || date > best.date || (date === best.date && stamp > best.stamp)) best = { date, stamp, sets };
+  }
+  return best ? { date: best.date, sets: best.sets } : null;
+};
+
+/** "20 kg × 10" hoặc "10 lần" (tạ cơ thể). */
+const formatSetEntry = (s: SetLogEntry) => (s.kg != null ? `${formatKg(s.kg)} kg × ${s.reps}` : `${s.reps} lần`);
+
+/** Ngày của lần trước kiểu Việt Nam: "Hôm nay", "Hôm qua" hoặc "01/12/2026". */
+const formatPrevDate = (iso: string) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const day = new Date(y, m - 1, d);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today.getTime() - day.getTime()) / 86400000);
+  if (diff === 0) return 'Hôm nay';
+  if (diff === 1) return 'Hôm qua';
+  return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+};
+
 interface SessionData {
   reps: number;
   caloriesBurned: number;
@@ -354,6 +403,13 @@ function TrainingView() {
   // Resting state — countdown sau mỗi set
   const [isResting, setIsResting] = useState(false);
   const [restCountdown, setRestCountdown] = useState(0);
+  // GYM-02: tổng giây nghỉ của lượt nghỉ hiện tại (để vòng tròn đúng khi bấm +30 giây)
+  const [restTotal, setRestTotal] = useState(0);
+  // GYM-02: số của lần tập trước cùng bài — tự điền hiệp 1, gợi ý từng hiệp
+  const [prevPerf, setPrevPerf] = useState<PreviousPerformance | null>(null);
+  const prevReqRef = useRef(0);
+  const currentSetRef = useRef(0);
+  const kgTouchedRef = useRef(false);
   // Rep input per current set
   const [currentRepInput, setCurrentRepInput] = useState(0);
   // GYM-01: mức tạ của hiệp hiện tại (chuỗi người dùng gõ, '' = tạ cơ thể) + nhật ký từng hiệp của bài đang tập
@@ -589,6 +645,29 @@ function TrainingView() {
     return () => clearTimeout(t);
   }, [isHolding, holdCountdown, playCue, activeExercise]);
 
+  /**
+   * GYM-02: tìm lần tập trước của bài này (nhật ký của kế hoạch đang chạy) rồi tự điền hiệp 1
+   * — chỉ khi người dùng chưa gõ gì và vẫn đang ở hiệp 1 của đúng bài này.
+   * Lỗi mạng thì bỏ qua (không chặn buổi tập).
+   */
+  const loadPreviousPerformance = async (ex: TrainingExercise) => {
+    const reqId = ++prevReqRef.current;
+    if (!user?.id || !ex.trainingPlanId || !ex.exerciseId || ex.timeBased) return;
+    try {
+      const logs = await trainingService.getDailyLogsByPlan(ex.trainingPlanId, user.id);
+      if (reqId !== prevReqRef.current) return; // đã chuyển sang bài khác
+      const found = findPreviousPerformance(logs, ex.exerciseId);
+      if (!found) return;
+      setPrevPerf(found);
+      if (currentSetRef.current !== 0) return;
+      const first = found.sets[0];
+      if (first.kg != null && !kgTouchedRef.current) setCurrentKgInput(v => (v === '' ? formatKg(first.kg as number) : v));
+      if (first.reps > 0) setCurrentRepInput(r => (r === (ex.targetReps || 0) ? first.reps : r));
+    } catch {
+      /* không có số lần trước cũng tập được bình thường */
+    }
+  };
+
   const startSession = (ex: TrainingExercise, opts?: { keepTotals?: boolean }) => {
     setActiveExercise(ex);
     setCameraActive(true);
@@ -605,7 +684,11 @@ function TrainingView() {
     setIsHolding(false);
     setHoldCountdown(0);
     setTransition(null);
+    setPrevPerf(null);
+    currentSetRef.current = 0;
+    kgTouchedRef.current = false;
     completingRef.current = false;
+    void loadPreviousPerformance(ex);
     // Bắt đầu buổi mới (không phải auto-advance) → reset tích luỹ + ẩn báo cáo tổng
     if (!opts?.keepTotals) {
       setSessionTotals({ time: 0, calories: 0, reps: 0, exercises: 0 });
@@ -835,6 +918,7 @@ function TrainingView() {
     const targetSets = activeExercise.targetSets || 1;
     const nextSet = Math.min(targetSets, currentSet + 1);
     setCurrentSet(nextSet);
+    currentSetRef.current = nextSet;
     // Chỉ hiệp thực sự tập (cue==='set') mới được tính vào calo; bỏ qua thì không.
     if (cue === 'set') {
       setCompletedSets(s => s + 1);
@@ -850,10 +934,21 @@ function TrainingView() {
     if (nextSet < targetSets) {
       const restSec = activeExercise.restTime || 60;
       setRestCountdown(restSec);
+      setRestTotal(restSec);
       setIsResting(true);
     }
-    // Reset rep input to target for next set
-    setCurrentRepInput(activeExercise.targetReps || 0);
+    // Hiệp sau: số lần theo hiệp tương ứng của lần trước (GYM-02), không có thì về mục tiêu.
+    // Mức tạ giữ nguyên mức vừa tập (người dùng có thể đã tăng tạ so với lần trước).
+    // Lần trước chỉ lưu các hiệp đã tập (không lưu hiệp bỏ qua) → so theo số hiệp đã ghi, không theo currentSet
+    const loggedAfter = setLog.length + (cue === 'set' && !activeExercise.timeBased ? 1 : 0);
+    const prevNext = prevPerf?.sets[loggedAfter];
+    setCurrentRepInput(prevNext && prevNext.reps > 0 ? prevNext.reps : activeExercise.targetReps || 0);
+  };
+
+  /** GYM-02: điền đúng số của hiệp tương ứng lần trước (kg + số lần). */
+  const applyPreviousSet = (s: SetLogEntry) => {
+    setCurrentKgInput(s.kg != null ? formatKg(s.kg) : '');
+    if (s.reps > 0) setCurrentRepInput(s.reps);
   };
 
   const completeSet = () => {
@@ -956,7 +1051,10 @@ function TrainingView() {
     // Bài giữ tư thế: targetReps = SỐ GIÂY, UI dùng đồng hồ thay vì đếm rep
     const isHold       = !!activeExercise.timeBased;
     const allSetsDone  = currentSet >= targetSets;
-    const restPct      = activeExercise.restTime ? Math.round((restCountdown / activeExercise.restTime) * 100) : 0;
+    const restBase     = restTotal || activeExercise.restTime || 0;
+    const restPct      = restBase ? Math.min(100, Math.round((restCountdown / restBase) * 100)) : 0;
+    const prevIdx      = setLog.length; // số hiệp đã ghi ở lần này = vị trí so với lần trước
+    const prevThisSet  = !isHold && prevPerf ? prevPerf.sets[prevIdx] ?? null : null;
     const exerciseName = i18n.language === 'vi' ? (activeExercise as any).nameVi || activeExercise.name : activeExercise.name;
     const parsed       = parseNotes(activeExercise.notes);
     const movement     = translateMovement(activeExercise.exerciseType);
@@ -1337,9 +1435,19 @@ function TrainingView() {
                 </div>
               </div>
               {isResting && (
-                <button onClick={() => setIsResting(false)} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs font-bold text-teal-700">
-                  Bỏ qua
-                </button>
+                <div className="mt-2 flex flex-wrap items-center justify-center">
+                  <button
+                    type="button"
+                    aria-label="Nghỉ thêm 30 giây"
+                    onClick={() => { setRestCountdown(c => c + 30); setRestTotal(t => Math.max(t, restCountdown) + 30); }}
+                    className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-2.5 text-xs font-bold text-teal-700"
+                  >
+                    +30 giây
+                  </button>
+                  <button type="button" onClick={() => setIsResting(false)} className="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-xl px-2.5 text-xs font-bold text-teal-700">
+                    Bỏ qua
+                  </button>
+                </div>
               )}
             </section>
           </div>
@@ -1449,6 +1557,26 @@ function TrainingView() {
                     </button>
                   ))}
                 </div>
+                {!isHold && prevPerf && (
+                  <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 dark:bg-white/5">
+                    <p className="min-w-0 text-xs text-slate-600" aria-live="polite">
+                      <span className="font-bold text-slate-700">Lần trước</span>
+                      {formatPrevDate(prevPerf.date) ? ` (${formatPrevDate(prevPerf.date)})` : ''}:{' '}
+                      <span className="font-semibold text-slate-950">
+                        {prevThisSet ? `hiệp ${prevIdx + 1}: ${formatSetEntry(prevThisSet)}` : `chỉ tập ${prevPerf.sets.length} hiệp`}
+                      </span>
+                    </p>
+                    {prevThisSet && (
+                      <button
+                        type="button"
+                        onClick={() => applyPreviousSet(prevThisSet)}
+                        className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-teal-700 dark:border-white/15 dark:bg-transparent"
+                      >
+                        Dùng số này
+                      </button>
+                    )}
+                  </div>
+                )}
                 {!isHold && (
                   <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/10">
                     <label htmlFor="gym-kg-input" className="block text-center text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
@@ -1458,7 +1586,7 @@ function TrainingView() {
                       <button
                         type="button"
                         aria-label="Giảm 2,5 kg"
-                        onClick={() => setCurrentKgInput(v => { const n = parseKg(v) ?? 0; const next = Math.max(0, n - 2.5); return next > 0 ? formatKg(next) : ''; })}
+                        onClick={() => { kgTouchedRef.current = true; setCurrentKgInput(v => { const n = parseKg(v) ?? 0; const next = Math.max(0, n - 2.5); return next > 0 ? formatKg(next) : ''; }); }}
                         className="flex h-12 min-w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 transition active:scale-95"
                       >
                         −2,5
@@ -1471,7 +1599,7 @@ function TrainingView() {
                         enterKeyHint="done"
                         placeholder="Tạ cơ thể"
                         value={currentKgInput}
-                        onChange={e => setCurrentKgInput(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
+                        onChange={e => { kgTouchedRef.current = true; setCurrentKgInput(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6)); }}
                         aria-invalid={!!kgError(currentKgInput)}
                         aria-describedby="gym-kg-hint"
                         className="h-12 w-28 rounded-2xl border border-slate-200 bg-white text-center font-grotesk text-2xl font-bold text-slate-950 placeholder:text-sm placeholder:font-semibold placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-200 dark:border-white/15 dark:bg-[#0d1118] dark:text-white"
@@ -1479,7 +1607,7 @@ function TrainingView() {
                       <button
                         type="button"
                         aria-label="Tăng 2,5 kg"
-                        onClick={() => setCurrentKgInput(v => formatKg(Math.min(MAX_KG, (parseKg(v) ?? 0) + 2.5)))}
+                        onClick={() => { kgTouchedRef.current = true; setCurrentKgInput(v => formatKg(Math.min(MAX_KG, (parseKg(v) ?? 0) + 2.5))); }}
                         className="flex h-12 min-w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 transition active:scale-95"
                       >
                         +2,5
