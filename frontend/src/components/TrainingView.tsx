@@ -30,6 +30,8 @@ import { nutritionService, type DailyNutritionPoint } from '../services/nutritio
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import CyberpunkWorkoutModal from './CyberpunkWorkoutModal';
+import { apiClient } from '../services/apiClient';
+import { friendlyError } from '../lib/friendlyError';
 import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
@@ -242,17 +244,14 @@ function EmptySchedule({ activePlanId, onRetry, onCreatePlan }: { activePlanId?:
     setRegenerating(true);
     setMsg('Đang tạo lịch tập cá nhân...');
     try {
-      const token = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
-      const res = await fetch(`/api/user/training/${activePlanId}/regenerate-personalized`, {
-        method: 'POST',
-        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      const data = await res.json();
+      // DATA-07: đi qua apiClient (đúng khoá accessToken + tự gắn header), không tự đọc token
+      const res = await apiClient.post<{ success?: boolean; message?: string }>(`/user/training/${activePlanId}/regenerate-personalized`, {});
+      const data = res.success ? res.data : null;
       if (data?.success) {
         setMsg('Đã tạo lịch tập! Đang tải...');
         setTimeout(onRetry, 800);
       } else {
-        setMsg(data?.message || 'Không tạo được lịch. Thử lại sau.');
+        setMsg(friendlyError(data?.message || res.error?.message, 'Không tạo được lịch. Thử lại sau.'));
       }
     } catch {
       setMsg('Lỗi kết nối. Vui lòng thử lại.');
@@ -310,6 +309,25 @@ const planDurationDays = (plan: any, exercises: TrainingExercise[]) => {
   return Math.max(...exercises.map(ex => ex.dayNumber || 1), 1);
 };
 
+/** GYM-01: một hiệp đã tập — kg null = tạ cơ thể / không ghi. */
+interface SetLogEntry { reps: number; kg: number | null }
+
+const MAX_KG = 500;
+/** Đọc số kg kiểu Việt Nam ("22,5" hoặc "22.5"); rỗng / 0 = tạ cơ thể. */
+const parseKg = (raw: string): number | null => {
+  const n = Number(raw.trim().replace(',', '.'));
+  if (!raw.trim() || !Number.isFinite(n) || n <= 0) return null;
+  return Math.round(Math.min(n, MAX_KG) * 100) / 100;
+};
+const kgError = (raw: string): string | null => {
+  if (!raw.trim()) return null;
+  const n = Number(raw.trim().replace(',', '.'));
+  if (!Number.isFinite(n) || n < 0) return 'Mức tạ phải là số, VD 22,5';
+  if (n > MAX_KG) return `Mức tạ tối đa ${MAX_KG} kg`;
+  return null;
+};
+const formatKg = (kg: number) => kg.toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+
 interface SessionData {
   reps: number;
   caloriesBurned: number;
@@ -338,6 +356,9 @@ function TrainingView() {
   const [restCountdown, setRestCountdown] = useState(0);
   // Rep input per current set
   const [currentRepInput, setCurrentRepInput] = useState(0);
+  // GYM-01: mức tạ của hiệp hiện tại (chuỗi người dùng gõ, '' = tạ cơ thể) + nhật ký từng hiệp của bài đang tập
+  const [currentKgInput, setCurrentKgInput] = useState('');
+  const [setLog, setSetLog] = useState<SetLogEntry[]>([]);
   // Đồng hồ đếm ngược cho bài giữ tư thế (plank...): đang giữ + số giây còn lại
   const [isHolding, setIsHolding] = useState(false);
   const [holdCountdown, setHoldCountdown] = useState(0);
@@ -488,11 +509,7 @@ function TrainingView() {
     });
     if (data?.userTrainingId && !data?.personalized) {
       try {
-        const token = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
-        await fetch(`/api/user/training/${data.userTrainingId}/regenerate-personalized`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-        });
+        await apiClient.post<unknown>(`/user/training/${data.userTrainingId}/regenerate-personalized`, {});
       } catch { /* loadTrainingSchedule sẽ tự retry */ }
     }
     await loadTrainingSchedule();
@@ -583,6 +600,8 @@ function TrainingView() {
     setIsResting(false);
     setRestCountdown(0);
     setCurrentRepInput(ex.targetReps || 0);
+    setCurrentKgInput('');
+    setSetLog([]);
     setIsHolding(false);
     setHoldCountdown(0);
     setTransition(null);
@@ -663,6 +682,7 @@ function TrainingView() {
         setsCompleted: completedSets,
         actualDurationMinutes: Math.max(1, Math.round(sessionTime / 60)),
         caloriesBurned: burnedForSets(activeExercise, completedSets),
+        ...(setLog.length > 0 ? { setDetails: setLog } : {}),
         ...(extra?.fatigueLevel ? { fatigueLevel: extra.fatigueLevel } : {}),
         ...(extra?.perceivedDifficulty ? { perceivedDifficulty: extra.perceivedDifficulty } : {}),
         ...(extra?.sleepHours != null ? { sleepHours: extra.sleepHours } : {}),
@@ -816,7 +836,11 @@ function TrainingView() {
     const nextSet = Math.min(targetSets, currentSet + 1);
     setCurrentSet(nextSet);
     // Chỉ hiệp thực sự tập (cue==='set') mới được tính vào calo; bỏ qua thì không.
-    if (cue === 'set') setCompletedSets(s => s + 1);
+    if (cue === 'set') {
+      setCompletedSets(s => s + 1);
+      // Bài giữ tư thế (plank…) đếm giây, không có kg → không ghi chi tiết hiệp để Nhật ký không hiện "30 lần"
+      if (!activeExercise.timeBased) setSetLog(prev => [...prev, { reps: repsThisSet, kg: parseKg(currentKgInput) }]);
+    }
     setSessionData(prev => ({
       ...prev,
       reps: prev.reps + repsThisSet,
@@ -834,6 +858,7 @@ function TrainingView() {
 
   const completeSet = () => {
     if (!activeExercise) return;
+    if (kgError(currentKgInput)) return;
     const repsThisSet = currentRepInput || activeExercise.targetReps || 0;
     advanceSet(repsThisSet, 'set');
   };
@@ -1312,7 +1337,7 @@ function TrainingView() {
                 </div>
               </div>
               {isResting && (
-                <button onClick={() => setIsResting(false)} className="mt-3 text-xs font-bold text-teal-700">
+                <button onClick={() => setIsResting(false)} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl px-4 text-xs font-bold text-teal-700">
                   Bỏ qua
                 </button>
               )}
@@ -1424,6 +1449,59 @@ function TrainingView() {
                     </button>
                   ))}
                 </div>
+                {!isHold && (
+                  <div className="mt-5 border-t border-slate-100 pt-4 dark:border-white/10">
+                    <label htmlFor="gym-kg-input" className="block text-center text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                      Mức tạ (kg)
+                    </label>
+                    <div className="mt-2 flex items-center justify-center gap-3">
+                      <button
+                        type="button"
+                        aria-label="Giảm 2,5 kg"
+                        onClick={() => setCurrentKgInput(v => { const n = parseKg(v) ?? 0; const next = Math.max(0, n - 2.5); return next > 0 ? formatKg(next) : ''; })}
+                        className="flex h-12 min-w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 transition active:scale-95"
+                      >
+                        −2,5
+                      </button>
+                      <input
+                        id="gym-kg-input"
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        enterKeyHint="done"
+                        placeholder="Tạ cơ thể"
+                        value={currentKgInput}
+                        onChange={e => setCurrentKgInput(e.target.value.replace(/[^\d.,]/g, '').slice(0, 6))}
+                        aria-invalid={!!kgError(currentKgInput)}
+                        aria-describedby="gym-kg-hint"
+                        className="h-12 w-28 rounded-2xl border border-slate-200 bg-white text-center font-grotesk text-2xl font-bold text-slate-950 placeholder:text-sm placeholder:font-semibold placeholder:text-slate-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-200 dark:border-white/15 dark:bg-[#0d1118] dark:text-white"
+                      />
+                      <button
+                        type="button"
+                        aria-label="Tăng 2,5 kg"
+                        onClick={() => setCurrentKgInput(v => formatKg(Math.min(MAX_KG, (parseKg(v) ?? 0) + 2.5)))}
+                        className="flex h-12 min-w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 px-2 text-sm font-bold text-slate-900 transition active:scale-95"
+                      >
+                        +2,5
+                      </button>
+                    </div>
+                    <p id="gym-kg-hint" className={`mt-2 text-center text-xs ${kgError(currentKgInput) ? 'font-semibold text-red-600' : 'text-slate-500'}`} role={kgError(currentKgInput) ? 'alert' : undefined}>
+                      {kgError(currentKgInput) || 'Để trống nếu tập bằng trọng lượng cơ thể. Mức tạ giữ nguyên cho hiệp sau.'}
+                    </p>
+                  </div>
+                )}
+                {setLog.length > 0 && (
+                  <ol className="mt-4 space-y-1.5" aria-label="Các hiệp đã ghi">
+                    {setLog.map((s, i) => (
+                      <li key={i} className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-white/5">
+                        <span className="font-semibold text-slate-600">Hiệp {i + 1}</span>
+                        <span className="font-bold text-slate-950">
+                          {s.kg != null ? `${formatKg(s.kg)} kg × ` : ''}{s.reps} {isHold ? 'giây' : 'lần'}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
                 {isHold && !isResting && (
                   <button
                     onClick={() => { setHoldCountdown(targetReps); setIsHolding(true); }}
@@ -1455,7 +1533,8 @@ function TrainingView() {
             {!isResting ? (
               <button
                 onClick={completeSet}
-                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800"
+                disabled={!!kgError(currentKgInput)}
+                className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
               >
                 <Check className="h-5 w-5" />
                 Hoàn thành hiệp

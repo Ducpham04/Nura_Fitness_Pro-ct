@@ -92,7 +92,9 @@ public class AiUsageServiceImpl implements AiUsageService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    // noRollbackFor: chỉ là bước kiểm tra; nơi gọi (VD tạo lịch tập GYM-01) có thể bắt lỗi hết lượt
+    // để chạy đường không dùng AI mà không bị đánh dấu rollback cả giao dịch ngoài.
+    @Transactional(readOnly = true, noRollbackFor = QuotaExceededException.class)
     public void ensureQuota(Long userId, int cost) {
         if (cost <= 0) return;
         User user = findUser(userId);

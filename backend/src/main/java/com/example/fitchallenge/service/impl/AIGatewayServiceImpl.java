@@ -415,7 +415,13 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     public NotificationResponse generateWorkoutPlan(Map<String, Object> request, Long userId) {
         // Chỉ kiểm tra quota trước (fail-fast). Trừ credit SAU khi AI sinh plan thành công
         // để tránh đốt credit oan khi AI service lỗi (vd 422). Xem luồng hybrid làm chuẩn.
-        aiUsageService.ensureQuota(userId, AiCreditCost.PLAN_GENERATE);
+        // GYM-01: hết lượt AI thì vẫn dựng được lịch cơ bản (không dùng AI, không trừ lượt)
+        boolean outOfAiCredit = false;
+        try {
+            aiUsageService.ensureQuota(userId, AiCreditCost.PLAN_GENERATE);
+        } catch (com.example.fitchallenge.exception.QuotaExceededException qe) {
+            outOfAiCredit = true;
+        }
         log.info("Generating intelligent workout plan for user: {}", userId);
         try {
             UserBodyProfile profile = bodyProfileRepository.findByUser_Id(userId).orElse(null);
@@ -568,20 +574,32 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             aiRequest.put("user_profile", userProfile);
 
             Map<String, Object> programTemplate;
+            // GYM-01: AI không gọi được / trả kết quả hỏng → dựng lịch cơ bản theo quy tắc
+            // (cùng đơn tập + cùng danh sách bài đã lọc an toàn), không trừ lượt AI.
+            boolean ruleBasedFallback = false;
             try {
+                if (outOfAiCredit) {
+                    throw new IllegalStateException("AI credit exhausted — skip AI call");
+                }
                 String endpoint = aiServiceUrl + "/workout-plan";
                 ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, aiRequest, Map.class);
                 aiTokenLogService.record(userId, "workout", response.getHeaders());
                 programTemplate = response.getBody();
+                if (programTemplate == null || programTemplate.isEmpty()) {
+                    throw new IllegalStateException("AI workout template response is empty");
+                }
+                validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
             } catch (Exception ex) {
-                log.error("AI Workout Template Service error. Error: {}", ex.getMessage());
-                throw new RuntimeException("AI Workout Template Service Failed: " + ex.getMessage(), ex);
+                log.warn("AI workout template unavailable, using rule-based plan. Error: {}", ex.getMessage());
+                programTemplate = com.example.fitchallenge.workout.RuleBasedWorkoutTemplate.build(
+                        safeExercises,
+                        rx,
+                        resolvedGoal,
+                        durationMinutes,
+                        Objects.toString(request.getOrDefault("intensity", "moderate"), "moderate"));
+                validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
+                ruleBasedFallback = true;
             }
-            if (programTemplate == null || programTemplate.isEmpty()) {
-                throw new IllegalStateException("AI workout template response is empty");
-            }
-
-            validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
 
             // Ép lịch tuần theo ĐƠN TẬP backend — AI chỉ được quyết pool bài, KHÔNG
             // được tự giảm/đổi số buổi (fix: user chọn 6 buổi nhưng AI trả về 3).
@@ -619,7 +637,14 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                                 + "tập với cường độ cao. Kế hoạch này chỉ mang tính tham khảo, không thay thế tư vấn y tế.");
             }
 
+            aiResponse.put("ruleBased", ruleBasedFallback);
+
             saveWorkoutPlan(userId, aiResponse, programTemplate, profile, totalWeeks, programId, totalProgramDays, rx.getDaysPerWeek());
+            if (ruleBasedFallback) {
+                // Lịch cơ bản không dùng AI → không trừ lượt
+                return new NotificationResponse(true,
+                        "Đã tạo lịch tập cơ bản (không dùng AI, không trừ lượt).", aiResponse);
+            }
             // AI sinh plan + lưu thành công → mới trừ credit
             aiUsageService.consume(userId, AiCreditCost.PLAN_GENERATE);
             return new NotificationResponse(true, "Workout plan generated successfully", aiResponse);

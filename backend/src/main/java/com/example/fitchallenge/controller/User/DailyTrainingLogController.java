@@ -5,6 +5,9 @@ import com.example.fitchallenge.exception.QuotaExceededException;
 import com.example.fitchallenge.service.DailyTrainingLogService;
 import com.example.fitchallenge.service.LogLimitService;
 import com.example.fitchallenge.service.UserService;
+import com.example.fitchallenge.repository.DailyTrainingLogRepository;
+import com.example.fitchallenge.DTO.DailyTrainingLogDTO.DailyTrainingLogResponse;
+import com.example.fitchallenge.utils.TrainingSetDetails;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -21,6 +24,7 @@ public class DailyTrainingLogController {
     private final DailyTrainingLogService dailyTrainingLogService;
     private final UserService userService;
     private final LogLimitService logLimitService;
+    private final DailyTrainingLogRepository dailyTrainingLogRepository;
 
     /**
      * GET /api/user/daily-training-logs/plan/{trainingPlanId}
@@ -127,6 +131,14 @@ public class DailyTrainingLogController {
             );
         }
 
+        // GYM-01: kiểm tra mức tạ / chi tiết hiệp TRƯỚC khi trừ lượt ghi log
+        TrainingSetDetails.Parsed setDetails;
+        try {
+            setDetails = TrainingSetDetails.parse(analysisData);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new NotificationResponse(false, e.getMessage()));
+        }
+
         try {
             logLimitService.ensureAndConsume(userId, LogLimitService.LogType.TRAINING);
         } catch (QuotaExceededException e) {
@@ -208,6 +220,20 @@ public class DailyTrainingLogController {
                             repsCompleted, setsCompleted, score, confidence,
                             actualDurationMinutes, fatigueLevel, sleepHours,
                             caloriesBurnedFromClient, perceivedDifficulty);
+
+            if (response.isSuccess() && !setDetails.isEmpty()
+                    && response.getData() instanceof DailyTrainingLogResponse dto && dto.getDtlId() != null) {
+                final Long ownerId = userId;
+                dailyTrainingLogRepository.findById(dto.getDtlId())
+                        .filter(saved -> saved.getUser() != null && ownerId.equals(saved.getUser().getId()))
+                        .ifPresent(saved -> {
+                            saved.setWeightKg(setDetails.weightKg());
+                            saved.setSetDetails(setDetails.setDetailsJson());
+                            dailyTrainingLogRepository.save(saved);
+                            dto.setWeightKg(setDetails.weightKg());
+                            dto.setSetDetails(setDetails.setDetailsJson());
+                        });
+            }
             
             log.debug("✅ [DailyTrainingLogController] Service response: {}", (response.isSuccess() ? "SUCCESS" : "FAILED") + 
                     " - " + response.getMessage());

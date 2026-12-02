@@ -261,6 +261,8 @@ class TrainingService {
       fatigueLevel?: number;
       sleepHours?: number;
       perceivedDifficulty?: number;
+      /** GYM-01: từng hiệp đã tập (kg null = tạ cơ thể) */
+      setDetails?: { reps: number; kg: number | null }[];
     }
   }): Promise<ApiResponse<any>> {
     const exerciseId = options.exerciseId ?? options.challengeId;

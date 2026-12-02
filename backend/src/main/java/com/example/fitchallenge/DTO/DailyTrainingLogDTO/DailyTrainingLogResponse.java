@@ -54,6 +54,8 @@ public class DailyTrainingLogResponse {
     private Integer effortLevel;
     private Integer fatigueLevel;
     private Double sleepHours;
+    private Double weightKg; // GYM-01: mức tạ nặng nhất (kg)
+    private String setDetails; // GYM-01: JSON chi tiết từng hiệp
     
     // AI adaptation note (populated when fatigued → next workout adjusted)
     private String adaptationNote;

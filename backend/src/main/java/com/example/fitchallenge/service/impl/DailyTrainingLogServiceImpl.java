@@ -494,6 +494,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setEffortLevel(log.getEffortLevel());
         response.setFatigueLevel(log.getFatigueLevel());
         response.setSleepHours(log.getSleepHours());
+        response.setWeightKg(log.getWeightKg());
+        response.setSetDetails(log.getSetDetails());
         
         // Timestamps
         response.setStartedAt(log.getStartedAt());
@@ -553,6 +555,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setEffortLevel(log.getEffortLevel());
         response.setFatigueLevel(log.getFatigueLevel());
         response.setSleepHours(log.getSleepHours());
+        response.setWeightKg(log.getWeightKg());
+        response.setSetDetails(log.getSetDetails());
         
         // Timestamps
         response.setStartedAt(log.getStartedAt());
