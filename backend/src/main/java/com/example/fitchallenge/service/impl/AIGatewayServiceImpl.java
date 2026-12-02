@@ -1652,9 +1652,12 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                             userId,
                             training.getTrainingPlan().getTpId());
                     context.put("training_summary", summarizeDailyTrainingLogs(recentLogs));
+                    // DATA-11: mỗi lần tập là 1 bản ghi theo ngày → lấy buổi gần nhất theo ngày tập
                     context.put("recent_training_logs", recentLogs.stream()
-                            .sorted(Comparator.comparing(DailyTrainingLog::getDayNumber,
-                                    Comparator.nullsLast(Integer::compareTo)).reversed())
+                            .sorted(Comparator.comparing(DailyTrainingLog::getTrainingDate,
+                                            Comparator.nullsLast(Comparator.<java.time.LocalDate>reverseOrder()))
+                                    .thenComparing(DailyTrainingLog::getDayNumber,
+                                            Comparator.nullsLast(Comparator.<Integer>reverseOrder())))
                             .limit(12)
                             .map(logRow -> {
                                 Map<String, Object> row = new LinkedHashMap<>();

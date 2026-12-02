@@ -396,9 +396,9 @@ function TrainingView() {
         trainingService.getPersonalizedSchedule(user.id),
         trainingService.getDailyLogsByPlan(Number(planId), user.id),
       ]);
-      // Kế hoạch lặp theo chu kỳ (content-day 1..N lặp lại mỗi chu kỳ). Backend chỉ
-      // giữ 1 log/ (dayNumber, exerciseId) nên hoàn thành ở CHU KỲ TRƯỚC sẽ dính sang
-      // chu kỳ này. Chỉ coi là "đã xong" nếu log thuộc chu kỳ hiện tại (trainingDate
+      // Kế hoạch lặp theo chu kỳ (content-day 1..N lặp lại mỗi chu kỳ). Backend giữ
+      // mỗi lần tập là 1 log theo ngày (DATA-11), nên log của CHU KỲ TRƯỚC vẫn còn trong
+      // danh sách. Chỉ coi là "đã xong" nếu log thuộc chu kỳ hiện tại (trainingDate
       // >= ngày bắt đầu chu kỳ) — nhờ vậy mỗi tuần/chu kỳ mới bắt đầu lại từ đầu.
       const maxLogDay = Math.max(
         1,
