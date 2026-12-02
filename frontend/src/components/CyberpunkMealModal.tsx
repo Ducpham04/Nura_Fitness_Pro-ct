@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Brain, Zap, X, DollarSign } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Brain, Zap, X, DollarSign, Package } from 'lucide-react';
 import { useAuthContext } from '../context/AuthContext';
 import { apiClient } from '../services/apiClient';
+import { inventoryService, InventoryItem } from '../services/inventoryService';
 import { trackEvent } from '../analytics';
 import FoodInventoryPicker, { SelectedFoodInventoryItem } from './FoodInventoryPicker';
 
@@ -12,32 +13,92 @@ interface Props {
   onQuotaExceeded?: () => void;
 }
 
+/**
+ * QA-07: modal này KHÔNG được ghi đè Tủ lạnh.
+ * - Tủ lạnh hiện có được tải sẵn để người dùng thấy (backend tự đọc tủ lạnh từ DB khi tạo thực đơn).
+ * - Món chọn thêm trong modal chỉ được CỘNG vào tủ lạnh (POST /inventory/{id}/add, giống SetupWizard),
+ *   không dùng /replace. Thêm xong món nào thì bỏ món đó khỏi danh sách chọn để bấm "Thử lại" không cộng 2 lần.
+ * - Thêm món lỗi thì dừng, không gọi AI (không mất lượt). Tạo thực đơn lỗi thì tủ lạnh giữ nguyên.
+ */
 export default function CyberpunkMealModal({ onClose, onSuccess, defaultBudget, onQuotaExceeded }: Props) {
   const { user } = useAuthContext();
   const [budget, setBudget] = useState(defaultBudget.toString());
   const [inventoryItems, setInventoryItems] = useState<SelectedFoodInventoryItem[]>([]);
+  const [fridge, setFridge] = useState<InventoryItem[]>([]);
+  const [fridgeState, setFridgeState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleGenerate = async () => {
+  const loadFridge = useCallback(async () => {
     if (!user) return;
+    setFridgeState('loading');
+    const response = await inventoryService.getInventory(user.id);
+    if (response.success && Array.isArray(response.data)) {
+      // Backend chỉ dùng món AVAILABLE (= 'keep') khi tạo thực đơn.
+      setFridge(response.data.filter((item) => item.status === 'keep'));
+      setFridgeState('ready');
+    } else {
+      setFridgeState('error');
+    }
+  }, [user]);
+
+  useEffect(() => {
+    loadFridge();
+  }, [loadFridge]);
+
+  const handleGenerate = async () => {
+    if (!user || loading) return;
     setLoading(true);
     setError('');
 
     try {
-      await apiClient.post<any>(`/inventory/${user.id}/replace`, {
-        items: inventoryItems.map((item) => ({
+      // 1) Chỉ cộng thêm món người dùng vừa chọn; không bao giờ xoá/ghi đè tủ lạnh.
+      const pending = [...inventoryItems];
+      // Lượng đang có theo tên món, để nhận ra trường hợp mất mạng nhưng máy chủ đã lưu (tránh cộng 2 lần khi "Thử lại").
+      const quantityByName = async (): Promise<Map<string, number> | null> => {
+        const res = await inventoryService.getInventory(user.id);
+        if (!res.success || !Array.isArray(res.data)) return null;
+        const map = new Map<string, number>();
+        res.data
+          .filter((row) => row.status === 'keep')
+          .forEach((row) => {
+            const key = row.name.trim().toLowerCase();
+            map.set(key, (map.get(key) || 0) + (Number(row.quantity) || 0));
+          });
+        return map;
+      };
+      const before = pending.length > 0 ? await quantityByName() : null;
+      for (const item of pending) {
+        const key = item.name.trim().toLowerCase();
+        const added = await apiClient.post<any>(`/inventory/${user.id}/add`, {
           foodId: item.foodId,
           foodName: item.name,
           quantityGrams: item.quantity,
           unit: item.unit || 'g',
-        })),
-      });
+        });
+        let saved = added.success;
+        if (!saved && before) {
+          // Lỗi mạng/timeout có thể xảy ra sau khi máy chủ đã lưu → kiểm tra lại trước khi báo lỗi.
+          const after = await quantityByName();
+          const prev = before.get(key) || 0;
+          if (after && (after.get(key) || 0) >= prev + item.quantity) saved = true;
+        }
+        if (!saved) {
+          setError(`Chưa thêm được "${item.name}" vào tủ lạnh. Tủ lạnh hiện có vẫn giữ nguyên, bạn thử lại nhé.`);
+          await loadFridge();
+          return;
+        }
+        if (before) before.set(key, (before.get(key) || 0) + item.quantity);
+        // Đã lưu → bỏ khỏi danh sách chọn để lần thử lại không cộng trùng.
+        setInventoryItems((current) => current.filter((selected) => selected.foodId !== item.foodId));
+      }
+      if (pending.length > 0) await loadFridge();
 
+      // 2) Tạo thực đơn. Backend tự đọc tủ lạnh (món AVAILABLE) từ DB; trường `inventory` hiện backend không đọc, chỉ để tham khảo.
       const response = await apiClient.post<any>('/ai-plans/generate-meal-hybrid', {
         days: 7,
         budget: parseInt(budget, 10),
-        inventory: inventoryItems.map((item) => item.name),
+        inventory: [...fridge.map((item) => item.name), ...pending.map((item) => item.name)],
       }, {
         headers: {
           'userId': user.id.toString()
@@ -63,7 +124,7 @@ export default function CyberpunkMealModal({ onClose, onSuccess, defaultBudget, 
         setError(response.error?.message || 'Tạo kế hoạch thất bại');
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred');
+      setError(err?.message || 'Có lỗi xảy ra, bạn thử lại nhé.');
     } finally {
       setLoading(false);
     }
@@ -122,6 +183,36 @@ export default function CyberpunkMealModal({ onClose, onSuccess, defaultBudget, 
                   </div>
                 </div>
 
+                <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2" aria-live="polite">
+                  <div className="flex items-center gap-2 text-slate-900 text-sm font-bold">
+                    <Package className="w-4 h-4 text-teal-600" aria-hidden="true" />
+                    Tủ lạnh hiện có
+                  </div>
+                  {fridgeState === 'loading' && (
+                    <p role="status" className="text-xs text-slate-500">Đang tải tủ lạnh…</p>
+                  )}
+                  {fridgeState === 'error' && (
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="text-xs text-red-500">Chưa tải được tủ lạnh. Kế hoạch vẫn tạo được; tủ lạnh của bạn không bị thay đổi.</p>
+                      <button type="button" onClick={loadFridge} className="min-h-[44px] px-3 text-xs font-bold text-teal-700 underline">
+                        Thử lại
+                      </button>
+                    </div>
+                  )}
+                  {fridgeState === 'ready' && (
+                    fridge.length === 0 ? (
+                      <p className="text-xs text-slate-500">Tủ lạnh đang trống. Chọn thêm món bên dưới nếu bạn có sẵn ở nhà.</p>
+                    ) : (
+                      <p className="text-xs text-slate-600">
+                        {fridge.length} món, kế hoạch sẽ ưu tiên dùng:{' '}
+                        {fridge.slice(0, 6).map((item) => item.name).join(', ')}
+                        {fridge.length > 6 ? `, +${fridge.length - 6} món khác` : ''}
+                      </p>
+                    )
+                  )}
+                  <p className="text-xs text-slate-500">Món bạn chọn bên dưới sẽ được thêm vào tủ lạnh, không thay thế món đang có.</p>
+                </div>
+
                 <FoodInventoryPicker items={inventoryItems} onChange={setInventoryItems} />
 
                 {error && (
@@ -135,7 +226,8 @@ export default function CyberpunkMealModal({ onClose, onSuccess, defaultBudget, 
               <button
                 type="button"
                 onClick={handleGenerate}
-                className="rounded-2xl bg-teal-600 text-white hover:bg-teal-700 transition-colors w-full py-5 text-sm font-grotesk font-bold uppercase tracking-widest shadow-[0_14px_30px_-10px_rgba(13,148,136,0.6)] group"
+                disabled={loading}
+                className="rounded-2xl bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors w-full py-5 text-sm font-grotesk font-bold uppercase tracking-widest shadow-[0_14px_30px_-10px_rgba(13,148,136,0.6)] group"
               >
                 <div className="flex items-center justify-center gap-3 relative z-10 group-active:scale-95 transition-transform">
                   <Zap className="w-5 h-5" fill="currentColor" />
