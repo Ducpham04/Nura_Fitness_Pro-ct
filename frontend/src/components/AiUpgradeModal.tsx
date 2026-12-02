@@ -37,6 +37,16 @@ const PACKAGE_FEATURES: Record<string, string[]> = {
   ],
 };
 
+/** Dòng hạn mức lưu bữa quét bằng AI (đường duy nhất bị đếm lượt, `/daily-nutrition/log`), lấy từ dữ liệu gói của máy chủ (không ghi cứng con số). */
+function logLimitFeatures(pkg: AiPackage): string[] {
+  const lines: string[] = [];
+  const meal = pkg.maxNutritionLogPerDay;
+  if (typeof meal === 'number') {
+    lines.push(meal < 0 ? 'Lưu bữa quét bằng AI không giới hạn' : `Lưu bữa quét bằng AI ${meal} lần / ngày`);
+  }
+  return lines;
+}
+
 const PACKAGE_COLORS: Record<string, string> = {
   FREE: 'border-zinc-600 bg-zinc-800/50',
   PLUS: 'border-lime-500/60 bg-lime-500/5',
@@ -251,7 +261,7 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
               const isCurrent = pkg.code === currentCode;
               const isSelected = pkg.id === selectedId;
               const badge = PACKAGE_BADGE[pkg.code];
-              const features = PACKAGE_FEATURES[pkg.code] ?? [];
+              const features = [...(PACKAGE_FEATURES[pkg.code] ?? []), ...logLimitFeatures(pkg)];
               const finalPrice = discountedPrice(pkg);
 
               return (

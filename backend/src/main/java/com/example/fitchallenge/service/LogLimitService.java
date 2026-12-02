@@ -23,6 +23,14 @@ public class LogLimitService {
     public enum LogType { TRAINING, NUTRITION }
 
     /**
+     * Giới hạn dự phòng khi người dùng chưa gắn gói nào: dùng đúng số của gói FREE trong DB.
+     * Tập luyện không giới hạn (V17), trước đây ghi cứng 3 nên lệch với gói FREE.
+     */
+    static final int DEFAULT_TRAINING_LOG_PER_DAY = -1;
+    /** DEC-03: gói miễn phí ghi dinh dưỡng 6 lần/ngày (3 bữa chính + 3 bữa phụ). */
+    static final int DEFAULT_NUTRITION_LOG_PER_DAY = 6;
+
+    /**
      * Kiểm tra còn lượt log không, nếu có thì tăng counter.
      * Ném QuotaExceededException nếu đã hết lượt trong ngày.
      */
@@ -35,8 +43,8 @@ public class LogLimitService {
 
         AiPackage pkg = user.getAiPackage();
         int limit = (type == LogType.TRAINING)
-                ? (pkg != null ? pkg.getMaxTrainingLogPerDay() : 3)
-                : (pkg != null ? pkg.getMaxNutritionLogPerDay() : 3);
+                ? (pkg != null ? pkg.getMaxTrainingLogPerDay() : DEFAULT_TRAINING_LOG_PER_DAY)
+                : (pkg != null ? pkg.getMaxNutritionLogPerDay() : DEFAULT_NUTRITION_LOG_PER_DAY);
 
         int used = (type == LogType.TRAINING)
                 ? (user.getTrainingLogToday() != null ? user.getTrainingLogToday() : 0)

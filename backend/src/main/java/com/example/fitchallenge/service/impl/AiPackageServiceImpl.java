@@ -389,6 +389,8 @@ public class AiPackageServiceImpl implements AiPackageService {
         m.put("durationDays", p.getDurationDays());
         m.put("isActive", p.isActive());
         m.put("sortOrder", p.getSortOrder());
+        // DEC-03: để màn chọn gói hiện đúng số lần ghi bữa ăn/ngày lấy từ DB (-1 = không giới hạn)
+        m.put("maxNutritionLogPerDay", p.getMaxNutritionLogPerDay());
         return m;
     }
 
