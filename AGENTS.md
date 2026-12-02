@@ -17,6 +17,7 @@ Lịch chạy cho bạn biết bạn là agent nào. Mỗi agent **chỉ lấy v
 - **UI/UX** (`ui`): A01 nếu chưa xong, A02, mọi `UX-*`, D06, D07, và việc `[Đức]` thuộc về giao diện.
 - **Dữ liệu** (`data`): A01 nếu chưa xong, A03, A04, A05, D01–D05, D08, mọi `DATA-*` và `STD-*`, và việc `[Đức]` thuộc về dữ liệu/công thức.
 - **QA** (`qa`): **không sửa code sản phẩm.** Dựng app local, chạy các luồng chính như người dùng thật bằng Playwright (desktop + mobile), rồi ghi lỗi mới vào cuối `INBOX.md` với tiền tố `[QA]` (trang, cách tái hiện, mã tiêu chuẩn). Kiểm tra lại các việc đã đánh `[x]`: nếu thấy vẫn lỗi thì mở lại thành `[ ]` và ghi lý do. Được viết test e2e trong `frontend/e2e/` (Z01). Lượt cuối (tối 05/12) viết `docs/auto/REPORT.md` (Z02).
+**Codex cũng nhận việc code (02/12):** việc nào trong BACKLOG ghi "GIAO CHO CODEX" thì agent Claude bỏ qua, không làm. Codex làm trên nhánh `codex/*` và mở PR vào `auto/dev`. Agent Claude được review và merge PR đó vào `auto/dev` nếu đã qua build và test.
 Nếu A01 chưa xong thì agent nào chạy trước cũng làm A01. Nếu làn của mình hết việc thì lấy việc P2 của làn kia.
 Các agent chạy so le nhau 2 tiếng trên cùng nhánh `auto/dev`. **Trước khi push luôn chạy `git pull --rebase origin auto/dev`**. Nếu xung đột ở file `docs/auto/*` thì giữ cả hai phần nội dung.
 
