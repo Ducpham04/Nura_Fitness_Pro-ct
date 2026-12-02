@@ -1,0 +1,18 @@
+FAIL desktop không còn "Smart Meal"
+FAIL desktop không còn "Master Data"
+FAIL desktop không còn "GROQ"
+FAIL desktop không còn "food_id"
+FAIL desktop không còn "Daily Budget"
+FAIL desktop không còn "Generate Smart Plan"
+FAIL desktop không còn "bảng foods"
+FAIL desktop tiêu đề modal không bị che (y=347)
+OK  desktop không tràn ngang
+FAIL mobile không còn "Smart Meal"
+FAIL mobile không còn "Master Data"
+FAIL mobile không còn "GROQ"
+FAIL mobile không còn "food_id"
+FAIL mobile không còn "Daily Budget"
+FAIL mobile không còn "Generate Smart Plan"
+FAIL mobile không còn "bảng foods"
+FAIL mobile tiêu đề modal không bị che (y=355)
+OK  mobile không tràn ngang

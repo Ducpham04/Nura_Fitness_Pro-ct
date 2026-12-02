@@ -730,7 +730,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           ))}
         </div>
       </div>
-      {cyberpunkModalOpen && <CyberpunkMealModal defaultBudget={budget} onClose={() => setCyberpunkModalOpen(false)} onSuccess={handleAiSuccess} />}
+      {cyberpunkModalOpen && <CyberpunkMealModal defaultBudget={budget} onClose={() => setCyberpunkModalOpen(false)} onSuccess={handleAiSuccess} onQuotaExceeded={() => { setCyberpunkModalOpen(false); setUpgradeModalOpen(true); }} />}
     </div>
   );
 

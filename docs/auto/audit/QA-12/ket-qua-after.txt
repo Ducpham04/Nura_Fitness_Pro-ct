@@ -1,0 +1,30 @@
+OK  desktop không còn "Smart Meal"
+OK  desktop không còn "Master Data"
+OK  desktop không còn "GROQ"
+OK  desktop không còn "food_id"
+OK  desktop không còn "Daily Budget"
+OK  desktop không còn "Generate Smart Plan"
+OK  desktop không còn "bảng foods"
+OK  desktop tiêu đề modal không bị che (y=78)
+OK  desktop không tràn ngang
+OK  desktop ô tìm thực phẩm có nhãn
+OK  desktop Esc đóng modal
+OK  desktop ngân sách hiển thị dạng 80.000
+OK  desktop khung lỗi nằm trong màn hình
+OK  desktop nút chính đổi thành Thử lại
+OK  desktop lỗi tiếng Việt, không lộ URL: "Chưa tạo được thực đơn. Trợ lý AI đang bận hoặc mất kết nối. Bạn thử lại sau ít phút nhé."
+OK  mobile không còn "Smart Meal"
+OK  mobile không còn "Master Data"
+OK  mobile không còn "GROQ"
+OK  mobile không còn "food_id"
+OK  mobile không còn "Daily Budget"
+OK  mobile không còn "Generate Smart Plan"
+OK  mobile không còn "bảng foods"
+OK  mobile tiêu đề modal không bị che (y=67)
+OK  mobile không tràn ngang
+OK  mobile ô tìm thực phẩm có nhãn
+OK  mobile Esc đóng modal
+OK  mobile ngân sách hiển thị dạng 80.000
+OK  mobile khung lỗi nằm trong màn hình
+OK  mobile nút chính đổi thành Thử lại
+OK  mobile lỗi tiếng Việt, không lộ URL: "Chưa tạo được thực đơn. Trợ lý AI đang bận hoặc mất kết nối. Bạn thử lại sau ít phút nhé."

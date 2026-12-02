@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { userService } from '../services/userService';
 import FoodInventoryPicker, { SelectedFoodInventoryItem } from './FoodInventoryPicker';
+import { AI_BUSY_MESSAGE, friendlyError } from '../lib/friendlyError';
 
 interface Props {
   userId: number;
@@ -16,16 +17,7 @@ interface Props {
 
 type Phase = 'intro' | 'budget' | 'inventory' | 'generating' | 'mealSuccess' | 'workout' | 'success';
 
-// Lỗi từ máy chủ có thể là chữ kỹ thuật tiếng Anh kèm địa chỉ nội bộ (QA-11).
-// Chỉ hiện nguyên văn khi là câu tiếng Việt sạch (VD: hết lượt AI); còn lại dùng câu chung.
-const VI_CHARS = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
-const TECHNICAL = /https?:|localhost|exception|i\/o|error|failed|\{|\}/i;
-function friendlyError(raw: string | undefined, fallback: string): string {
-  if (raw && VI_CHARS.test(raw) && !TECHNICAL.test(raw) && raw.length <= 200) return raw;
-  return fallback;
-}
-
-const AI_BUSY = 'Trợ lý AI đang bận hoặc mất kết nối. Bạn thử lại sau ít phút nhé.';
+const AI_BUSY = AI_BUSY_MESSAGE;
 
 function ErrorBox({ message, onRetry, onLater, retrying }: { message: string; onRetry: () => void; onLater: () => void; retrying: boolean }) {
   return (
