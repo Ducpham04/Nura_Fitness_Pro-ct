@@ -635,15 +635,19 @@ public class SmartMealPlanService {
         return item;
     }
 
+    /**
+     * Mục tiêu ngày của thực đơn = đúng mục tiêu Tổng quan đang hiện (TDEE ± mục tiêu,
+     * sàn 1.200/1.500 kcal) — DATA-01. Trước đây dùng TDEE thô và kẹp đạm ≥ 80 g,
+     * béo ≥ 40 g, carb ≥ 120 g nên tổng macro có thể vượt mức calo.
+     */
     private MacroTarget targetMacros(UserBodyProfile profile) {
-        double calories = profile.getRecommendedCalories() != null
-                ? profile.getRecommendedCalories().doubleValue()
-                : 2000.0;
-        double weight = profile.getWeight() != null ? profile.getWeight().doubleValue() : 65.0;
-        double protein = Math.max(80.0, weight * 1.8);
-        double fat = Math.max(40.0, (calories * 0.25) / 9.0);
-        double carbs = Math.max(120.0, (calories - protein * 4.0 - fat * 9.0) / 4.0);
-        return new MacroTarget(calories, protein, carbs, fat);
+        com.example.fitchallenge.utils.NutritionTargets.Targets t =
+                com.example.fitchallenge.utils.NutritionTargets.targets(profile);
+        return new MacroTarget(
+                t.calories().doubleValue(),
+                t.protein().doubleValue(),
+                t.carbs().doubleValue(),
+                t.fat().doubleValue());
     }
 
     private MacroTarget nutritionFor(Food food, BigDecimal grams) {

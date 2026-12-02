@@ -1226,77 +1226,16 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     /**
-     * Mục tiêu calo/ngày cho vòng tròn dashboard = TDEE (hệ số vận động đúng)
-     * ± điều chỉnh theo mục tiêu, không thấp hơn sàn an toàn (1200 nữ / 1500 nam).
-     * Tính tươi từ weight/height/age để không phụ thuộc recommendedCalories cũ
-     * (từng bị lưu sai do bug hệ số activity). Fallback: giá trị lưu sẵn → 2000.
+     * Mục tiêu calo/ngày cho vòng tròn dashboard — dùng chung
+     * {@link com.example.fitchallenge.utils.NutritionTargets} với kế hoạch ăn (DATA-01).
      */
     private BigDecimal computeCaloriesGoal(UserBodyProfile profile) {
-        if (profile == null) return BigDecimal.valueOf(2000);
-
-        if (profile.getWeight() != null && profile.getHeight() != null
-                && profile.getAge() != null && profile.getGender() != null) {
-            BigDecimal bmr = com.example.fitchallenge.utils.BodyMetricsCalculator.calculateBMR(
-                    profile.getWeight(), profile.getHeight(), profile.getAge(), profile.getGender());
-            if (bmr.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal tdee = bmr.multiply(
-                        com.example.fitchallenge.utils.ActivityLevelUtil.factor(profile.getActivityLevel()));
-
-                // ± mục tiêu — cùng hằng số với AI service (GOAL_ADJUSTMENTS)
-                String goal = profile.getGoal() != null ? profile.getGoal().toLowerCase() : "";
-                int delta = 0;
-                if (goal.contains("weight") || goal.contains("giảm") || goal.contains("lose")) delta = -500;
-                else if (goal.contains("muscle") || goal.contains("tăng")) delta = 300;
-                else if (goal.contains("endurance") || goal.contains("bền")) delta = 200;
-
-                String g = profile.getGender().toLowerCase();
-                int floor = (g.startsWith("f") || g.contains("nữ")) ? 1200 : 1500;
-
-                BigDecimal target = tdee.add(BigDecimal.valueOf(delta));
-                return target.max(BigDecimal.valueOf(floor)).setScale(0, RoundingMode.HALF_UP);
-            }
-        }
-
-        return profile.getRecommendedCalories() != null
-                ? profile.getRecommendedCalories() : BigDecimal.valueOf(2000);
+        return com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile);
     }
 
-    /**
-     * Macro goals [protein g, carb g, fat g] — cùng tham số với
-     * ai-service/app/core/analyzer.py (ISSN): protein theo g/kg mục tiêu
-     * (giảm 2.4 / tăng cơ 2.0 / còn lại 1.6), fat 30% khi giảm cân, 25% còn lại,
-     * carb = calo còn lại. Thiếu cân nặng → fallback tỷ lệ 25/50/25 cũ.
-     */
+    /** Macro goals [protein g, carb g, fat g] — cùng nguồn NutritionTargets. */
     private BigDecimal[] computeMacroGoals(UserBodyProfile profile, BigDecimal caloriesGoal) {
-        if (profile != null && profile.getWeight() != null
-                && profile.getWeight().compareTo(BigDecimal.ZERO) > 0) {
-            String goal = profile.getGoal() != null ? profile.getGoal().toLowerCase() : "";
-            boolean isLoss = goal.contains("weight") || goal.contains("giảm") || goal.contains("lose");
-            boolean isGain = goal.contains("muscle") || goal.contains("tăng");
-
-            BigDecimal proteinPerKg = isLoss ? new BigDecimal("2.4")
-                    : isGain ? new BigDecimal("2.0") : new BigDecimal("1.6");
-            BigDecimal proteinG = profile.getWeight().multiply(proteinPerKg)
-                    .setScale(0, RoundingMode.HALF_UP);
-
-            BigDecimal fatPct = isLoss ? new BigDecimal("0.30") : new BigDecimal("0.25");
-            BigDecimal fatCal = caloriesGoal.multiply(fatPct);
-            BigDecimal fatG = fatCal.divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP);
-
-            BigDecimal carbCal = caloriesGoal
-                    .subtract(proteinG.multiply(new BigDecimal("4")))
-                    .subtract(fatCal);
-            BigDecimal carbG = carbCal.max(BigDecimal.ZERO)
-                    .divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP);
-
-            return new BigDecimal[]{proteinG, carbG, fatG};
-        }
-
-        // Fallback: tỷ lệ chung khi chưa có cân nặng
-        return new BigDecimal[]{
-                caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
-                caloriesGoal.multiply(new BigDecimal("0.50")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
-                caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP),
-        };
+        var t = com.example.fitchallenge.utils.NutritionTargets.targets(profile, caloriesGoal);
+        return new BigDecimal[]{t.protein(), t.carbs(), t.fat()};
     }
 }

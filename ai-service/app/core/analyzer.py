@@ -120,7 +120,8 @@ class BodyAnalyzer:
         cls,
         target_calories: int,
         weight: float,
-        goal: GoalType
+        goal: GoalType,
+        height: float = 0.0
     ) -> Dict[str, float]:
         """
         Calculate macronutrient targets based on goal.
@@ -129,7 +130,7 @@ class BodyAnalyzer:
                  Helms et al. (2014) — protein for natural bodybuilders.
 
         Protein targets by goal:
-          weight_loss : 2.3–3.1 g/kg LBM (Helms 2014); use 2.4 g/kg BW (conservative)
+          weight_loss : 2.3–3.1 g/kg LBM (Helms 2014); use 2.2 g/kg BW (trần N3 1,6–2,2 g/kg)
           muscle_gain : 1.6–2.2 g/kg (ISSN 2023 upper bound for hypertrophy); use 2.0 g/kg
           strength    : 1.6–2.2 g/kg; slightly higher helps connective tissue & MPS; use 2.2 g/kg
           endurance   : 1.4–1.7 g/kg (ACSM 2016); use 1.6 g/kg
@@ -142,14 +143,20 @@ class BodyAnalyzer:
         """
         # ── Protein ────────────────────────────────────────────────────────────
         protein_per_kg = {
-            GoalType.WEIGHT_LOSS:  2.4,   # Muscle preservation during deficit + satiety
+            GoalType.WEIGHT_LOSS:  2.2,   # Muscle preservation during deficit + satiety (N3 max)
             GoalType.MUSCLE_GAIN:  2.0,   # Hypertrophy sweet spot (ISSN)
             GoalType.STRENGTH:     2.2,   # Supports MPS + connective tissue adaptation
             GoalType.ENDURANCE:    1.6,   # Lower need; aerobic athletes oxidise less protein
             GoalType.MAINTENANCE:  1.6,   # General active adult minimum
         }.get(goal, 1.6)
 
-        protein = weight * protein_per_kg
+        # BMI > 25: tính đạm theo cân nặng tham chiếu (BMI 25) để người nặng cân
+        # không bị kê đạm vượt cả mức calo (DATA-01, N3) — đồng bộ với backend
+        # NutritionTargets và FE lib/bodyMetrics.ts.
+        protein_weight = weight
+        if height and height > 0:
+            protein_weight = min(weight, 25 * (height / 100) ** 2)
+        protein = protein_weight * protein_per_kg
         protein_calories = protein * 4
 
         # ── Fat ─────────────────────────────────────────────────────────────────
@@ -168,8 +175,8 @@ class BodyAnalyzer:
         carb_calories = max(0, target_calories - protein_calories - fat_calories)
         carb = carb_calories / 4
 
-        # Guard: if protein alone exceeds target_calories (extreme deficit), clip fat to 20 %
-        if carb < 0:
+        # Guard: carb < 100 g (thâm hụt sâu) → hạ béo về 20 % (sàn tối thiểu N3) để giữ carb
+        if carb < 100 and fat_pct > 0.20:
             fat_calories = target_calories * 0.20
             fat = fat_calories / 9
             carb_calories = max(0, target_calories - protein_calories - fat_calories)
@@ -261,7 +268,7 @@ class BodyAnalyzer:
         # Calculate all metrics
         tdee = cls.calculate_tdee(user_profile)
         target_calories = cls.calculate_target_calories(user_profile)
-        macros = cls.calculate_macros(target_calories, user_profile.weight, user_profile.goal)
+        macros = cls.calculate_macros(target_calories, user_profile.weight, user_profile.goal, user_profile.height)
         
         # Get budget recommendations
         budget_foods = cls.get_budget_recommendations(budget_tier)

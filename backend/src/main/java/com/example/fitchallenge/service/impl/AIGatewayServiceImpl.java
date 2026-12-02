@@ -96,8 +96,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             
             // Get user target calories if possible
             UserBodyProfile profile = bodyProfileRepository.findByUser_Id(userId).orElse(null);
-            if (profile != null && profile.getRecommendedCalories() != null) {
-                body.add("user_daily_target", profile.getRecommendedCalories().intValue());
+            // Mục tiêu calo dùng chung với Tổng quan (NutritionTargets, DATA-01), không phải TDEE thô
+            if (com.example.fitchallenge.utils.NutritionTargets.hasRealGoal(profile)) {
+                body.add("user_daily_target",
+                        com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile).intValue());
             }
 
             HttpHeaders headers = new HttpHeaders();
@@ -203,8 +205,9 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             Map<String, Object> aiPayload = new LinkedHashMap<>();
             aiPayload.put("days", days);
             aiPayload.put("budget_per_day", dailyBudget);
+            // DATA-01: AI định lượng khẩu phần theo đúng mục tiêu Tổng quan (TDEE ± mục tiêu, có sàn)
             aiPayload.put("target_calories_daily",
-                    profile.getRecommendedCalories() != null ? profile.getRecommendedCalories().intValue() : 2000);
+                    com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile).intValue());
             aiPayload.put("inventory", inventoryTags);
             List<String> negative = new ArrayList<>(prefs);
             negative.addAll(safety.getAvoidKeywords());

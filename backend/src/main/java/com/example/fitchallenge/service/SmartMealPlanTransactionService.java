@@ -271,27 +271,21 @@ public class SmartMealPlanTransactionService {
         return mealType;
     }
 
+    // Mục tiêu ngày dùng chung NutritionTargets với Tổng quan và SmartMealPlanService (DATA-01).
     private double targetCalories(UserBodyProfile profile) {
-        return profile.getRecommendedCalories() != null ? profile.getRecommendedCalories().doubleValue() : 2000d;
+        return com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile).doubleValue();
     }
 
     private double targetProtein(UserBodyProfile profile) {
-        double weightKg = profile.getWeight() != null ? profile.getWeight().doubleValue() : 70d;
-        String goal = profile.getGoal() != null ? profile.getGoal().toLowerCase() : "";
-        double multiplier = goal.contains("muscle") || goal.contains("tăng") ? 2.0d : 1.6d;
-        return Math.round(weightKg * multiplier * 10.0d) / 10.0d;
+        return com.example.fitchallenge.utils.NutritionTargets.targets(profile).protein().doubleValue();
     }
 
     private double targetFat(UserBodyProfile profile) {
-        double calories = targetCalories(profile);
-        return Math.round((calories * 0.25d / 9.0d) * 10.0d) / 10.0d;
+        return com.example.fitchallenge.utils.NutritionTargets.targets(profile).fat().doubleValue();
     }
 
     private double targetCarbs(UserBodyProfile profile) {
-        double calories = targetCalories(profile);
-        double proteinCalories = targetProtein(profile) * 4.0d;
-        double fatCalories = targetFat(profile) * 9.0d;
-        return Math.max(0d, Math.round(((calories - proteinCalories - fatCalories) / 4.0d) * 10.0d) / 10.0d);
+        return com.example.fitchallenge.utils.NutritionTargets.targets(profile).carbs().doubleValue();
     }
 
     private String buildGenerationContext(

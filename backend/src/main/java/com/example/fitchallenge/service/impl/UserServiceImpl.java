@@ -721,10 +721,11 @@ public class UserServiceImpl implements UserService {
         // Lấy UserBodyProfile (Single Source of Truth)
         UserBodyProfile bodyInfo = userBodyProfileRepository.findByUser_Id(userId).orElse(null);
 
-        // Lấy dailyCalories từ UserBodyProfile (recommendedCalories) hoặc active PersonalizedNutritionPlan
+        // dailyCalories = mục tiêu calo dùng chung với Tổng quan/thực đơn (NutritionTargets,
+        // DATA-01) — không lấy TDEE thô recommendedCalories. Chưa có hồ sơ → kế hoạch đang dùng.
         Integer dailyCalories = null;
-        if (bodyInfo != null && bodyInfo.getRecommendedCalories() != null) {
-            dailyCalories = bodyInfo.getRecommendedCalories().intValue();
+        if (com.example.fitchallenge.utils.NutritionTargets.hasRealGoal(bodyInfo)) {
+            dailyCalories = com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(bodyInfo).intValue();
         } else {
             dailyCalories = userRepository.findById(userId)
                     .flatMap(personalizedNutritionPlanRepository::findActivePlanByUser)
