@@ -1,0 +1,11 @@
+OK   QA-06 hai người trùng họ tên đều đăng ký được — 200/200
+OK   QA-06 trùng email trả 409 tiếng Việt — 409 {"status":409,"error":"CONFLICT","message":"Email này đã được đăng ký!","timestamp":"2026-12-02T13:47:59.962473895Z","pa
+OK   DEC-03 gói FREE ghi dinh dưỡng 6 lần/ngày — {"id":1,"code":"FREE","name":"Gói Miễn Phí","aiQuota":20,"priceVnd":0,"durationDays":30,"isActive":true,"sortOrder":1,"maxNutritionLogPerDay":6}
+OK   đăng nhập API lấy token — uid=23
+OK   thêm 1 món tủ lạnh — 200 {"addedAt":"2026-12-02T20:48:00.105929881+07:00","quantity":300,"averageMarketPriceVnd":null,"displa
+FAIL QA-07 modal hiện món đang có trong tủ lạnh
+OK   QA-07 sau khi tạo thực đơn lỗi, tủ lạnh vẫn còn món — items=1
+OK   QA-07 không gọi /replace — POST /api/auth/login, POST /api/ai-plans/generate-meal-hybrid
+INFO ai_used sau 1 lần tạo thực đơn lỗi: 0|25
+INFO ai_used sau khi mở tab Tủ lạnh: 2|25
+INFO calls: POST /api/auth/login, POST /api/ai-plans/generate-meal-hybrid, POST /api/ai-plans/suggest-shopping, POST /api/ai-plans/suggest-shopping

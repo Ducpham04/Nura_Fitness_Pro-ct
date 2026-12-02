@@ -185,3 +185,10 @@
 - Kiểm tra: backend thật (`run-local.sh`), Playwright `audit/GYM-02/gym02-check.cjs` 390×844 + 1440×900: tập bài 1 (20/22,5/25 kg, hiệp 1 bớt 1 lần) → lưu 200 → "Làm lại" → tự điền 20 kg × 9, hiệp 2 ra 10 lần, "Dùng số này" → 22,5, +30 giây 105 → 135 giây, không tràn ngang — 30/30 đạt. Typecheck sạch, lint 299 lỗi (không tăng), `vite build` OK. Không sửa backend.
 - Tự soát bằng subagent: 0 P0/P1; đã sửa P2 lệch hiệp khi bỏ qua hiệp, tự điền đè khi người dùng vừa xoá ô kg, định dạng ngày, câu chữ, `aria-live`/`aria-label`. Phần còn lại ghi thành GYM-05 (tìm lần trước ngoài kế hoạch hiện tại, múi giờ ngày ghi log ở BE).
 
+
+## 2026-12-02 21:10 (giờ VN) · agent qa · Lượt QA 3 (chạy thật với backend, kiểm lại việc [x])
+- Đã ghi dashboard (ArtifactData, `runs/qa-20261202-1334`). Không có `CLAUDE.md` ở gốc repo — làm theo `AGENTS.md`. Không sửa code sản phẩm.
+- `run-local.sh` lên đủ Postgres + backend (Flyway tới V28) + vite, không có AI. Playwright 390×844 + 1440×900 chạy luồng chính bằng tài khoản mới đăng ký qua giao diện: đăng ký → onboarding → đánh giá → tạo lịch tập → tập hết buổi → Nhật ký → thực đơn/ghi bữa → Tủ lạnh → cân nặng → thử thách → Hồ sơ. Không trang nào tràn ngang.
+- Lỗi mới ghi vào INBOX: QA-19 (P1, màn tổng kết buổi tập hiện điểm sức khỏe 98 / +25 điểm / chuỗi 1 ngày là số giả; Tổng quan 7/100, Hồ sơ EXP 0), QA-20 (P1, không ghi được bữa ăn nào khi AI không chạy), QA-21 (P2, Tổng quan sau buổi tập đầu vẫn "Bắt đầu buổi tập đầu tiên"), QA-22 (P2, modal cân nặng không gõ số được, nút nhỏ).
+- Kiểm lại [x] từ lượt trước: QA-06, QA-07, QA-10, QA-12, DEC-03/STD-08, DATA-01, GYM-01/DATA-07, GYM-02, STD-01 đều đạt (chạy lại script của từng việc + script riêng `audit/QA-20261202/L3_scripts/`) → không mở lại việc nào. DATA-04, DATA-11 chưa kiểm riêng được (cần AI / log ngày cũ).
+- Còn lỗi, đã có trong BACKLOG: QA-08, QA-09, QA-11, QA-13, DATA-22, UX-07 (chi tiết ở INBOX).
