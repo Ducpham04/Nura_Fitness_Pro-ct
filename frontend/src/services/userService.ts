@@ -74,6 +74,11 @@ export interface UserBodyProfile {
   experienceLevel: string;
   goal: string;
   injuryNotes: string;
+  /** STD-01 (H1): tự khai ở onboarding. */
+  pregnantOrBreastfeeding?: boolean;
+  chronicCondition?: boolean;
+  /** Do backend tính: dưới 18 tuổi / mang thai, cho con bú / bệnh mạn tính → chỉ giữ cân. */
+  medicalCaution?: boolean;
 }
 
 export interface BodyMetricPoint {

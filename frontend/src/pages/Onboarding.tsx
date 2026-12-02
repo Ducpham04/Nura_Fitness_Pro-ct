@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback, Fragment } from 'rea
 import type { LucideIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, ArrowRight, Crosshair, ScanLine, Award, Sparkles,
+  ArrowLeft, ArrowRight, Crosshair, ScanLine, Award, Sparkles, ShieldAlert,
   Sofa, Footprints, Bike, Rocket, Gauge, Check,
   Flame, Dumbbell, HeartPulse, Wind, Trophy, Zap, Activity, Target,
 } from 'lucide-react';
@@ -12,7 +12,12 @@ import { Vico } from '../components/ViwayIcons';
 interface FormData {
   age: string; weight: string; height: string; gender: string;
   goal: string; activityLevel: string; dietType: string;
+  /** STD-01 (H1): đối tượng cần thận trọng — tự khai. */
+  pregnant: boolean; chronic: boolean;
 }
+
+/** Dưới tuổi này chỉ tính giữ cân (H1) — cùng mốc với backend NutritionTargets. */
+const ADULT_AGE = 18;
 
 const LIME = '#CCFF00';
 
@@ -151,6 +156,7 @@ export default function Onboarding() {
     // dietType mặc định "Ăn đa dạng" — người dùng có thể đổi trong app sau,
     // giúp rút onboarding còn 3 bước.
     goal: '', activityLevel: 'moderate', dietType: 'omnivore',
+    pregnant: false, chronic: false,
   });
 
   useEffect(() => {
@@ -166,10 +172,19 @@ export default function Onboarding() {
   }, []);
 
   const displayGoals = backendGoals.length > 0 ? backendGoals : FALLBACK_GOALS;
-  const update = (field: keyof FormData, value: string) => {
-    setForm(p => ({ ...p, [field]: value }));
+  const update = (field: 'age' | 'weight' | 'height' | 'gender' | 'goal' | 'activityLevel' | 'dietType', value: string) => {
+    // Mang thai/cho con bú chỉ hỏi khi chọn Nữ — đổi sang Nam thì bỏ đánh dấu.
+    setForm(p => ({ ...p, [field]: value, ...(field === 'gender' && value !== 'female' ? { pregnant: false } : {}) }));
     setSaveError(null);
   };
+  const toggle = (field: 'pregnant' | 'chronic') => {
+    setForm(p => ({ ...p, [field]: !p[field] }));
+    setSaveError(null);
+  };
+  const isMinor = !!form.age && parseInt(form.age) < ADULT_AGE;
+  // H1: dưới 18 tuổi, mang thai/cho con bú, bệnh mạn tính → chỉ tính calo giữ cân.
+  const medicalCaution = isMinor || form.pregnant || form.chronic;
+  const goalChangesWeight = /lose|weight loss|fat|giảm|mỡ|muscle|gain|build|tăng|cơ/.test(form.goal.toLowerCase());
 
   const canAdvance = () => {
     if (step === 0) return !!(form.age && form.weight && form.height && form.gender);
@@ -194,12 +209,19 @@ export default function Onboarding() {
         height: parseFloat(form.height), weight: parseFloat(form.weight),
         age: parseInt(form.age),
         gender: mapGender(form.gender), experienceLevel: mapLevel(form.activityLevel),
-        goal: form.goal, injuryNotes: 'none',
+        // Gửi mức vận động thật — thiếu trường này backend suy từ experienceLevel
+        // ("beginner" → ít vận động ×1,2) nên Tổng quan lệch với Đánh giá (QA-09).
+        activityLevel: form.activityLevel,
+        goal: form.goal,
+        // Không gửi cứng injuryNotes/currentInjuries = 'none': onboarding không hỏi
+        // chấn thương nên không được khẳng định "không có" thay người dùng (STD-01).
+        pregnantOrBreastfeeding: form.gender === 'female' && form.pregnant,
+        chronicCondition: form.chronic,
       });
       await userService.saveHealthProfile({
         heightCm: parseFloat(form.height), weightKg: parseFloat(form.weight),
         age: parseInt(form.age), gender: mapGender(form.gender),
-        dailyActivityLevel: form.activityLevel, currentInjuries: 'none',
+        dailyActivityLevel: form.activityLevel,
         availableEquipment: 'bodyweight', preferredWorkoutDurationMinutes: 45,
         currentDietType: form.dietType, primaryGoal: form.goal,
       });
@@ -215,6 +237,7 @@ export default function Onboarding() {
           age: parseInt(form.age), weight: parseFloat(form.weight),
           height: parseFloat(form.height), gender: form.gender,
           goal: form.goal, activityLevel: form.activityLevel,
+          medicalCaution,
         },
       });
     } catch (e) {
@@ -327,10 +350,45 @@ export default function Onboarding() {
               {/* Number pickers */}
               <div className="grid grid-cols-3 gap-3"
                 style={{ background: '#111318', borderRadius: 16, padding: '10px 8px' }}>
-                <NumberPicker value={form.age}    onChange={v => update('age', v)}    min={10} max={80}   label="Tuổi"      unit="tuổi" defaultVal={25}  />
+                <NumberPicker value={form.age}    onChange={v => update('age', v)}    min={10} max={100}  label="Tuổi"      unit="tuổi" defaultVal={25}  />
                 <NumberPicker value={form.weight} onChange={v => update('weight', v)} min={30} max={150}  label="Cân nặng"  unit="kg"   defaultVal={65}  />
                 <NumberPicker value={form.height} onChange={v => update('height', v)} min={130} max={220} label="Chiều cao" unit="cm"   defaultVal={170} />
               </div>
+
+              {/* STD-01 (H1): đối tượng cần thận trọng */}
+              <fieldset className="rounded-2xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3">
+                <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">Sức khoẻ cần lưu ý</legend>
+                <div className="space-y-2">
+                  {[
+                    ...(form.gender === 'female' ? [{ id: 'pregnant' as const, label: 'Đang mang thai hoặc cho con bú' }] : []),
+                    { id: 'chronic' as const, label: 'Có bệnh mạn tính (tim mạch, tiểu đường, thận, huyết áp…)' },
+                  ].map(opt => {
+                    const on = form[opt.id];
+                    return (
+                      <button key={opt.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(opt.id)}
+                        className="w-full min-h-[44px] flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all"
+                        style={on ? { borderColor: LIME, background: 'rgba(204,255,0,0.06)' } : { borderColor: '#1f2129', background: '#13151a' }}>
+                        <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2"
+                          style={on ? { borderColor: LIME, background: LIME } : { borderColor: '#3a3d45' }}>
+                          {on && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
+                        </span>
+                        <span className="text-[13px] leading-snug" style={{ color: on ? '#f5f5f5' : '#a3a3a3' }}>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {medicalCaution ? (
+                  <p role="status" className="mt-2.5 flex gap-2 text-[11.5px] leading-snug text-amber-200">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                    <span>
+                      {isMinor ? 'Bạn chưa đủ 18 tuổi' : 'Với tình trạng này'}, Viway chỉ tính mức calo giữ cân, không đặt chế độ giảm
+                      hay tăng cân. Hãy hỏi bác sĩ hoặc chuyên gia dinh dưỡng trước khi thay đổi cân nặng.
+                    </span>
+                  </p>
+                ) : (
+                  <p className="mt-2 text-[11px] leading-snug text-neutral-500">Không có thì bỏ qua. Viway không thay thế tư vấn y tế.</p>
+                )}
+              </fieldset>
 
               {/* Privacy note */}
               <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.05] bg-white/[0.02] px-3.5 py-2.5">
@@ -375,6 +433,12 @@ export default function Onboarding() {
                       </button>
                     );
                   })}
+                  {medicalCaution && goalChangesWeight && (
+                    <p role="status" className="col-span-2 flex gap-2 rounded-2xl border border-amber-300/25 bg-amber-300/[0.06] px-3 py-2.5 text-[11.5px] leading-snug text-amber-200">
+                      <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-300" />
+                      <span>Viway vẫn lưu mục tiêu này, nhưng lượng calo mỗi ngày sẽ tính ở mức giữ cân vì sức khoẻ của bạn cần lưu ý. Hãy hỏi bác sĩ trước khi giảm hoặc tăng cân.</span>
+                    </p>
+                  )}
                 </div>
               )
           )}

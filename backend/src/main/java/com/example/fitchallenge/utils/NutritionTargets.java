@@ -25,6 +25,8 @@ import java.math.RoundingMode;
  *   <li>Béo 30% khi giảm, 25% còn lại; nếu carb &lt; 100 g thì hạ béo về 20% (sàn N3).
  *       Carb = phần calo còn lại (không âm).</li>
  * </ul>
+ * Nhóm cần thận trọng (dưới 18 tuổi, mang thai/cho con bú, bệnh mạn tính — H1,
+ * STD-01) luôn tính như giữ cân, xem {@link #needsMedicalCaution}.
  * Bảng mục tiêu chi tiết hơn (strength, "gain weight"…) và mức thâm hụt theo %
  * TDEE là phạm vi DATA-09/D04 — đổi ở đây thì mọi màn đổi theo.
  */
@@ -50,6 +52,51 @@ public final class NutritionTargets {
         return Direction.MAINTAIN;
     }
 
+    /** Dưới tuổi này là người chưa thành niên (H1). */
+    public static final int ADULT_AGE = 18;
+
+    /**
+     * STD-01 (H1): người dưới 18 tuổi, đang mang thai/cho con bú, hoặc có bệnh mạn
+     * tính thì KHÔNG đặt thâm hụt (cũng không đặt dư calo): chỉ tính mức giữ cân
+     * và khuyên hỏi bác sĩ. Mục tiêu người dùng chọn vẫn được lưu nguyên.
+     */
+    public static boolean needsMedicalCaution(UserBodyProfile profile) {
+        if (profile == null) return false;
+        boolean minor = profile.getAge() != null && profile.getAge() < ADULT_AGE;
+        // Cờ mang thai/cho con bú chỉ tính khi giới tính không phải nam (đổi giới tính
+        // sau onboarding không để cờ cũ khoá mãi ở mức giữ cân).
+        boolean pregnant = Boolean.TRUE.equals(profile.getPregnantOrBreastfeeding())
+                && !"MALE".equalsIgnoreCase(profile.getGender());
+        return minor
+                || pregnant
+                || Boolean.TRUE.equals(profile.getChronicCondition());
+    }
+
+    /** BMI thấp nhất được phép đặt làm cân nặng mục tiêu (H3). */
+    public static final BigDecimal MIN_GOAL_BMI = new BigDecimal("18.5");
+
+    /**
+     * Cân nặng mục tiêu thấp nhất (kg, làm tròn LÊN 0,1 kg) để BMI mục tiêu không dưới
+     * 18,5 — H3, STD-01. Chiều cao không hợp lệ → null (không kiểm được).
+     */
+    public static BigDecimal minGoalWeightKg(BigDecimal heightCm) {
+        if (heightCm == null || heightCm.compareTo(BigDecimal.ZERO) <= 0) return null;
+        BigDecimal m = heightCm.divide(new BigDecimal("100"), 6, RoundingMode.HALF_UP);
+        return MIN_GOAL_BMI.multiply(m).multiply(m).setScale(1, RoundingMode.CEILING);
+    }
+
+    /** true khi cân nặng mục tiêu cho BMI &lt; 18,5 với chiều cao đã biết. */
+    public static boolean isGoalWeightTooLow(BigDecimal goalWeightKg, BigDecimal heightCm) {
+        BigDecimal min = minGoalWeightKg(heightCm);
+        return goalWeightKg != null && min != null && goalWeightKg.compareTo(min) < 0;
+    }
+
+    /** Hướng thực sự dùng để tính calo/macro: nhóm cần thận trọng luôn là giữ cân. */
+    public static Direction effectiveDirection(UserBodyProfile profile) {
+        if (profile == null) return Direction.MAINTAIN;
+        return needsMedicalCaution(profile) ? Direction.MAINTAIN : direction(profile.getGoal());
+    }
+
     private static boolean isFemale(String gender) {
         if (gender == null) return false;
         String g = gender.toLowerCase().trim();
@@ -70,7 +117,7 @@ public final class NutritionTargets {
                     profile.getWeight(), profile.getHeight(), profile.getAge(), profile.getGender());
             if (bmr.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal tdee = bmr.multiply(ActivityLevelUtil.factor(profile.getActivityLevel()));
-                int delta = switch (direction(profile.getGoal())) {
+                int delta = switch (effectiveDirection(profile)) {
                     case DEFICIT -> -500;
                     case SURPLUS -> 300;
                     case ENDURANCE -> 200;
@@ -99,7 +146,7 @@ public final class NutritionTargets {
     public static Targets targets(UserBodyProfile profile, BigDecimal caloriesGoal) {
         if (profile != null && profile.getWeight() != null
                 && profile.getWeight().compareTo(BigDecimal.ZERO) > 0) {
-            Direction dir = direction(profile.getGoal());
+            Direction dir = effectiveDirection(profile);
             BigDecimal proteinPerKg = dir == Direction.DEFICIT ? new BigDecimal("2.2")
                     : dir == Direction.SURPLUS ? new BigDecimal("2.0") : new BigDecimal("1.6");
             BigDecimal proteinG = proteinWeight(profile).multiply(proteinPerKg)

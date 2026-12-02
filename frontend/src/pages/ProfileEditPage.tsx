@@ -31,6 +31,9 @@ export default function ProfileEditPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [goals, setGoals] = useState<any[]>([]);
   const [showRegenPrompt, setShowRegenPrompt] = useState(false);
+  // STD-01 (H1): sửa được câu trả lời "sức khoẻ cần lưu ý" đã khai ở onboarding.
+  const [pregnant, setPregnant] = useState(false);
+  const [chronic, setChronic] = useState(false);
   const [form, setForm] = useState<EditForm>({
     age: '', weight: '', height: '', gender: '', goal: '', budget: '', activityLevel: '',
   });
@@ -59,6 +62,8 @@ export default function ProfileEditPage() {
             budget: b.targetBudgetPerDay?.toString() || '',
             activityLevel: knownActivity,
           });
+          setPregnant(!!b.pregnantOrBreastfeeding);
+          setChronic(!!b.chronicCondition);
         }
         const gData = (goalsRes?.data as any)?.data || goalsRes?.data;
         if (Array.isArray(gData)) setGoals(gData);
@@ -99,6 +104,8 @@ export default function ProfileEditPage() {
         age: parseInt(form.age),
         gender: form.gender,
         goal: form.goal,
+        pregnantOrBreastfeeding: form.gender === 'FEMALE' && pregnant,
+        chronicCondition: chronic,
         // Backend đồng bộ giá trị này vào cả HealthProfile.dailyActivityLevel
         ...(form.activityLevel ? { activityLevel: form.activityLevel } : {}),
         ...(Number.isFinite(budget) && budget > 0 ? { targetBudgetPerDay: budget } : {}),
@@ -184,6 +191,30 @@ export default function ProfileEditPage() {
             ))}
           </div>
         </div>
+      </div>
+
+      {/* STD-01 (H1): đối tượng cần thận trọng */}
+      <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5 space-y-3">
+        <h3 className="text-sm font-bold text-white">Sức khoẻ cần lưu ý</h3>
+        {[
+          ...(form.gender === 'FEMALE' ? [{ id: 'pregnant', label: 'Đang mang thai hoặc cho con bú', on: pregnant, set: setPregnant }] : []),
+          { id: 'chronic', label: 'Có bệnh mạn tính (tim mạch, tiểu đường, thận, huyết áp…)', on: chronic, set: setChronic },
+        ].map(opt => (
+          <button key={opt.id} type="button" role="checkbox" aria-checked={opt.on} onClick={() => opt.set(!opt.on)}
+            className={`w-full min-h-[44px] flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all ${
+              opt.on ? 'bg-lime/10 border-lime/40 text-white' : 'bg-white/[0.06] border-white/10 text-neutral-300'
+            }`}>
+            <span className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 text-[11px] font-bold ${
+              opt.on ? 'border-lime bg-lime text-black' : 'border-neutral-600'
+            }`} aria-hidden="true">{opt.on ? '✓' : ''}</span>
+            <span className="text-sm leading-snug">{opt.label}</span>
+          </button>
+        ))}
+        <p className="text-neutral-500 text-xs">
+          {(form.gender === 'FEMALE' && pregnant) || chronic || (!!form.age && parseInt(form.age) < 18)
+            ? 'Viway chỉ tính mức calo giữ cân cho bạn, không đặt chế độ giảm hay tăng cân. Hãy hỏi bác sĩ trước khi thay đổi cân nặng.'
+            : 'Không có thì bỏ trống. Viway không thay thế tư vấn y tế.'}
+        </p>
       </div>
 
       {/* Mức độ vận động */}

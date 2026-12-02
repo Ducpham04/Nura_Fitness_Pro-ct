@@ -23,6 +23,11 @@ public class UserBodyProfileResponse {
     private String goal;
     private String injuryNotes;
     private Integer targetBudgetPerDay;
+    /** STD-01 (H1) */
+    private Boolean pregnantOrBreastfeeding;
+    private Boolean chronicCondition;
+    /** true khi dưới 18 tuổi / mang thai, cho con bú / bệnh mạn tính → calo chỉ tính giữ cân. */
+    private Boolean medicalCaution;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 

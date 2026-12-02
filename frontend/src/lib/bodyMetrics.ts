@@ -41,6 +41,21 @@ export interface BodyMetricsInput {
   gender?: string;
   goal?: string;
   activityLevel?: string;
+  /** STD-01 (H1): tự khai mang thai/cho con bú hoặc bệnh mạn tính (dưới 18 tuổi tự suy từ age). */
+  medicalCaution?: boolean;
+}
+
+/** Tuổi trưởng thành — dưới tuổi này chỉ tính giữ cân (H1). */
+export const ADULT_AGE = 18;
+
+/**
+ * Cân nặng mục tiêu thấp nhất để BMI không dưới 18,5 (H3), làm tròn LÊN 0,1 kg.
+ * Cùng quy tắc với backend `NutritionTargets.minGoalWeightKg`.
+ */
+export function minGoalWeightKg(heightCm: number): number | null {
+  if (!heightCm || heightCm <= 0) return null;
+  const m = heightCm / 100;
+  return Math.ceil(18.5 * m * m * 10 - 1e-9) / 10;
 }
 
 export interface BodyMetrics {
@@ -57,6 +72,8 @@ export interface BodyMetrics {
   waterL: string;
   timelineText: string;
   dir: GoalDir;
+  /** true → nhóm cần thận trọng (H1): mục tiêu calo chỉ là giữ cân, khuyên hỏi bác sĩ. */
+  caution: boolean;
   dirLabel: string;
   goalShort: string;
   weight: number;
@@ -86,7 +103,10 @@ export function computeBodyMetrics(input: BodyMetricsInput): BodyMetrics {
   const bmi  = hM > 0 ? weight / (hM * hM) : 0;
   const bmr  = 10 * weight + 6.25 * height - 5 * age + (isMale ? 5 : -161);
   const tdee = bmr * (ACTIVITY_FACTOR[input.activityLevel || 'moderate'] ?? 1.55);
-  const dir  = resolveDir(input.goal || '');
+  // STD-01 (H1): dưới 18 tuổi / mang thai, cho con bú / bệnh mạn tính → không đặt
+  // thâm hụt hay dư calo, chỉ giữ cân. Cùng quy tắc với backend NutritionTargets.
+  const caution = !!input.medicalCaution || (age > 0 && age < ADULT_AGE);
+  const dir: GoalDir = caution ? 'maintain' : resolveDir(input.goal || '');
   const delta  = dir === 'deficit' ? -500 : dir === 'surplus' ? 300 : 0;
   // Sàn calo an toàn (1200 nữ / 1500 nam) — không bao giờ kê thấp hơn,
   // kể cả deficit với người nhỏ con ít vận động (từng ra 889 kcal).
@@ -129,6 +149,8 @@ export function computeBodyMetrics(input: BodyMetricsInput): BodyMetrics {
     }
   } else if (dir === 'surplus') {
     timelineText = 'Tăng ~0.27 kg/tuần (chủ yếu là cơ, kết hợp tập tạ hiệu quả hơn)';
+  } else if (caution) {
+    timelineText = 'Giữ cân nặng ổn định — hỏi ý kiến bác sĩ trước khi muốn tăng hoặc giảm cân';
   } else {
     timelineText = 'Duy trì cân nặng — tập trung cải thiện thành phần cơ thể theo thời gian';
   }
@@ -141,7 +163,7 @@ export function computeBodyMetrics(input: BodyMetricsInput): BodyMetrics {
   return {
     bmi, bmr: Math.round(bmr), tdee: Math.round(tdee), target,
     protG, fatG, carbG, bodyFat, idealMin, idealMax,
-    waterL, timelineText, dir, dirLabel, goalShort, weight,
+    waterL, timelineText, dir, caution, dirLabel, goalShort, weight,
     zone: getBmiZone(bmi),
   };
 }

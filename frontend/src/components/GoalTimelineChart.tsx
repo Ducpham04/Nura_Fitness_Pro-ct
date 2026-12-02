@@ -10,6 +10,7 @@ import {
 import ProgressRing from './ProgressRing';
 import { userService, type BodyMetricPoint } from '../services/userService';
 import { trainingService } from '../services/trainingService';
+import { minGoalWeightKg } from '../lib/bodyMetrics';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -156,7 +157,11 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
 
   const data = useMemo(() => {
     const primaryGoal = (profile?.primaryGoal ?? '').toLowerCase();
-    const goalWeight = Number(profile?.goalWeightKg ?? 0) || calcGoalWeight(profile) || null;
+    const rawGoalWeight = Number(profile?.goalWeightKg ?? 0) || calcGoalWeight(profile) || null;
+    // STD-01 (H3): không bao giờ vẽ/đề xuất mục tiêu có BMI < 18,5 (kể cả số cũ đã lưu
+    // hoặc số suy từ % mỡ ước tính quá cao).
+    const minGoal = minGoalWeightKg(Number(profile?.heightCm ?? profile?.height ?? 0));
+    const goalWeight = rawGoalWeight && minGoal ? Math.max(rawGoalWeight, minGoal) : rawGoalWeight;
     const plannedPerWeek = Number(activePlan?.workoutsPerWeek ?? 0);
     const today = new Date().toISOString().split('T')[0];
 

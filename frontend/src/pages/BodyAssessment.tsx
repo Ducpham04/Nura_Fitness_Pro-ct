@@ -10,6 +10,8 @@ import { BMI_ZONES, getBmiZone, computeBodyMetrics } from '../lib/bodyMetrics';
 interface AssessmentState {
   age?: number; weight?: number; height?: number;
   gender?: string; goal?: string; activityLevel?: string;
+  /** STD-01 (H1): đã khai mang thai/cho con bú hoặc bệnh mạn tính ở onboarding. */
+  medicalCaution?: boolean;
 }
 
 // ── SVG Speedometer Gauge ─────────────────────────────────────
@@ -174,6 +176,7 @@ export default function BodyAssessment() {
     gender: state.gender,
     goal: state.goal,
     activityLevel: state.activityLevel,
+    medicalCaution: state.medicalCaution,
   }), [state]);
 
   if (!hasData) return null;
@@ -339,6 +342,12 @@ export default function BodyAssessment() {
             <p className="text-[10px] text-slate-500 mt-1">
               {m.dirLabel} · Kết quả phụ thuộc vào sự đều đặn và giấc ngủ.
             </p>
+            {m.caution && (
+              <p className="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-2 text-[11px] leading-relaxed text-amber-800">
+                Vì bạn {Number(state.age) < 18 ? 'chưa đủ 18 tuổi' : 'có tình trạng sức khoẻ cần lưu ý'}, Viway chỉ tính mức calo giữ cân,
+                không đặt chế độ giảm hay tăng cân. Con số chỉ để tham khảo — khi mang thai, cho con bú hoặc đang tuổi lớn, nhu cầu thực có thể cao hơn. Hãy hỏi bác sĩ hoặc chuyên gia dinh dưỡng.
+              </p>
+            )}
           </div>
         </div>
 

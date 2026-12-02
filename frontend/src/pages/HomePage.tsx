@@ -268,6 +268,7 @@ export default function HomePage() {
             goal: body.goal,
             // activityLevel lấy từ HealthProfile (onboarding), fallback moderate
             activityLevel: (health?.dailyActivityLevel as string) || 'moderate',
+            medicalCaution: !!body.medicalCaution,
           }));
         }
         const list = Array.isArray(trainings) ? trainings : [];

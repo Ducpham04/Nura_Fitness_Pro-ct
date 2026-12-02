@@ -26,11 +26,22 @@ public class UserBodyProfileServiceImpl implements UserBodyProfileService {
     private final GoalRepository goalRepository;
     private final com.example.fitchallenge.repository.HealthProfileRepository healthProfileRepository;
 
+    /** Khoảng tuổi nhận ở onboarding (dưới 18 vẫn dùng được, nhưng chỉ giữ cân — H1). */
+    public static final int MIN_AGE = 10;
+    public static final int MAX_AGE = 100;
+
     @Override
     public NotificationResponse createOrUpdateBodyProfile(Long userId, UserBodyProfileRequest request) {
         try {
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new RuntimeException("User not found"));
+
+            // STD-01 / QA-03: tuổi ngoài khoảng hợp lệ thì không lưu (FE chặn cùng khoảng).
+            if (request.getAge() != null
+                    && (request.getAge() < MIN_AGE || request.getAge() > MAX_AGE)) {
+                return new NotificationResponse(false,
+                        "Tuổi cần trong khoảng " + MIN_AGE + "–" + MAX_AGE + ".");
+            }
 
             UserBodyProfile profile = userBodyProfileRepository.findByUser_Id(userId)
                     .orElseGet(() -> {
@@ -50,6 +61,9 @@ public class UserBodyProfileServiceImpl implements UserBodyProfileService {
             if (request.getGoal() != null) profile.setGoal(request.getGoal());
             if (request.getInjuryNotes() != null) profile.setInjuryNotes(request.getInjuryNotes());
             if (request.getTargetBudgetPerDay() != null) profile.setTargetBudgetPerDay(request.getTargetBudgetPerDay());
+            if (request.getPregnantOrBreastfeeding() != null) profile.setPregnantOrBreastfeeding(request.getPregnantOrBreastfeeding());
+            if (request.getChronicCondition() != null) profile.setChronicCondition(request.getChronicCondition());
+            if ("MALE".equalsIgnoreCase(profile.getGender())) profile.setPregnantOrBreastfeeding(false);
 
             // ── Mức vận động ──────────────────────────────────────────
             // Ưu tiên giá trị THẬT user chọn (request.activityLevel). Chỉ suy từ
@@ -148,6 +162,9 @@ public class UserBodyProfileServiceImpl implements UserBodyProfileService {
         r.setGoal(p.getGoal());
         r.setInjuryNotes(p.getInjuryNotes());
         r.setTargetBudgetPerDay(p.getTargetBudgetPerDay());
+        r.setPregnantOrBreastfeeding(Boolean.TRUE.equals(p.getPregnantOrBreastfeeding()));
+        r.setChronicCondition(Boolean.TRUE.equals(p.getChronicCondition()));
+        r.setMedicalCaution(com.example.fitchallenge.utils.NutritionTargets.needsMedicalCaution(p));
         r.setCreatedAt(p.getCreatedAt());
         r.setUpdatedAt(p.getUpdatedAt());
         return r;

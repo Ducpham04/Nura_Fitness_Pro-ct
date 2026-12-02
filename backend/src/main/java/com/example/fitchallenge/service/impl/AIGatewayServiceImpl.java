@@ -261,6 +261,9 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         if (rawGoal.contains("weight") || rawGoal.contains("giảm") || rawGoal.contains("lose")) goal = "weight_loss";
         else if (rawGoal.contains("muscle") || rawGoal.contains("tăng")) goal = "muscle_gain";
         else if (rawGoal.contains("endurance") || rawGoal.contains("bền")) goal = "endurance";
+        // STD-01 (H1): nhóm cần thận trọng chỉ giữ cân — không gửi "weight_loss" cho LLM.
+        boolean medicalCaution = com.example.fitchallenge.utils.NutritionTargets.needsMedicalCaution(profile);
+        if (medicalCaution) goal = "maintenance";
 
         String gender = "male";
         if (profile.getGender() != null) {
@@ -292,6 +295,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         userProfile.put("age", profile.getAge());
         userProfile.put("gender", gender);
         userProfile.put("goal", goal);
+        userProfile.put("medical_caution", medicalCaution);
         userProfile.put("fitness_level", fitnessLevel);
         userProfile.put("activity_level", activityLevel);
         userProfile.put("budget_per_day", dailyBudget);
@@ -1651,7 +1655,14 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         Map<String, Object> profileMap = new LinkedHashMap<>();
         bodyProfileRepository.findByUser_Id(userId).ifPresent(profile -> {
             profileMap.put("weight", profile.getWeight());
-            profileMap.put("goal", profile.getGoal());
+            // STD-01 (H1): nhóm cần thận trọng → mục tiêu gửi AI là giữ cân, calo là mức
+            // giữ cân của NutritionTargets (không gửi TDEE thô kèm "Weight Loss").
+            boolean caution = com.example.fitchallenge.utils.NutritionTargets.needsMedicalCaution(profile);
+            profileMap.put("goal", caution ? "maintenance" : profile.getGoal());
+            profileMap.put("medical_caution", caution);
+            if (caution) {
+                profileMap.put("medical_caution_note", "Người dùng dưới 18 tuổi, đang mang thai/cho con bú hoặc có bệnh mạn tính: không đề xuất giảm/tăng calo, khuyên hỏi bác sĩ.");
+            }
             profileMap.put("fitness_level", profile.getExperienceLevel());
             profileMap.put("recommended_calories", profile.getRecommendedCalories());
         });
