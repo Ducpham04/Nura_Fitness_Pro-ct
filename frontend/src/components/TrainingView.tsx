@@ -9,14 +9,10 @@ import {
   Shield,
   Timer,
   Flame,
-  Activity,
-  Target,
-  CalendarDays,
   RotateCcw,
   Video,
   ChevronLeft,
   ChevronRight,
-  Moon,
 } from 'lucide-react';
 import { useAuthContext } from '../context/AuthContext';
 import { trainingService, type DailyTrainingLog } from '../services/trainingService';
@@ -37,6 +33,9 @@ import RepInputCard from './training/RepInputCard';
 import AdaptationBanner from './training/AdaptationBanner';
 import PlanInsightPanel from './training/PlanInsightPanel';
 import NextWeekCard from './training/NextWeekCard';
+import MonthCalendar from './training/MonthCalendar';
+import PlanStatsSection from './training/PlanStatsSection';
+import BodyReportSection from './training/BodyReportSection';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -1411,81 +1410,14 @@ function TrainingView() {
           )}
 
           {/* Monthly schedule */}
-          <div className="rounded-[18px] border border-slate-200 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.06)] sm:p-5">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-teal-700 text-white">
-                  <CalendarDays className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-grotesk text-base font-bold leading-none text-slate-950">Lịch tập tháng</p>
-                  <p className="mt-1 truncate text-xs font-semibold text-slate-600">
-                    {selectedMonthLabel} · {monthWorkoutDays} ngày tập · {monthCompletedDays} ngày xong
-                  </p>
-                </div>
-              </div>
-              <div className="shrink-0 rounded-xl bg-teal-50 px-3 py-2 text-right ring-1 ring-teal-100">
-                <p className="font-grotesk text-xl font-bold leading-none text-teal-800">{trainingAdherence}%</p>
-                <p className="mt-1 text-[11px] font-semibold text-slate-700">tuân thủ</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-7 gap-1.5 text-center text-[10px] font-bold text-slate-500">
-              {['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(day => (
-                <div key={day} className="py-1">{day}</div>
-              ))}
-            </div>
-
-            <div className="mt-1.5 grid grid-cols-7 gap-1.5 sm:gap-2">
-              {monthCells.map((cell, index) => {
-                if (!cell) {
-                  return <div key={`empty-${index}`} className="min-h-14 rounded-xl border border-transparent" />;
-                }
-
-                const isPlanDay = cell.dayNumber != null;
-                const isRest = cell.dayExercises.length === 0;
-                const allDone = !isRest && cell.dayDone === cell.dayExercises.length;
-                const disabled = !isPlanDay;
-                const dateNumber = cell.date.getDate();
-
-                return (
-                  <button
-                    key={cell.date.toISOString()}
-                    type="button"
-                    onClick={() => cell.dayNumber && jumpToDay(cell.dayNumber)}
-                    disabled={disabled}
-                    className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 text-center transition ${
-                      cell.isSelected
-                        ? 'border-teal-300 bg-teal-50 text-teal-950 shadow-[0_8px_18px_rgba(13,148,136,0.12)]'
-                        : cell.isToday
-                          ? 'border-orange-200 bg-orange-50 text-orange-900'
-                          : disabled
-                            ? 'border-slate-100 bg-slate-50 text-slate-300'
-                            : isRest
-                              ? 'border-dashed border-slate-200 bg-slate-50 text-slate-500 hover:bg-slate-100'
-                              : 'border-slate-200 bg-white text-slate-900 hover:border-teal-200 hover:bg-white'
-                    } disabled:cursor-default`}
-                  >
-                    {cell.isToday && (
-                      <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-orange-500" />
-                    )}
-                    <span className="font-grotesk text-sm font-bold leading-none">{dateNumber}</span>
-                    <span className="flex h-4 items-center justify-center text-[10px] font-bold leading-none">
-                      {!isPlanDay ? (
-                        ''
-                      ) : isRest ? (
-                        <Moon className="h-3 w-3" />
-                      ) : allDone ? (
-                        <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      ) : (
-                        `${cell.dayDone}/${cell.dayExercises.length}`
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          <MonthCalendar
+            selectedMonthLabel={selectedMonthLabel}
+            monthWorkoutDays={monthWorkoutDays}
+            monthCompletedDays={monthCompletedDays}
+            trainingAdherence={trainingAdherence}
+            monthCells={monthCells}
+            jumpToDay={jumpToDay}
+          />
 
           {/* Workout queue */}
           <div className="grid gap-4">
@@ -1650,266 +1582,40 @@ function TrainingView() {
           </div>
 
       {!loading && scheduleExercises.length > 0 && (
-        <section className="rounded-[18px] border border-slate-200 bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.06)]">
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">Báo cáo tập luyện</p>
-              <h3 className="mt-1 font-grotesk text-xl font-bold text-slate-950">Theo dõi kế hoạch và mục tiêu cải thiện</h3>
-            </div>
-            <div className="rounded-xl border border-teal-100 bg-teal-50 px-4 py-2 text-teal-950">
-              <p className="text-[11px] font-semibold text-teal-700">Trọng tâm hiện tại</p>
-              <p className="font-grotesk text-sm font-bold">{mainPlanMuscle}</p>
-            </div>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                Icon: Activity,
-                label: 'Tuân thủ tháng',
-                value: `${trainingAdherence}%`,
-                sub: `${monthCompletedDays}/${monthWorkoutDays || 0} ngày tập hoàn tất`,
-                tone: 'text-teal-700 bg-teal-50 border-teal-100',
-              },
-              {
-                Icon: Dumbbell,
-                label: 'Khối lượng kế hoạch',
-                value: `${totalTargetSets} set`,
-                sub: `~${totalTargetReps} reps mục tiêu`,
-                tone: 'text-slate-900 bg-slate-50 border-slate-200',
-              },
-              {
-                Icon: Target,
-                label: 'Mục tiêu còn lại',
-                value: `${remainingPlanPercent}%`,
-                sub: `${remainingExercises} bài chưa hoàn tất`,
-                tone: 'text-blue-700 bg-blue-50 border-blue-100',
-              },
-              {
-                Icon: Flame,
-                label: 'Kcal buổi chọn',
-                value: `${totalCalories}`,
-                sub: `${visibleExercises.length} bài trong ngày`,
-                tone: 'text-orange-700 bg-orange-50 border-orange-100',
-              },
-            ].map(({ Icon, label, value, sub, tone }) => (
-              <div key={label} className={`rounded-2xl border p-4 ${tone}`}>
-                <div className="mb-4 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-bold uppercase tracking-[0.08em] opacity-75">{label}</p>
-                    <p className="mt-2 font-grotesk text-2xl font-bold leading-none">{value}</p>
-                  </div>
-                  <Icon className="h-5 w-5 shrink-0" />
-                </div>
-                <p className="text-xs font-semibold leading-relaxed text-slate-700">{sub}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="mb-3 flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-950">Phân bổ nhóm cơ trong kế hoạch</span>
-                <span className="font-bold text-teal-800">{topPlanMuscles.length} nhóm chính</span>
-              </div>
-              <div className="space-y-3">
-                {topPlanMuscles.length > 0 ? topPlanMuscles.map(([muscle, count]) => {
-                  const pct = scheduleExercises.length ? Math.round((count / scheduleExercises.length) * 100) : 0;
-                  return (
-                    <div key={muscle}>
-                      <div className="mb-1 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-900">{muscle}</span>
-                        <span className="font-bold text-teal-800">{pct}%</span>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-white">
-                        <div className="h-full rounded-full bg-teal-700" style={{ width: `${pct}%` }} />
-                      </div>
-                    </div>
-                  );
-                }) : (
-                  <p className="text-sm text-slate-700">Chưa đủ dữ liệu nhóm cơ để phân tích.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-2xl border border-teal-100 bg-[linear-gradient(135deg,#f0fdfa,#ffffff_62%,#fff7ed)] p-4 text-slate-950 dark:border-teal-400/20 dark:bg-[linear-gradient(135deg,#0f2a28,#111827_62%,#1f1a12)] dark:text-slate-50">
-              <p className="text-xs font-bold text-teal-700">Mục tiêu hoàn thành kế hoạch</p>
-              <div className="mt-3 flex items-end justify-between gap-3">
-                <span className="font-grotesk text-4xl font-bold">{planCompletion}%</span>
-                <span className="pb-1 text-xs font-semibold text-slate-700">mục tiêu 100%</span>
-              </div>
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-teal-100">
-                <div className="h-full rounded-full bg-teal-700" style={{ width: `${planCompletion}%` }} />
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-slate-700">
-                Cần thêm {remainingPlanPercent}% tiến độ để hoàn tất kế hoạch hiện tại.
-              </p>
-            </div>
-          </div>
-        </section>
+        <PlanStatsSection
+          scheduleExercises={scheduleExercises}
+          visibleExercises={visibleExercises}
+          mainPlanMuscle={mainPlanMuscle}
+          monthCompletedDays={monthCompletedDays}
+          monthWorkoutDays={monthWorkoutDays}
+          planCompletion={planCompletion}
+          remainingExercises={remainingExercises}
+          remainingPlanPercent={remainingPlanPercent}
+          topPlanMuscles={topPlanMuscles}
+          totalCalories={totalCalories}
+          totalTargetReps={totalTargetReps}
+          totalTargetSets={totalTargetSets}
+          trainingAdherence={trainingAdherence}
+        />
       )}
 
           {/* Body condition report */}
           {(recentWeights.length > 0 || nutritionSeries.some(pt => pt.calories > 0) || caloriesConsumedToday > 0 || caloriesBurnedToday > 0) && (
-          <section className="rounded-[18px] border border-slate-200 bg-white p-5">
-            <div className="mb-5 flex items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">Báo cáo thể trạng</p>
-                <h3 className="mt-1 font-grotesk text-lg font-bold text-slate-950">Cân nặng và kcal hằng ngày</h3>
-              </div>
-              <div className="rounded-xl bg-slate-100 px-3 py-2 text-right">
-                <p className="text-[11px] font-semibold text-slate-700">Cân nặng hiện tại</p>
-                <p className="font-grotesk text-xl font-bold text-slate-950">
-                  {currentWeight != null ? `${currentWeight.toFixed(1)} kg` : '--'}
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-slate-950">Xu hướng cân nặng</p>
-                      <p className="mt-0.5 text-xs text-slate-700">
-                        {weightDelta == null
-                          ? 'Cần ít nhất 2 lần đo để thấy xu hướng'
-                          : `${weightDelta > 0 ? '+' : ''}${weightDelta} kg so với mốc đầu`}
-                      </p>
-                    </div>
-                    <Activity className="h-5 w-5 text-teal-700" />
-                  </div>
-
-                  <div className="h-28 rounded-xl bg-white p-3">
-                    {recentWeights.length >= 2 ? (
-                      <svg viewBox="0 0 260 88" className="h-full w-full" role="img" aria-label="Biểu đồ cân nặng">
-                        <polyline
-                          points={weightPoints}
-                          fill="none"
-                          stroke="#0f766e"
-                          strokeWidth="4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        {recentWeights.map((point, index) => {
-                          const coords = sparklinePoints(recentWeights.map(item => Number(item.weightKg || 0))).split(' ')[index]?.split(',') || ['0', '0'];
-                          return <circle key={`${point.recordedAt}-${index}`} cx={coords[0]} cy={coords[1]} r="3.5" fill="#0f766e" />;
-                        })}
-                      </svg>
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-center text-xs font-semibold text-slate-600">
-                        Chưa đủ dữ liệu cân nặng
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-3 flex justify-between text-[11px] font-semibold text-slate-700">
-                    <span>{formatShortDate(recentWeights[0]?.recordedAt)}</span>
-                    <span>{formatShortDate(recentWeights[recentWeights.length - 1]?.recordedAt)}</span>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-sm font-bold text-slate-950">Kcal tiêu thụ 7 ngày</p>
-                      <p className="mt-0.5 text-xs text-slate-700">
-                        Trung bình {calorieAverage.toLocaleString('vi-VN')} kcal/ngày
-                      </p>
-                    </div>
-                    <Flame className="h-5 w-5 text-orange-600" />
-                  </div>
-
-                  <div className="h-28 rounded-xl bg-white p-3">
-                    {nutritionSeries.some(point => point.calories > 0) ? (
-                      <svg viewBox="0 0 260 88" className="h-full w-full" role="img" aria-label="Biểu đồ kcal tiêu thụ">
-                        <polyline
-                          points={caloriePoints}
-                          fill="none"
-                          stroke="#ea580c"
-                          strokeWidth="4"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                        {nutritionSeries.map((point, index) => {
-                          const coords = caloriePoints.split(' ')[index]?.split(',') || ['0', '0'];
-                          return <circle key={point.date} cx={coords[0]} cy={coords[1]} r="3.5" fill="#ea580c" />;
-                        })}
-                      </svg>
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-center text-xs font-semibold text-slate-600">
-                        Chưa có log kcal dinh dưỡng
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-3 flex justify-between text-[11px] font-semibold text-slate-700">
-                    <span>{nutritionSeries[0]?.label}</span>
-                    <span>{nutritionSeries[nutritionSeries.length - 1]?.label}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-orange-100 bg-[linear-gradient(135deg,#fff7ed_0%,#ffffff_54%,#ecfdf5_100%)] p-4 dark:border-orange-400/20 dark:bg-[linear-gradient(135deg,#271b10_0%,#111827_54%,#0f2a28_100%)]">
-                <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-orange-700">Hôm nay</p>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <div className="rounded-xl border border-orange-100 bg-white/72 px-3 py-2">
-                    <p className="text-[11px] font-semibold text-slate-700">Kcal nạp</p>
-                    <p className="mt-1 font-grotesk text-xl font-bold text-slate-950">{caloriesConsumedToday.toLocaleString('vi-VN')}</p>
-                  </div>
-                  <div className="rounded-xl border border-teal-100 bg-white/72 px-3 py-2">
-                    <p className="text-[11px] font-semibold text-slate-700">Kcal đốt</p>
-                    <p className="mt-1 font-grotesk text-xl font-bold text-slate-950">
-                      {caloriesBurnedToday.toLocaleString('vi-VN')}
-                      {burnTargetToday > 0 && (
-                        <span className="ml-1 text-xs font-semibold text-slate-500">/ {burnTargetToday.toLocaleString('vi-VN')}</span>
-                      )}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Chênh lệch kcal đốt: mục tiêu buổi tập vs thực tế đã đốt */}
-                {burnTargetToday > 0 && (
-                  <div className="mt-4">
-                    <div className="mb-1 flex items-center justify-between text-xs">
-                      <span className="font-semibold text-slate-700">Kcal đốt vs mục tiêu</span>
-                      <span className="font-bold text-slate-950">{burnPct}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-teal-100">
-                      <div className="h-full rounded-full bg-teal-500" style={{ width: `${burnPct}%` }} />
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-700">
-                      {burnDelta >= 0
-                        ? burnDelta === 0
-                          ? `Đã đạt mục tiêu đốt ${burnTargetToday.toLocaleString('vi-VN')} kcal hôm nay. 🎯`
-                          : `Vượt mục tiêu ${burnDelta.toLocaleString('vi-VN')} kcal. 🔥`
-                        : `Còn thiếu ${Math.abs(burnDelta).toLocaleString('vi-VN')} kcal so với mục tiêu ${burnTargetToday.toLocaleString('vi-VN')} kcal.`}
-                    </p>
-                  </div>
-                )}
-
-                <div className="mt-4">
-                  <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-700">So với mục tiêu kcal</span>
-                    <span className="font-bold text-slate-950">
-                      {caloriesGoalToday > 0 ? `${Math.min(100, Math.round((caloriesConsumedToday / caloriesGoalToday) * 100))}%` : '--'}
-                    </span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded-full bg-orange-100">
-                    <div
-                      className="h-full rounded-full bg-orange-400"
-                      style={{ width: `${caloriesGoalToday > 0 ? Math.min(100, Math.round((caloriesConsumedToday / caloriesGoalToday) * 100)) : 0}%` }}
-                    />
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-700">
-                    {caloriesGoalToday > 0
-                      ? `Mục tiêu ngày: ${caloriesGoalToday.toLocaleString('vi-VN')} kcal.`
-                      : 'Chưa có mục tiêu kcal ngày từ hồ sơ dinh dưỡng.'}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
+          <BodyReportSection
+            recentWeights={recentWeights}
+            currentWeight={currentWeight}
+            weightDelta={weightDelta}
+            weightPoints={weightPoints}
+            nutritionSeries={nutritionSeries}
+            caloriePoints={caloriePoints}
+            calorieAverage={calorieAverage}
+            caloriesConsumedToday={caloriesConsumedToday}
+            caloriesGoalToday={caloriesGoalToday}
+            caloriesBurnedToday={caloriesBurnedToday}
+            burnTargetToday={burnTargetToday}
+            burnDelta={burnDelta}
+            burnPct={burnPct}
+          />
           )}
         </div>
       )}
