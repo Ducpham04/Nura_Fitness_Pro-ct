@@ -17,6 +17,7 @@ import CyberpunkMealModal from './CyberpunkMealModal';
 import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
+import { useOffPlanNutritionToday } from '../hooks/useOffPlanNutritionToday';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { API_CONFIG } from '../config/api';
@@ -408,13 +409,18 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
 
   useEffect(() => { fetchActivePlan(selectedDay); }, [fetchActivePlan, selectedDay]);
 
+  // QA-20c: bữa hôm nay ghi ngoài thực đơn (ghi tay/quét AI/ghi bằng chữ) cộng vào ô Kcal khi xem hôm nay.
+  const offPlan = useOffPlanNutritionToday(user?.id);
+
   // Lần đầu có plan → tự mở đúng "hôm nay" (thay vì luôn mở Ngày 1), để số liệu
   // khớp với Dashboard. Chỉ nhảy một lần, sau đó user tự chọn ngày tuỳ ý.
   const jumpedToTodayRef = useRef(false);
   useEffect(() => {
-    if (!jumpedToTodayRef.current && planMeta?.startDate && todayPlanDay !== selectedDay) {
+    if (!jumpedToTodayRef.current && planMeta?.startDate) {
+      // Đánh dấu ngay cả khi đang đúng "hôm nay" (VD hôm nay là Ngày 1): nếu không, lần bấm
+      // sang ngày khác đầu tiên sẽ bị nhảy ngược về hôm nay.
       jumpedToTodayRef.current = true;
-      setSelectedDay(todayPlanDay);
+      if (todayPlanDay !== selectedDay) setSelectedDay(todayPlanDay);
     }
   }, [planMeta, todayPlanDay, selectedDay]);
 
@@ -565,7 +571,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
     : [];
   const totalEatenToday = currentDayMeals.filter(m => m.isEaten).length;
   const totalMealsToday = currentDayMeals.length;
-  const currentKcal = currentDayMeals.filter(m => m.isEaten).reduce((s, m) => s + m.calories, 0);
+  const planEatenKcal = currentDayMeals.filter(m => m.isEaten).reduce((s, m) => s + m.calories, 0);
   const targetKcal = weeklyPlan?.dailyCalories || 2000;
   const currentSpent = currentDay?.totalPrice || 0;
   const dailyBudget = weeklyPlan?.dailyBudget || budget;
@@ -743,6 +749,16 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
     ? selectedDate.toDateString() === todayDate.toDateString()
     : selectedDay === todayPlanDay;
 
+  // QA-20c: hôm nay = bữa tick trong thực đơn + bữa ghi ngoài thực đơn (giống "KCAL NẠP" ở Tổng quan).
+  // Ngày khác trong thực đơn chỉ tính bữa tick (bữa ghi tay gắn với ngày thật, không theo "Ngày N").
+  const offPlanToday = isToday ? offPlan.totals : null;
+  const offPlanKcal = Math.round(offPlanToday?.calories ?? 0);
+  const currentKcal = Math.round(planEatenKcal + offPlanKcal);
+  const eatenPlanMeals = currentDayMeals.filter(m => m.isEaten);
+  const eatenMacro = (k: 'protein' | 'carbs' | 'fat') =>
+    eatenPlanMeals.reduce((s, m) => s + (Number(m[k]) || 0), 0) + (offPlanToday?.[k] ?? 0);
+  const fmtVi = (n: number) => Math.round(n).toLocaleString('vi-VN');
+
   return (
     <div className="max-w-3xl mx-auto space-y-4 py-4 animate-fade-in">
 
@@ -802,7 +818,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
             <div className="rounded-[16px] border border-white/20 bg-white/15 p-3 text-center backdrop-blur">
               <Flame className="mx-auto mb-1 h-4 w-4 text-orange-200" />
               <p className="text-[11px] font-semibold text-white/70">Kcal</p>
-              <p className="font-grotesk text-xl font-bold text-white">{currentKcal}<span className="text-sm text-white/60">/{targetKcal}</span></p>
+              <p className={`font-grotesk text-xl font-bold text-white transition-opacity ${isToday && offPlan.loading ? 'opacity-50' : ''}`} aria-busy={isToday && offPlan.loading}>{fmtVi(currentKcal)}<span className="text-sm text-white/60">/{fmtVi(targetKcal)}</span></p>
             </div>
             {(() => {
               const leftK = Math.round(leftBudget / 1000);
@@ -818,6 +834,17 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               );
             })()}
           </div>
+          {isToday && offPlanKcal > 0 && (
+            <p className="mt-2.5 text-[11px] leading-snug text-white/80">
+              Kcal gồm {fmtVi(offPlanKcal)} kcal từ {offPlan.totals.count} bữa ghi ngoài thực đơn hôm nay.
+            </p>
+          )}
+          {isToday && offPlan.error && (
+            <p className="mt-2.5 text-[11px] leading-snug text-white/80" role="status">
+              Chưa tải được bữa ghi ngoài thực đơn, số kcal/macro hôm nay có thể thiếu.{' '}
+              <button type="button" onClick={() => { void offPlan.reload(); }} disabled={offPlan.loading} aria-busy={offPlan.loading} className="font-bold underline underline-offset-2 min-h-[44px] sm:min-h-0 disabled:opacity-60">{offPlan.loading ? 'Đang tải…' : 'Thử lại'}</button>
+            </p>
+          )}
 
         </div>
       </div>
@@ -905,7 +932,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               <Flame className="w-3.5 h-3.5 text-orange-400" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Năng lượng</span>
             </div>
-            <span className="text-xs text-slate-900 font-bold">{currentKcal}<span className="text-slate-400 font-normal">/{targetKcal}</span></span>
+            <span className="text-xs text-slate-900 font-bold">{fmtVi(currentKcal)}<span className="text-slate-400 font-normal">/{fmtVi(targetKcal)}</span></span>
           </div>
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
             <div className="h-full bg-orange-400 rounded-full transition-all duration-700" style={{ width: `${pct(currentKcal, targetKcal)}%` }} />
@@ -913,9 +940,9 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           {/* Macros mini */}
           <div className="grid grid-cols-3 gap-1">
             {[
-              { label: 'Đạm', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.protein,0), color: '#FF3B30', icon: Beef },
-              { label: 'Tinh bột', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.carbs,0), color: '#D4FF00', icon: Wheat },
-              { label: 'Béo', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.fat,0), color: '#007AFF', icon: Droplets },
+              { label: 'Đạm', val: eatenMacro('protein'), color: '#FF3B30', icon: Beef },
+              { label: 'Tinh bột', val: eatenMacro('carbs'), color: '#D4FF00', icon: Wheat },
+              { label: 'Béo', val: eatenMacro('fat'), color: '#007AFF', icon: Droplets },
             ].map(({ label, val, color, icon: Icon }) => (
               <div key={label} className="rounded-lg bg-slate-50 p-1.5 text-center">
                 <Icon className="w-2.5 h-2.5 mx-auto mb-0.5" style={{ color }} />
