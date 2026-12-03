@@ -35,6 +35,9 @@ import { useAiUsage } from '../hooks/useAiUsage';
 import { useDashboard } from '../hooks/useDashboard';
 import { Sparkles } from 'lucide-react';
 import EmptySchedule from './training/EmptySchedule';
+import TransitionOverlay, { type WorkoutTransition } from './training/TransitionOverlay';
+import CoachTipCard from './training/CoachTipCard';
+import RepInputCard from './training/RepInputCard';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -110,7 +113,7 @@ function TrainingView() {
   const [sessionTotals, setSessionTotals] = useState<SessionTotals>({ time: 0, calories: 0, reps: 0, exercises: 0 });
   const [showSessionReport, setShowSessionReport] = useState(false);
   // Overlay chuyển bài nhẹ giữa các bài trong buổi
-  const [transition, setTransition] = useState<{ type: 'next' | 'final'; nextName?: string } | null>(null);
+  const [transition, setTransition] = useState<WorkoutTransition | null>(null);
   // Chống kích hoạt trùng khi bài vừa hoàn tất set cuối
   const completingRef = useRef(false);
 
@@ -713,21 +716,7 @@ function TrainingView() {
         <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#f7faf8] animate-fade-in dark:bg-[#080b10]">
         {/* Overlay chuyển bài nhẹ giữa các bài trong buổi */}
         {transition && (
-          <div className="fixed inset-0 z-[55] flex items-center justify-center bg-slate-900/45 backdrop-blur-sm animate-fade-in">
-            <div className="mx-4 w-full max-w-xs rounded-3xl border border-teal-100 bg-white p-6 text-center shadow-2xl dark:border-teal-400/20 dark:bg-[#121821]">
-              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-teal-50 text-teal-700">
-                <Check className="h-7 w-7 stroke-[3]" />
-              </div>
-              <h3 className="font-grotesk text-lg font-bold text-slate-950">Hoàn thành bài tập!</h3>
-              <p className="mt-1 text-sm text-slate-600">
-                {transition.type === 'next' ? `Chuyển sang: ${transition.nextName}` : 'Đang tổng kết buổi tập…'}
-              </p>
-              <div className="mt-4 flex items-center justify-center gap-4 text-sm font-bold">
-                <span className="inline-flex items-center gap-1 text-teal-700"><Timer className="h-4 w-4" />{formatClock(sessionTotals.time)}</span>
-                <span className="inline-flex items-center gap-1 text-orange-600"><Flame className="h-4 w-4" />{sessionTotals.calories} kcal</span>
-              </div>
-            </div>
-          </div>
+          <TransitionOverlay transition={transition} totalTime={sessionTotals.time} totalCalories={sessionTotals.calories} />
         )}
         <div className="mx-auto flex min-h-full w-full max-w-[430px] lg:max-w-3xl flex-col px-4 pb-5 pt-4">
           <div className="mb-4 grid grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3">
@@ -945,105 +934,29 @@ function TrainingView() {
             ))}
           </section>
 
-          <section className="mt-4 rounded-[20px] border border-teal-100 bg-[linear-gradient(135deg,#ecfdf5,#ffffff_58%,#fff7ed)] p-4 shadow-sm dark:border-teal-400/20 dark:bg-[linear-gradient(135deg,#0f2a28,#121821_58%,#1f1a12)]">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-white text-teal-700 shadow-sm dark:bg-[#0d1118] dark:text-teal-300">
-                <Activity className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-grotesk text-sm font-bold text-slate-950">Viway Coach</p>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                  {movement.desc || parsed.benefit || 'Giữ nhịp ổn định, kiểm soát biên độ và ưu tiên kỹ thuật sạch trong từng lần lặp.'}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {allMuscles.slice(0, 4).map(m => (
-                    <span key={m} className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-100 dark:bg-[#0d1118] dark:text-teal-200 dark:ring-teal-400/20">
-                      {translateMuscle(m)}
-                    </span>
-                  ))}
-                  {activeExercise.recommendedWeight && (
-                    <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-700 ring-1 ring-orange-100">
-                      {activeExercise.recommendedWeight}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
+          <CoachTipCard
+            description={movement.desc || parsed.benefit}
+            muscles={allMuscles}
+            recommendedWeight={activeExercise.recommendedWeight}
+          />
 
-          <section className="mt-4 rounded-[20px] border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-[#121821]">
-            <div className="mb-3 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">Set {currentSet + 1}</p>
-                <h4 className="font-grotesk text-lg font-bold text-slate-950">{isHold ? 'Thời gian giữ tư thế' : 'Số rep thực hiện'}</h4>
-              </div>
-              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-bold text-teal-700 ring-1 ring-teal-100">
-                Mục tiêu {targetReps}{isHold ? ' giây' : ''}
-              </span>
-            </div>
-            {isHold && isHolding ? (
-              // Đang giữ tư thế: đồng hồ đếm ngược to, hết giờ tự điền số giây
-              <div className="flex flex-col items-center gap-3">
-                <p className="font-grotesk text-7xl font-bold leading-none tabular-nums text-teal-700">{holdCountdown}</p>
-                <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">giây còn lại — giữ vững!</p>
-                <button
-                  onClick={() => {
-                    // Dừng sớm: ghi nhận số giây đã giữ được
-                    setCurrentRepInput(Math.max(0, targetReps - holdCountdown));
-                    setIsHolding(false);
-                    setHoldCountdown(0);
-                  }}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-700"
-                >
-                  Dừng sớm
-                </button>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center justify-center gap-5">
-                  <button
-                    onClick={() => setCurrentRepInput(r => Math.max(0, r - (isHold ? 5 : 1)))}
-                    className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-2xl font-bold text-slate-900 transition active:scale-95"
-                  >
-                    -
-                  </button>
-                  <div className="min-w-24 text-center">
-                    <p className="font-grotesk text-6xl font-bold leading-none text-slate-950">{currentRepInput}</p>
-                    <p className="mt-1 text-xs font-bold uppercase tracking-[0.08em] text-slate-500">{isHold ? 'giây' : 'rep'}</p>
-                  </div>
-                  <button
-                    onClick={() => setCurrentRepInput(r => r + (isHold ? 5 : 1))}
-                    className="flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-2xl font-bold text-slate-900 transition active:scale-95"
-                  >
-                    +
-                  </button>
-                </div>
-                <div className="mt-4 flex justify-center gap-2">
-                  {(isHold ? [targetReps - 10, targetReps, targetReps + 10] : [targetReps - 2, targetReps, targetReps + 2]).filter(n => n > 0).map(n => (
-                    <button
-                      key={n}
-                      onClick={() => setCurrentRepInput(n)}
-                      className={`rounded-xl border px-4 py-2 text-xs font-bold ${
-                        currentRepInput === n
-                          ? 'border-teal-200 bg-teal-50 text-teal-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-700'
-                      }`}
-                    >
-                      {n}{isHold ? 's' : ''}
-                    </button>
-                  ))}
-                </div>
-                {isHold && !isResting && (
-                  <button
-                    onClick={() => { setHoldCountdown(targetReps); setIsHolding(true); }}
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 py-3 text-sm font-bold text-teal-800 transition active:scale-[0.99]"
-                  >
-                    ⏱ Bấm giờ giữ {targetReps} giây
-                  </button>
-                )}
-              </>
-            )}
-          </section>
+          <RepInputCard
+            currentSet={currentSet}
+            targetReps={targetReps}
+            isHold={isHold}
+            isHolding={isHolding}
+            holdCountdown={holdCountdown}
+            isResting={isResting}
+            currentRepInput={currentRepInput}
+            setCurrentRepInput={setCurrentRepInput}
+            onStopHoldEarly={() => {
+              // Dừng sớm: ghi nhận số giây đã giữ được
+              setCurrentRepInput(Math.max(0, targetReps - holdCountdown));
+              setIsHolding(false);
+              setHoldCountdown(0);
+            }}
+            onStartHold={() => { setHoldCountdown(targetReps); setIsHolding(true); }}
+          />
 
           <div className="mt-auto grid grid-cols-[1fr_1fr_1.5fr] gap-3 pt-5">
             <button
