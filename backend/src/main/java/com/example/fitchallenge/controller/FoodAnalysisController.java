@@ -87,9 +87,9 @@ public class FoodAnalysisController {
                 return ResponseEntity.badRequest().body(createErrorResponse("Image size must be less than 5MB"));
             }
 
-            // 💳 3.5 Trừ AI credit (sau khi validate ảnh để không tính phí request hỏng)
-            // Chống lỗ hổng đốt credit qua /analyze — trước đây chỉ /scan mới trừ.
-            aiUsageService.ensureAndConsume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
+            // 💳 3.5 Kiểm tra còn lượt (sau khi validate ảnh); chỉ TRỪ khi AI phân tích thành công
+            // bên dưới — trước đây trừ trước nên AI lỗi/timeout vẫn mất 2 lượt.
+            aiUsageService.ensureQuota(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             // 🚀 4. Forward ảnh đến AI Service
             String aiUrl = aiServiceUrl + "/track-food";
@@ -122,6 +122,7 @@ public class FoodAnalysisController {
             enrichedResponse.put("analyzedAt", java.time.ZonedDateTime.now().toString());
             enrichedResponse.put("aiService", aiServiceUrl);
 
+            aiUsageService.consume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
             return ResponseEntity.ok(enrichedResponse);
 
         } catch (com.example.fitchallenge.exception.QuotaExceededException e) {
@@ -151,8 +152,8 @@ public class FoodAnalysisController {
                 return ResponseEntity.badRequest().body(createErrorResponse("Base64 image is required"));
             }
 
-            // 💳 Trừ AI credit (sau khi validate) — chống đốt credit qua /analyze-base64
-            aiUsageService.ensureAndConsume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
+            // 💳 Kiểm tra còn lượt; chỉ TRỪ khi AI phân tích thành công (xem bên dưới)
+            aiUsageService.ensureQuota(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             // 🚀 Forward đến AI Service
             String aiUrl = aiServiceUrl + "/track-food-base64";
@@ -181,6 +182,7 @@ public class FoodAnalysisController {
             enrichedResponse.put("userId", userId);
             enrichedResponse.put("analyzedAt", java.time.ZonedDateTime.now().toString());
 
+            aiUsageService.consume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
             return ResponseEntity.ok(enrichedResponse);
 
         } catch (com.example.fitchallenge.exception.QuotaExceededException e) {
