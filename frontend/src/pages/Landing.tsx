@@ -21,6 +21,7 @@ import Lenis from 'lenis';
 import LanguageSelector from '../components/LanguageSelector';
 import Logo from '../components/Logo';
 import AuthModal from '../components/AuthModal';
+import { aiUsageService, type AiPackage } from '../services/aiUsageService';
 import { useAuthContext } from '../context/AuthContext';
 import { useReveal } from '../hooks/useReveal';
 
@@ -131,12 +132,30 @@ export default function Landing() {
     { title: t('landing.intelStepThreeTitle'), description: t('landing.intelStepThreeDesc'), icon: BarChart3 },
   ];
 
+  // Số credit lấy từ API gói (public) — trước gán cứng "25 / 200 / không giới hạn" trong khi DB
+  // cấp khác (vd PLUS 150, PRO 500) → bảng giá quảng cáo sai. Giữ chuỗi cũ làm dự phòng khi API lỗi.
+  const [pkgQuota, setPkgQuota] = useState<Record<string, number>>({});
+  useEffect(() => {
+    aiUsageService.listPackages()
+      .then(res => {
+        const list = ((res.data as any)?.data ?? res.data) as AiPackage[] | undefined;
+        if (Array.isArray(list)) setPkgQuota(Object.fromEntries(list.map(p => [p.code, p.aiQuota])));
+      })
+      .catch(() => {});
+  }, []);
+  const creditText = (code: string, fallback: string) => {
+    const q = pkgQuota[code];
+    if (q == null) return fallback;
+    return q === -1 ? 'Credit AI không giới hạn' : `${q.toLocaleString('vi-VN')} credit AI / tháng`;
+  };
+  const plusMultiplier = pkgQuota.PLUS > 0 && pkgQuota.FREE > 0 ? Math.round(pkgQuota.PLUS / pkgQuota.FREE) : 8;
+
   // Giá phải khớp với bảng ai_packages trong DB (FREE 0đ / PLUS 49k / PRO 99k)
   const plans = [
     {
       name: 'Free',
       price: '0đ',
-      credits: '25 credit AI / tháng',
+      credits: creditText('FREE', '25 credit AI / tháng'),
       description: 'Trải nghiệm đầy đủ tính năng cốt lõi — không cần thẻ.',
       features: [
         'Kế hoạch ăn & tập AI cá nhân hoá',
@@ -151,11 +170,11 @@ export default function Landing() {
     {
       name: 'Plus',
       price: '49.000đ',
-      credits: '200 credit AI / tháng',
+      credits: creditText('PLUS', '200 credit AI / tháng'),
       description: 'Cho người tập nghiêm túc, dùng AI hằng ngày.',
       features: [
         'Mọi tính năng của Free',
-        'Gấp 8 lần lượt AI mỗi tháng',
+        `Gấp ${plusMultiplier} lần lượt AI mỗi tháng`,
         'AI Coach chat thoải mái',
         t('landing.smartMealBudget'),
       ],
@@ -166,11 +185,11 @@ export default function Landing() {
     {
       name: 'Pro',
       price: '99.000đ',
-      credits: 'Credit AI không giới hạn',
+      credits: creditText('PRO', 'Credit AI không giới hạn'),
       description: 'Dùng AI không cần đếm lượt — tối ưu tối đa.',
       features: [
         'Mọi tính năng của Plus',
-        t('landing.unlimitedAi'),
+        pkgQuota.PRO != null && pkgQuota.PRO !== -1 ? `${pkgQuota.PRO.toLocaleString('vi-VN')} credit AI mỗi tháng — nhiều nhất` : t('landing.unlimitedAi'),
         'Tạo lại kế hoạch bao nhiêu lần tuỳ thích',
       ],
       highlight: false,

@@ -571,7 +571,7 @@ export default function ProfilePage() {
                   {referralInfo.plusUnlocked
                     ? <CheckCheck className="w-3.5 h-3.5 text-teal-600" />
                     : <Zap className="w-3.5 h-3.5 text-blue-500" />}
-                  <span className="text-xs font-bold text-slate-800">✦ PLUS — 200 credit/tháng</span>
+                  <span className="text-xs font-bold text-slate-800">✦ PLUS — {(() => { const q = aiPackages?.find(p => p.code === 'PLUS')?.aiQuota; return q == null ? '200' : q === -1 ? 'không giới hạn' : q.toLocaleString('vi-VN'); })()} credit/tháng</span>
                 </div>
                 <span className={`text-[10px] font-semibold ${referralInfo.plusUnlocked ? 'text-teal-600' : 'text-slate-500'}`}>
                   {referralInfo.plusUnlocked ? 'Đã đạt!' : `${referralInfo.referralCount}/5`}

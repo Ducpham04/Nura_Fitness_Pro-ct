@@ -37,6 +37,20 @@ const PACKAGE_FEATURES: Record<string, string[]> = {
   ],
 };
 
+/**
+ * Dòng quota/plan/chat sinh từ aiQuota THẬT của gói (API) — trước đây gán cứng ("200 credit",
+ * "Không giới hạn") trong khi DB cấp 150 / 500 → quảng cáo sai so với thứ user nhận được.
+ * Chi phí theo backend AiCreditCost: tạo plan 5 credit, chat 1 credit/câu.
+ */
+function packageFeatures(pkg: AiPackage): string[] {
+  const unlimited = pkg.aiQuota === -1;
+  const quotaLine = unlimited ? 'Không giới hạn AI credit' : `${pkg.aiQuota.toLocaleString('vi-VN')} AI credit / tháng`;
+  const planLine = unlimited ? 'Tạo plan tùy ý' : `~${Math.floor(pkg.aiQuota / 5)} lần tạo meal/workout plan`;
+  const chatLine = unlimited ? 'Chat AI Coach không giới hạn' : 'Chat AI Coach (1 credit / câu)';
+  const extras = (PACKAGE_FEATURES[pkg.code] ?? []).slice(3);
+  return [quotaLine, planLine, chatLine, ...extras];
+}
+
 const PACKAGE_COLORS: Record<string, string> = {
   FREE: 'border-zinc-600 bg-zinc-800/50',
   PLUS: 'border-lime-500/60 bg-lime-500/5',
@@ -238,12 +252,18 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
 
         <div className="p-5 space-y-5">
           {/* Current usage info */}
-          {usage && !usage.isUnlimited && (
-            <div className="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-sm text-yellow-300">
-              ⚠️ Bạn còn <strong>{usage.remaining}/{usage.quota}</strong> credit AI tháng này ({usage.packageName}).
-              {usage.remaining === 0 && ' Hết lượt — hãy nâng cấp để tiếp tục.'}
-            </div>
-          )}
+          {usage && !usage.isUnlimited && (() => {
+            // Chỉ cảnh báo (vàng, ⚠️) khi còn ≤20% hoặc hết lượt; còn nhiều thì là thông tin trung tính.
+            const low = usage.quota > 0 && usage.remaining <= usage.quota * 0.2;
+            return (
+              <div className={`p-3 rounded-xl text-sm ${low
+                ? 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-300'
+                : 'bg-white/[0.04] border border-white/10 text-slate-300'}`}>
+                {low ? '⚠️ ' : ''}Bạn còn <strong>{usage.remaining}/{usage.quota}</strong> credit AI tháng này ({usage.packageName}).
+                {usage.remaining === 0 && ' Hết lượt — hãy nâng cấp để tiếp tục.'}
+              </div>
+            );
+          })()}
 
           {/* Package cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -251,7 +271,7 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
               const isCurrent = pkg.code === currentCode;
               const isSelected = pkg.id === selectedId;
               const badge = PACKAGE_BADGE[pkg.code];
-              const features = PACKAGE_FEATURES[pkg.code] ?? [];
+              const features = packageFeatures(pkg);
               const finalPrice = discountedPrice(pkg);
 
               return (
