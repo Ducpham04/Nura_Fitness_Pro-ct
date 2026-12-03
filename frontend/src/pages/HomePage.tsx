@@ -115,6 +115,11 @@ export default function HomePage() {
   const [aiBudgetTotal, setAiBudgetTotal] = useState<number | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [hasActiveMealPlan, setHasActiveMealPlan] = useState(false);
+  // Đã kiểm tra xong thực đơn / plan tập chưa. Trước khi xong, hasActiveMealPlan=false &
+  // activePlanInfo=null là "chưa biết" chứ không phải "không có" → không được tự mở SetupWizard
+  // (trước đây user đã có đủ lịch tập + thực đơn vẫn bị mời "thiết lập" ngay sau đăng nhập).
+  const [mealPlanChecked, setMealPlanChecked] = useState(false);
+  const [planInfoChecked, setPlanInfoChecked] = useState(false);
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [recentAiTx, setRecentAiTx] = useState<AiTransaction | null>(null);
@@ -239,9 +244,13 @@ export default function HomePage() {
     let mounted = true;
     const check = async () => {
       if (!user?.id) { setHasActiveMealPlan(false); return; }
-      const response = await nutritionService.getActivePlan(user.id);
-      if (!mounted) return;
-      setHasActiveMealPlan(!!(response.success && response.data));
+      try {
+        const response = await nutritionService.getActivePlan(user.id);
+        if (!mounted) return;
+        setHasActiveMealPlan(!!(response.success && response.data));
+      } finally {
+        if (mounted) setMealPlanChecked(true);
+      }
     };
     check();
     return () => { mounted = false; };
@@ -284,6 +293,7 @@ export default function HomePage() {
           });
         }
       } catch { /* ignore */ }
+      finally { if (mounted) setPlanInfoChecked(true); }
     })();
     return () => { mounted = false; };
   }, [user?.id]);
@@ -329,7 +339,8 @@ export default function HomePage() {
 
   // Đã có lịch tập = có plan tập đang chạy (activePlanInfo) hoặc có bài hôm nay.
   const hasTrainingPlan = !!activePlanInfo || todayWorkouts.length > 0;
-  const isSetupIncomplete = !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || !hasTrainingPlan);
+  const isSetupIncomplete = mealPlanChecked && planInfoChecked
+    && !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || !hasTrainingPlan);
   const needsTrainingSetup = !hasTrainingPlan;
 
   // Tự mở SetupWizard đúng 1 lần/tài khoản khi hồ sơ đã xong nhưng chưa có kế hoạch nào.
