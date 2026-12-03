@@ -524,16 +524,20 @@
   }
 }
 
+/* fill-mode `backwards` (không phải forwards): animation giữ transform sau khi chạy xong làm
+   phần tử thành containing block + stacking context → modal `fixed` bên trong bị lệch và nằm
+   DƯỚI thanh điều hướng mobile (nút "Thêm vào tủ lạnh" không bấm được). Trạng thái cuối của
+   các keyframes này = trạng thái tự nhiên nên bỏ fill sau khi xong không đổi hình ảnh. */
 .animate-fade-in {
-  animation: fadeIn 0.4s var(--ease-out-expo) forwards;
+  animation: fadeIn 0.4s var(--ease-out-expo) backwards;
 }
 
 .animate-slide-in-up {
-  animation: slideInUp 0.5s var(--ease-out-expo) forwards;
+  animation: slideInUp 0.5s var(--ease-out-expo) backwards;
 }
 
 .animate-slide-in-right {
-  animation: slideInRight 0.4s var(--ease-out-expo) forwards;
+  animation: slideInRight 0.4s var(--ease-out-expo) backwards;
 }
 
 /* Stagger delays */
@@ -1085,9 +1089,9 @@ html.lenis, html.lenis body { height: auto; }
   50%       { transform: scale(1.15); }
 }
 
-.vw-slide-up   { animation: vwSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-.vw-fade-in    { animation: vwFadeIn  0.35s ease forwards; }
-.vw-pop-in     { animation: vwPopIn   0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.vw-slide-up   { animation: vwSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.vw-fade-in    { animation: vwFadeIn  0.35s ease backwards; }
+.vw-pop-in     { animation: vwPopIn   0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
 .vw-xp-float   { animation: vwXpFloat 1.2s ease forwards; }
 .vw-streak-pulse { animation: vwStreakPulse 0.6s ease; }
 

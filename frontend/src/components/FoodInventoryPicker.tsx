@@ -84,7 +84,7 @@ export default function FoodInventoryPicker({ items, onChange }: Props) {
     <div className="space-y-4">
       <div>
         <label className="text-[10px] font-bold text-neutral-500 uppercase tracking-[0.2em] mb-3 block">
-          Tìm thực phẩm trong bảng foods
+          Tìm thực phẩm
         </label>
         <div className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-500" />
