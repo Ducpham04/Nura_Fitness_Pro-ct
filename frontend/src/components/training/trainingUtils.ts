@@ -89,6 +89,9 @@ export const formatDuration = (seconds?: number) => {
   return remain ? `${minutes}m ${remain}s` : `${minutes}m`;
 };
 
+/** Đồng hồ m:ss cho màn đang tập / tổng kết. */
+export const formatClock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+
 export const formatDateKey = (date: Date) => date.toISOString().split('T')[0];
 
 export const formatShortDate = (value?: string) => {
