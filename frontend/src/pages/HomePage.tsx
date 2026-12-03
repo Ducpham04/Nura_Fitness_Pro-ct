@@ -114,7 +114,11 @@ export default function HomePage() {
   const [aiSpent, setAiSpent] = useState<number | null>(null);
   const [aiBudgetTotal, setAiBudgetTotal] = useState<number | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
-  const [hasActiveMealPlan, setHasActiveMealPlan] = useState(false);
+  // null = chưa biết (đang tải) → chưa hiện thẻ "Bắt đầu" để không nháy sai (QA-21)
+  const [hasActiveMealPlan, setHasActiveMealPlan] = useState<boolean | null>(null);
+  const [hasWorkoutPlan, setHasWorkoutPlan] = useState<boolean | null>(null);
+  // Đã từng có ít nhất 1 log tập COMPLETED (toàn bộ lịch sử, không chỉ 7 ngày) — QA-21
+  const [everCompletedWorkout, setEverCompletedWorkout] = useState(false);
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [recentAiTx, setRecentAiTx] = useState<AiTransaction | null>(null);
@@ -199,15 +203,28 @@ export default function HomePage() {
     ? 'Chào mừng đến với Viway!'
     : healthScore >= 70 ? 'Tuần này bạn giữ nhịp rất tốt'
       : healthScore >= 40 ? 'Tuần này bạn đang tiến bộ'
-        : 'Cùng bắt đầu tuần mới nào';
+        : 'Cùng giữ nhịp hôm nay nào';
   const heroSubtitle = !hasAnyActivity
-    ? 'Tạo kế hoạch tập & ăn để bắt đầu theo dõi hành trình của bạn.'
+    ? (hasWorkoutPlan || hasActiveMealPlan
+      ? 'Hoàn thành một buổi tập hoặc ghi một bữa ăn để bắt đầu theo dõi hành trình của bạn.'
+      : 'Tạo kế hoạch tập & ăn để bắt đầu theo dõi hành trình của bạn.')
     : healthScore >= 70 ? 'Bạn duy trì thói quen đều đặn và đạt nhiều tiến bộ. Hãy tiếp tục phát huy nhé!'
       : healthScore >= 40 ? 'Bạn đang đi đúng hướng — giữ nhịp thêm vài buổi nữa nhé!'
-        : 'Hôm nay là thời điểm tốt để bắt đầu. Hoàn thành một việc nhỏ thôi!';
+        : 'Hôm nay chỉ cần hoàn thành thêm một việc nhỏ!';
 
   // ── Mục tiêu / Hành trình: tiến độ + timeline THẬT ──
   const planProgress = Math.max(0, Math.min(100, Math.round(stats.activePlanProgress || 0)));
+  // Đã tập ít nhất 1 buổi (log thật) → không còn câu "buổi tập đầu tiên" (QA-21)
+  const hasCompletedWorkout = everCompletedWorkout || planProgress > 0
+    || (stats.workoutsThisWeek || 0) > 0
+    || (stats.completedWorkoutsToday || 0) > 0
+    || todayWorkouts.some(w => w.done)
+    || weeklyTrend.some(p => p.calories > 0);
+  const journeyMessage = hasWorkoutPlan === false && todayWorkouts.length === 0
+    ? 'Chưa có kế hoạch tập'
+    : planProgress >= 100 ? 'Bạn đã hoàn thành kế hoạch!'
+      : hasCompletedWorkout ? 'Bạn đang đi đúng hướng!'
+        : 'Bắt đầu buổi tập đầu tiên nhé!';
   const goalLabel = bodyMetrics?.goalShort ?? 'Chưa đặt mục tiêu';
   const planTimeline = (() => {
     const { startDate, totalWeeks, weekNumber } = activePlanInfo || {};
@@ -238,7 +255,7 @@ export default function HomePage() {
   useEffect(() => {
     let mounted = true;
     const check = async () => {
-      if (!user?.id) { setHasActiveMealPlan(false); return; }
+      if (!user?.id) { setHasActiveMealPlan(null); return; }
       const response = await nutritionService.getActivePlan(user.id);
       if (!mounted) return;
       setHasActiveMealPlan(!!(response.success && response.data));
@@ -253,10 +270,10 @@ export default function HomePage() {
     let mounted = true;
     (async () => {
       try {
-        const [body, health, trainings] = await Promise.all([
-          userService.getBodyProfile(),
-          userService.getHealthProfile(),
-          trainingService.getUserTraining(user.id),
+        // Mỗi lời gọi tự bắt lỗi: hồ sơ lỗi không được làm mất trạng thái "đã có lịch tập" (QA-21)
+        const [body, health] = await Promise.all([
+          userService.getBodyProfile().catch(() => null),
+          userService.getHealthProfile().catch(() => null),
         ]);
         if (!mounted) return;
         if (body?.weight && body?.height && body?.age) {
@@ -271,19 +288,37 @@ export default function HomePage() {
             medicalCaution: !!body.medicalCaution,
           }));
         }
-        const list = Array.isArray(trainings) ? trainings : [];
-        const active = list.find((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status)) || list[0];
-        if (active) {
-          setActivePlanInfo({
-            startDate: active.startDate,
-            totalWeeks: active.totalWeeks,
-            weekNumber: active.weekNumber,
-          });
-        }
       } catch { /* ignore */ }
     })();
     return () => { mounted = false; };
   }, [user?.id]);
+
+  // Kế hoạch tập + lịch sử tập: tải lại mỗi khi dashboard làm mới (VD sau khi tạo lịch / lưu buổi),
+  // để thẻ "Còn thiếu lịch tập" và câu "buổi tập đầu tiên" không bị cũ (QA-21).
+  useEffect(() => {
+    if (!user?.id) return;
+    let mounted = true;
+    (async () => {
+      const [trainings, logs] = await Promise.all([
+        trainingService.getUserTraining(user.id).catch(() => []),
+        trainingService.getDailyLogs(user.id).catch(() => []),
+      ]);
+      if (!mounted) return;
+      const list = Array.isArray(trainings) ? trainings : [];
+      const activeOnly = list.find((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status));
+      setHasWorkoutPlan(!!activeOnly);
+      setEverCompletedWorkout((logs || []).some((l: { status?: string }) => String(l?.status || '').toUpperCase() === 'COMPLETED'));
+      const active = activeOnly || list[0];
+      if (active) {
+        setActivePlanInfo({
+          startDate: active.startDate,
+          totalWeeks: active.totalWeeks,
+          weekNumber: active.weekNumber,
+        });
+      }
+    })();
+    return () => { mounted = false; };
+  }, [user?.id, data]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -324,19 +359,27 @@ export default function HomePage() {
     return () => { mounted = false; window.removeEventListener('body-metric-updated', onUpdate); };
   }, [user?.id]);
 
-  const isSetupIncomplete = !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || todayWorkouts.length === 0);
+  // QA-21: thẻ "Bắt đầu" chỉ nhắc phần còn thiếu. Trước đây thẻ hiện cả 2 nút chỉ vì chưa có
+  // thực đơn, kể cả khi đã có lịch tập và vừa tập xong. Ngày nghỉ (todayWorkouts rỗng) vẫn là
+  // "đã có lịch tập" nếu có kế hoạch active.
+  const needWorkoutPlan = hasWorkoutPlan === false && todayWorkouts.length === 0;
+  const needMealPlan = hasActiveMealPlan === false;
+  const planStatusKnown = hasWorkoutPlan !== null && hasActiveMealPlan !== null;
+  const isSetupIncomplete = planStatusKnown && (needWorkoutPlan || needMealPlan);
+  const needBothPlans = planStatusKnown && needWorkoutPlan && needMealPlan;
 
-  // Tự mở SetupWizard đúng 1 lần/tài khoản khi hồ sơ đã xong nhưng chưa có kế hoạch nào.
+  // Tự mở SetupWizard đúng 1 lần/tài khoản khi hồ sơ đã xong nhưng chưa có kế hoạch nào
+  // (chỉ khi thiếu CẢ lịch tập lẫn lịch ăn; thiếu một phần thì thẻ bên dưới tự nhắc).
   // Trước đây bước này chỉ là banner tự bấm → nhiều user bỏ qua (funnel: 91% xong hồ sơ,
   // chỉ 51% sinh kế hoạch). Đánh dấu đã nhắc ngay cả khi user đóng modal mà không hoàn tất,
   // để không làm phiền lặp lại — banner vẫn còn đó cho họ tự mở lại sau.
   useEffect(() => {
-    if (isLoading || !user?.id || !isSetupIncomplete) return;
+    if (isLoading || !user?.id || !needBothPlans) return;
     const key = `setupWizardAutoPrompted:${user.id}`;
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
     setShowSetupWizard(true);
-  }, [isLoading, isSetupIncomplete, user?.id]);
+  }, [isLoading, needBothPlans, user?.id]);
 
   if (isLoading) return <HomeSkeleton />;
 
@@ -423,26 +466,38 @@ export default function HomePage() {
                 <Brain className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-grotesk text-base font-black text-slate-950">Bắt đầu hành trình của bạn</h3>
+                <h3 className="font-grotesk text-base font-black text-slate-950">
+                  {needBothPlans ? 'Bắt đầu hành trình của bạn' : needMealPlan ? 'Còn thiếu lịch ăn' : 'Còn thiếu lịch tập'}
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.
+                  {needBothPlans
+                    ? <>Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.</>
+                    : needMealPlan
+                      ? 'Bạn đã có lịch tập. Tạo lịch ăn để theo dõi dinh dưỡng mỗi ngày theo thể trạng và mục tiêu của bạn.'
+                      : 'Bạn đã có lịch ăn. Tạo lịch tập để theo dõi buổi tập và tiến độ mỗi ngày.'}
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button onClick={() => navigate('/dashboard/workout')}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700">
-                <Dumbbell className="h-4 w-4" /> Tạo lịch tập
-              </button>
-              <button onClick={() => navigate('/dashboard/diet')}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600">
-                <Apple className="h-4 w-4" /> Tạo lịch ăn
-              </button>
+            <div className={`mt-3 grid gap-2.5 ${needBothPlans ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {needWorkoutPlan && (
+                <button onClick={() => navigate('/dashboard/workout')}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700">
+                  <Dumbbell className="h-4 w-4" /> Tạo lịch tập
+                </button>
+              )}
+              {needMealPlan && (
+                <button onClick={() => navigate('/dashboard/diet')}
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600">
+                  <Apple className="h-4 w-4" /> Tạo lịch ăn
+                </button>
+              )}
             </div>
-            <button onClick={() => setShowSetupWizard(true)}
-              className="mt-2 w-full rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100">
-              ⚡ Thiết lập nhanh cả hai bằng AI
-            </button>
+            {needBothPlans && (
+              <button onClick={() => setShowSetupWizard(true)}
+                className="mt-2 min-h-[44px] w-full rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100">
+                ⚡ Thiết lập nhanh cả hai bằng AI
+              </button>
+            )}
           </div>
         )}
 
@@ -693,7 +748,7 @@ export default function HomePage() {
               <h3 className="font-grotesk text-base font-black text-slate-950">Hành trình của bạn</h3>
               <p className="text-xs leading-4 text-slate-500">Tiến độ mục tiêu: <span className="font-semibold text-teal-700">{goalLabel}</span></p>
               <p className="mt-2 text-sm font-semibold text-slate-950">
-                {planProgress >= 100 ? 'Bạn đã hoàn thành kế hoạch!' : planProgress > 0 ? 'Bạn đang đi đúng hướng!' : 'Bắt đầu buổi tập đầu tiên nhé!'}
+                {journeyMessage}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
                 {planTimeline

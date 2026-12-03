@@ -2088,7 +2088,8 @@ function TrainingView() {
                 { label: 'Tuần', value: `${activePlan?.weekNumber || 1}/${activePlan?.totalWeeks || totalWeeksCount}` },
                 { label: 'Tiến độ', value: `${planCompletion}%` },
                 { label: 'Còn lại', value: `${remainingExercises} bài` },
-                { label: 'Kcal hôm nay', value: `${totalCalories}` },
+                // QA-21/QA-26: đây là calo DỰ KIẾN của buổi đang xem (chưa phải đã đốt), và có thể là ngày khác hôm nay
+                { label: 'Kcal dự kiến', value: `${totalCalories}` },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
                   <p className="text-[11px] font-semibold text-slate-700">{label}</p>
