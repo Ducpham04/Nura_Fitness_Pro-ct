@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import { goalLabel } from '../lib/goalLabel';
 import { Brain, Send, Zap, Sparkles, ChevronRight, Dumbbell, Flame, Star, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
 import { useDashboard } from '../hooks/useDashboard';
 import { userService } from '../services/userService';
+import { trainingService } from '../services/trainingService';
 import { aiService } from '../services/aiService';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { AiUsageBadge } from '../components/AiUsageBadge';
@@ -16,14 +18,6 @@ interface Message {
   timestamp: Date;
   type?: 'text' | 'analysis';
 }
-
-const GOAL_LABELS: Record<string, string> = {
-  weight_loss: 'Giảm mỡ',
-  muscle_gain: 'Tăng cơ',
-  maintenance: 'Duy trì',
-  endurance: 'Sức bền',
-  strength: 'Sức mạnh',
-};
 
 function recoveryLabel(rec?: string) {
   const r = (rec || '').toLowerCase();
@@ -52,7 +46,19 @@ export default function AICoachPage() {
   const stats = data?.stats;
   const recovery = data?.recovery;
   const todayWorkouts = data?.todayWorkouts || [];
-  const nextWorkout = todayWorkouts.find((w: any) => !w.completed) || todayWorkouts[0];
+  // Dữ liệu đã map sang `done` (trước đây lọc theo `completed` → không bao giờ nhận ra bài đã xong).
+  const nextWorkout = todayWorkouts.find((w: any) => !w.done);
+  const allDoneToday = todayWorkouts.length > 0 && !nextWorkout;
+  // Có plan tập không — để phân biệt "ngày nghỉ" với "chưa có kế hoạch" khi hôm nay không có bài.
+  const [hasTrainingPlan, setHasTrainingPlan] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    let alive = true;
+    trainingService.getUserTraining(user.id)
+      .then(list => { if (alive) setHasTrainingPlan(list.some(t => ['active', 'ACTIVE', 'IN_PROGRESS'].includes(String(t.status)))); })
+      .catch(() => { if (alive) setHasTrainingPlan(null); });
+    return () => { alive = false; };
+  }, [user?.id]);
   const rec = recoveryLabel(recovery?.recommendation);
 
   // Lấy mục tiêu thật của user
@@ -60,7 +66,7 @@ export default function AICoachPage() {
     let mounted = true;
     userService.getBodyProfile().then((b: any) => {
       if (!mounted || !b?.goal) return;
-      setGoalText(GOAL_LABELS[b.goal] || b.goal);
+      setGoalText(goalLabel(b.goal, b.goal));
     }).catch(() => {});
     return () => { mounted = false; };
   }, [user?.id]);
@@ -315,7 +321,25 @@ export default function AICoachPage() {
             <h3 className="font-grotesk font-bold text-slate-950 text-base mb-3 flex items-center gap-2.5">
               <Sparkles className="w-4 h-4 text-blue-600" /> Việc cần làm
             </h3>
-            {nextWorkout ? (
+            {allDoneToday ? (
+              <>
+                <p className="text-slate-600 text-sm leading-relaxed mb-5">
+                  Bạn đã hoàn thành <span className="text-slate-950 font-semibold">{todayWorkouts.length} bài</span> hôm nay. Nghỉ ngơi, ăn đủ đạm và ngủ sâu để cơ phục hồi nhé!
+                </p>
+                <Link to="/dashboard/diet" className="w-full rounded-xl border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 transition-colors py-2.5 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+                  Xem thực đơn hôm nay <ChevronRight className="w-4 h-4" />
+                </Link>
+              </>
+            ) : !nextWorkout && hasTrainingPlan ? (
+              <>
+                <p className="text-slate-600 text-sm leading-relaxed mb-5">
+                  Hôm nay là <span className="text-slate-950 font-semibold">ngày phục hồi</span> theo lịch. Đi bộ nhẹ, giãn cơ 10 phút là đủ.
+                </p>
+                <Link to="/dashboard/workout" className="w-full rounded-xl border border-teal-200 bg-teal-50 text-teal-800 hover:bg-teal-100 transition-colors py-2.5 text-xs font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+                  Xem lịch tập <ChevronRight className="w-4 h-4" />
+                </Link>
+              </>
+            ) : nextWorkout ? (
               <>
                 <p className="text-slate-600 text-sm leading-relaxed mb-5">
                   Buổi tập hôm nay: <span className="text-slate-950 font-semibold">{nextWorkout.name || (nextWorkout as { title?: string }).title || 'Buổi tập của bạn'}</span>

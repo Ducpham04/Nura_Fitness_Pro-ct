@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { computeHealthScore, healthScoreLabel } from '../lib/healthScore';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Dumbbell, Brain,
@@ -115,6 +116,11 @@ export default function HomePage() {
   const [aiBudgetTotal, setAiBudgetTotal] = useState<number | null>(null);
   const [showSetupWizard, setShowSetupWizard] = useState(false);
   const [hasActiveMealPlan, setHasActiveMealPlan] = useState(false);
+  // Đã kiểm tra xong thực đơn / plan tập chưa. Trước khi xong, hasActiveMealPlan=false &
+  // activePlanInfo=null là "chưa biết" chứ không phải "không có" → không được tự mở SetupWizard
+  // (trước đây user đã có đủ lịch tập + thực đơn vẫn bị mời "thiết lập" ngay sau đăng nhập).
+  const [mealPlanChecked, setMealPlanChecked] = useState(false);
+  const [planInfoChecked, setPlanInfoChecked] = useState(false);
   const [showCheckIn, setShowCheckIn] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [recentAiTx, setRecentAiTx] = useState<AiTransaction | null>(null);
@@ -166,13 +172,12 @@ export default function HomePage() {
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 
-  const weeklyWorkoutPct = pct(stats.workoutsThisWeek, stats.workoutsWeeklyGoal || 6);
   const proteinPct = pct(stats.proteinConsumed, stats.proteinGoal);
   const carbsPct = pct(stats.carbsConsumed, stats.carbsGoal);
   const fatPct = pct(stats.fatConsumed, stats.fatGoal);
   const calorieIntakePct = pct(stats.caloriesConsumed, stats.caloriesGoal);
-  const healthScore = Math.min(98, Math.round((weeklyWorkoutPct + proteinPct + calorieIntakePct) / 3));
-  const healthLabel = healthScore >= 80 ? 'Rất tốt' : healthScore >= 60 ? 'Khá' : healthScore >= 40 ? 'Trung bình' : 'Cần cải thiện';
+  const healthScore = computeHealthScore(stats);
+  const healthLabel = healthScoreLabel(healthScore);
 
   // ── Dữ liệu tuần THẬT từ backend ──
   const weeklyTrend = data?.weeklyTrend ?? [];
@@ -239,15 +244,27 @@ export default function HomePage() {
     let mounted = true;
     const check = async () => {
       if (!user?.id) { setHasActiveMealPlan(false); return; }
-      const response = await nutritionService.getActivePlan(user.id);
-      if (!mounted) return;
-      setHasActiveMealPlan(!!(response.success && response.data));
+      try {
+        const response = await nutritionService.getActivePlan(user.id);
+        if (!mounted) return;
+        setHasActiveMealPlan(!!(response.success && response.data));
+      } finally {
+        if (mounted) setMealPlanChecked(true);
+      }
     };
     check();
     return () => { mounted = false; };
   }, [user?.id]);
 
   // Phân tích thể trạng thật + thông tin kế hoạch (cho card Mục tiêu)
+  // Tải lại khi cập nhật cân nặng (BodyCheckInModal phát 'body-metric-updated') — trước đây chỉ
+  // chạy theo user.id nên BMI/TDEE/mục tiêu kcal giữ số cũ tới khi tải lại trang.
+  const [bodyReloadTick, setBodyReloadTick] = useState(0);
+  useEffect(() => {
+    const onUpdate = () => setBodyReloadTick(t => t + 1);
+    window.addEventListener('body-metric-updated', onUpdate);
+    return () => window.removeEventListener('body-metric-updated', onUpdate);
+  }, []);
   useEffect(() => {
     if (!user?.id) return;
     let mounted = true;
@@ -266,12 +283,16 @@ export default function HomePage() {
             age: body.age,
             gender: body.gender,
             goal: body.goal,
-            // activityLevel lấy từ HealthProfile (onboarding), fallback moderate
-            activityLevel: (health?.dailyActivityLevel as string) || 'moderate',
+            // Cùng nguồn với backend (dashboard caloriesGoal): body profile trước, rồi HealthProfile.
+            // Trước đây chỉ lấy HealthProfile → 2 mục tiêu kcal khác nhau trên cùng trang Home.
+            activityLevel: body.activityLevel || (health?.dailyActivityLevel as string) || 'moderate',
           }));
         }
         const list = Array.isArray(trainings) ? trainings : [];
-        const active = list.find((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status)) || list[0];
+        // Plan active MỚI NHẤT (id lớn nhất) — đồng bộ với tab Tập; trước đây lấy plan cũ nhất.
+        const byNewest = (a: any, b: any) => (Number(b?.id) || 0) - (Number(a?.id) || 0);
+        const active = [...list].filter((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status)).sort(byNewest)[0]
+          || [...list].sort(byNewest)[0];
         if (active) {
           setActivePlanInfo({
             startDate: active.startDate,
@@ -280,9 +301,10 @@ export default function HomePage() {
           });
         }
       } catch { /* ignore */ }
+      finally { if (mounted) setPlanInfoChecked(true); }
     })();
     return () => { mounted = false; };
-  }, [user?.id]);
+  }, [user?.id, bodyReloadTick]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -323,7 +345,11 @@ export default function HomePage() {
     return () => { mounted = false; window.removeEventListener('body-metric-updated', onUpdate); };
   }, [user?.id]);
 
-  const isSetupIncomplete = !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || todayWorkouts.length === 0);
+  // Đã có lịch tập = có plan tập đang chạy (activePlanInfo) hoặc có bài hôm nay.
+  const hasTrainingPlan = !!activePlanInfo || todayWorkouts.length > 0;
+  const isSetupIncomplete = mealPlanChecked && planInfoChecked
+    && !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || !hasTrainingPlan);
+  const needsTrainingSetup = !hasTrainingPlan;
 
   // Tự mở SetupWizard đúng 1 lần/tài khoản khi hồ sơ đã xong nhưng chưa có kế hoạch nào.
   // Trước đây bước này chỉ là banner tự bấm → nhiều user bỏ qua (funnel: 91% xong hồ sơ,
@@ -422,26 +448,30 @@ export default function HomePage() {
                 <Brain className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-grotesk text-base font-black text-slate-950">Bắt đầu hành trình của bạn</h3>
+                <h3 className="font-grotesk text-base font-black text-slate-950">
+                  {needsTrainingSetup ? 'Bắt đầu hành trình của bạn' : 'Còn thiếu lịch ăn'}
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.
+                  {needsTrainingSetup
+                    ? <>Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.</>
+                    : 'Bạn đã có lịch tập. Tạo thêm lịch ăn để AI cân đối calo nạp với buổi tập và ngân sách của bạn.'}
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button onClick={() => navigate('/dashboard/workout')}
+            <div className={`mt-3 grid gap-2.5 ${needsTrainingSetup ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {needsTrainingSetup && <button onClick={() => navigate('/dashboard/workout')}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700">
                 <Dumbbell className="h-4 w-4" /> Tạo lịch tập
-              </button>
+              </button>}
               <button onClick={() => navigate('/dashboard/diet')}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600">
                 <Apple className="h-4 w-4" /> Tạo lịch ăn
               </button>
             </div>
-            <button onClick={() => setShowSetupWizard(true)}
+            {needsTrainingSetup && <button onClick={() => setShowSetupWizard(true)}
               className="mt-2 w-full rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100">
               ⚡ Thiết lập nhanh cả hai bằng AI
-            </button>
+            </button>}
           </div>
         )}
 

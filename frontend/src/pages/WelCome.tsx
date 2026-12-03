@@ -35,7 +35,7 @@ export default function Welcome() {
           Hành trình của bạn đã sẵn sàng
         </h1>
         <p className="text-neutral-300 text-lg leading-relaxed mb-12">
-          Kế hoạch tập luyện, dinh dưỡng và AI Coach của bạn đã được chuẩn bị. Vào trang chính để bắt đầu.
+          Hồ sơ của bạn đã sẵn sàng. Vào trang chính để AI tạo lịch tập &amp; thực đơn đầu tiên theo thể trạng của bạn.
         </p>
 
         <button

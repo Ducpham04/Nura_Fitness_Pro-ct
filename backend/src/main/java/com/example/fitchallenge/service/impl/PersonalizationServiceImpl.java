@@ -999,9 +999,23 @@ public class PersonalizationServiceImpl implements PersonalizationService {
     @Transactional(readOnly = true)
     public NotificationResponse getAllPersonalizedPlanDetails(Long userId) {
         try {
-            List<PersonalizedPlanDetail> personalizedDetails = 
+            List<PersonalizedPlanDetail> personalizedDetails =
                     personalizedPlanDetailRepository.findByUser_Id(userId);
-            
+
+            // Chỉ trả lịch của plan ACTIVE mới nhất (đồng bộ với dashboard/FE). Trước đây nếu user
+            // còn plan active cũ (vd bắt đầu plan template mới mà không huỷ plan cũ), lịch trộn bài
+            // của cả hai plan → mỗi ngày gấp đôi số bài. Bản ghi cũ không có utId thì giữ nguyên.
+            Long activeUtId = userTrainingRepository
+                    .findTopByUser_IdAndStatusOrderByUtIdDesc(userId, "active")
+                    .map(UserTraining::getUtId)
+                    .orElse(null);
+            if (activeUtId != null
+                    && personalizedDetails.stream().anyMatch(ppd -> activeUtId.equals(ppd.getUtId()))) {
+                personalizedDetails = personalizedDetails.stream()
+                        .filter(ppd -> ppd.getUtId() == null || activeUtId.equals(ppd.getUtId()))
+                        .collect(Collectors.toList());
+            }
+
             List<PersonalizedPlanDetailResponse> responses = personalizedDetails.stream()
                     .map(this::toResponse)
                     .collect(Collectors.toList());
@@ -1283,6 +1297,19 @@ public class PersonalizationServiceImpl implements PersonalizationService {
             } else {
                 alternatives = exerciseRepository.findAlternativesByMuscle(targetMuscle, finalExcludeId);
             }
+
+            // Lọc theo dụng cụ + chấn thương của user (giống lúc sinh lịch). Trước đây user chỉ tập
+            // không dụng cụ vẫn được gợi ý bài tạ đơn. Lọc hết thì giữ danh sách gốc (còn hơn trống).
+            try {
+                Long ownerId = current.getUser() != null ? current.getUser().getId() : null;
+                HealthProfile hp = ownerId != null ? healthProfileRepository.findByUser_Id(ownerId).orElse(null) : null;
+                if (hp != null) {
+                    List<Exercise> allowed = alternatives.stream()
+                            .filter(e -> isExerciseAllowed(e, hp))
+                            .collect(java.util.stream.Collectors.toList());
+                    if (!allowed.isEmpty()) alternatives = allowed;
+                }
+            } catch (Exception ignored) { /* không chặn đổi bài nếu thiếu hồ sơ */ }
 
             // Convert sang DTO gọn
             List<com.example.fitchallenge.DTO.PersonalizedPlanDetailDTO.AlternativeExerciseDTO> dtos =

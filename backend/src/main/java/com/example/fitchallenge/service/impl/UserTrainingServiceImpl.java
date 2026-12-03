@@ -36,11 +36,19 @@ public class UserTrainingServiceImpl implements UserTrainingService {
     private final PersonalizedPlanDetailRepository personalizedPlanDetailRepository;
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     @Override
     public NotificationResponse getUserTrainingDetails(Long userId) {
 
         List<UserTraining> userTraining = userTrainingRepository
                 .findUserTrainingDetailsByUserId(userId) ;
+        // Tính lại tiến độ plan đang chạy (cũng backfill cho plan cũ chưa từng được tính).
+        userTraining.stream()
+                .filter(ut -> "active".equalsIgnoreCase(ut.getStatus()))
+                .forEach(ut -> {
+                    try { trainingProgressService.recalculate(ut); }
+                    catch (Exception e) { log.warn("Không tính lại được tiến độ ut={}: {}", ut.getUtId(), e.getMessage()); }
+                });
 
 
         List<UserTrainingDTO> dto = userTraining.stream()
@@ -144,7 +152,8 @@ public class UserTrainingServiceImpl implements UserTrainingService {
             LocalDate start = LocalDate.parse(startDate, DateTimeFormatter.ISO_LOCAL_DATE);
             
             // Calculate end date based on duration weeks
-            LocalDate end = start.plusWeeks(trainingPlan.getDurationWeeks() != null ? trainingPlan.getDurationWeeks() : 4);
+            int durationWeeks = trainingPlan.getDurationWeeks() != null ? trainingPlan.getDurationWeeks() : 4;
+            LocalDate end = start.plusWeeks(durationWeeks);
             
             // Create UserTraining
             UserTraining userTraining = new UserTraining();
@@ -153,6 +162,8 @@ public class UserTrainingServiceImpl implements UserTrainingService {
             userTraining.setTrainingPlan(trainingPlan);
             userTraining.setStartDate(start);
             userTraining.setEndDate(end);
+            // Plan từ template: số tuần lấy theo template (mặc định entity là 1 → UI hiện "Tuần 1/1").
+            userTraining.setTotalWeeks(durationWeeks);
             userTraining.setCompletionPercentage(0.0);
             userTraining.setStatus("active");
             

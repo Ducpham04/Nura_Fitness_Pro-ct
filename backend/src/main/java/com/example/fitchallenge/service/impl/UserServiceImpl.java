@@ -96,6 +96,7 @@ public class UserServiceImpl implements UserService {
         user.setStatus("active"); // Set default status
         user.setPoints(0); // Set default points
         user.setLevelPoints(0); // XP tích luỹ ban đầu
+        assignFreePackage(user);
         ZonedDateTime now = ZonedDateTime.now();
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
@@ -154,6 +155,7 @@ public class UserServiceImpl implements UserService {
         newUser.setStatus("active");
         newUser.setPoints(0);
         newUser.setLevelPoints(0);
+        assignFreePackage(newUser);
         newUser.setReferralCode(generateReferralCode());
         newUser.setSignupSource(sanitizeAttribution(registerRequestCustomer.getSignupSource(), 60));
         newUser.setSignupCampaign(sanitizeAttribution(registerRequestCustomer.getSignupCampaign(), 80));
@@ -366,6 +368,7 @@ public class UserServiceImpl implements UserService {
             newUser.setStatus("active");
             newUser.setPoints(0);
             newUser.setLevelPoints(0);
+            assignFreePackage(newUser);
             // referral_code có ràng buộc NOT NULL — phải sinh mã cho user Google mới (giống đăng ký thường)
             newUser.setReferralCode(generateReferralCode());
             if (g.picture() != null && !g.picture().isBlank()) {
@@ -1010,6 +1013,18 @@ public class UserServiceImpl implements UserService {
         user.setUpdatedAt(ZonedDateTime.now());
         userRepository.save(user);
         log.info("[DeactivateAccount] User tự vô hiệu hoá tài khoản userId={}", userId);
+    }
+
+    /**
+     * User mới = gói FREE với quota của chính gói đó. Trước đây không gán gói (ai_package_id null)
+     * và nhận quota mặc định 25 của entity, trong khi gói FREE (V16) là 20 và bảng giá hiện 20;
+     * user "không gói" còn bị một số service rơi về hằng số riêng (vd giới hạn log tập = 3).
+     */
+    private void assignFreePackage(User user) {
+        aiPackageRepository.findByCode("FREE").ifPresent(free -> {
+            user.setAiPackage(free);
+            user.setAiQuota(free.getAiQuota());
+        });
     }
 
     // ── Forgot / Reset password ───────────────────────────────────────────────

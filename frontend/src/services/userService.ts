@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 // User Service - Java Backend API
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
@@ -23,6 +24,7 @@ export interface UserBodyProfile {
   experienceLevel: string;
   goal: string;
   injuryNotes: string;
+  activityLevel?: string;
 }
 
 export interface BodyMetricPoint {
@@ -41,6 +43,8 @@ export interface DashboardData {
     currentExp: number;
     nextLevelExp: number;
     streakDays: number;
+    /** Tổng ngày có hoạt động (tập xong bài hoặc ghi bữa ăn). */
+    totalActiveDays?: number;
   };
   stats: {
     caloriesConsumed: number;
@@ -157,32 +161,6 @@ interface BudgetHistoryItem {
   actualSpend: number;
 }
 
-interface TrainingLogItem {
-  dtlId: number;
-  trainingDate: string;
-  dayNumber: number;
-  status: string;
-  exerciseId?: number;
-  exerciseName?: string;
-  exerciseType?: string;
-  challengeName?: string;
-  challengeTitle?: string;
-  videoUrl?: string;
-  targetSets?: number;
-  targetReps?: number;
-  actualDurationMinutes: number;
-  caloriesBurned: number;
-  setsCompleted: number;
-  repsCompleted: number;
-  score: number;
-  challenge?: {
-    id: number;
-    title: string;
-    exerciseType: string;
-    minReps: number;
-    maxReps: number;
-  };
-}
 
 interface NotificationResponse<T> {
   success: boolean;
@@ -259,15 +237,34 @@ class UserService {
 
   postBodyProfile = async (bodyProfile: UserBodyProfile): Promise<UserBodyProfile | null> => {
     const response = await apiClient.post<UserBodyProfile>(API_ENDPOINTS.USER.BODY_PROFILE, bodyProfile);
+    this.bodyProfileCache = null;
     return response.success ? response.data || null : null;
   };
 
+  // Nhiều component cùng trang (Home, layout, hồ sơ, coach…) gọi getBodyProfile cùng lúc →
+  // trước đây 3–5 request giống hệt nhau mỗi lần tải trang. Gộp request đang bay + cache 3 giây
+  // (theo token, để đổi tài khoản không dùng nhầm); mọi thao tác ghi đều xoá cache.
+  private bodyProfileCache: { key: string; at: number; promise: Promise<UserBodyProfile | null> } | null = null;
+
+  clearBodyProfileCache = () => { this.bodyProfileCache = null; };
+
   getBodyProfile = async (): Promise<UserBodyProfile | null> => {
-    const response = await apiClient.get<any>(API_ENDPOINTS.USER.BODY_PROFILE);
-    if (!response.success) return null;
-    const body = response.data as any;
-    // Backend bọc trong NotificationResponse { success, message, data } → lấy inner data
-    return (body?.data ?? body) || null;
+    const key = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
+    const now = Date.now();
+    if (this.bodyProfileCache && this.bodyProfileCache.key === key && now - this.bodyProfileCache.at < 3000) {
+      return this.bodyProfileCache.promise;
+    }
+    const promise = (async () => {
+      const response = await apiClient.get<any>(API_ENDPOINTS.USER.BODY_PROFILE);
+      if (!response.success) return null;
+      const body = response.data as any;
+      // Backend bọc trong NotificationResponse { success, message, data } → lấy inner data
+      return (body?.data ?? body) || null;
+    })();
+    this.bodyProfileCache = { key, at: now, promise };
+    promise.then(v => { if (v === null && this.bodyProfileCache?.promise === promise) this.bodyProfileCache = null; })
+      .catch(() => { if (this.bodyProfileCache?.promise === promise) this.bodyProfileCache = null; });
+    return promise;
   };
 
   postHealthProfile = async (healthProfile: any): Promise<any | null> => {
@@ -288,6 +285,7 @@ class UserService {
   updateBudgetLimit = async (_userId: number, limit: number): Promise<boolean> => {
     // Persist budget limit in the user's body profile
     const response = await apiClient.post<any>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
+    this.bodyProfileCache = null;
     return response.success;
   };
 
@@ -304,7 +302,7 @@ class UserService {
   // Fetch today's budget data
   async getTodayBudget(userId: number): Promise<{ dailyBudget: number; spentToday: number } | null> {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const startDate = today;
       const endDate = today;
       const response = await apiClient.get<BudgetHistoryItem[]>(
@@ -336,65 +334,6 @@ class UserService {
       headers: { 'userId': userId.toString() }
     });
     return unwrapNotificationResponse(response);
-  }
-
-  // Fetch today's training logs  
-  async getTodayWorkouts(userId: number): Promise<WorkoutItem[]> {
-    try {
-      // Try to get user's active training plan first
-      const trainingResp = await apiClient.get<{ success?: boolean; data?: unknown[] }>(
-        API_ENDPOINTS.TRAINING.USER_TRAINING(userId)
-      );
-
-      if (trainingResp.success && trainingResp.data) {
-        // Find active user training
-        const trainings = Array.isArray(trainingResp.data) ? trainingResp.data :
-          (trainingResp.data as { data?: unknown[] })?.data || [];
-
-        if (Array.isArray(trainings) && trainings.length > 0) {
-          const activeTraining = trainings.find(
-            (t: Record<string, unknown>) => t.status === 'ACTIVE' || t.status === 'active' || t.status === 'IN_PROGRESS'
-          ) || trainings[0];
-
-          const planId = (activeTraining as Record<string, unknown>).trainingPlanId ||
-            ((activeTraining as Record<string, unknown>).trainingPlan as Record<string, unknown>)?.id;
-
-          if (planId) {
-            const logsResp = await apiClient.get<{ success?: boolean; data?: TrainingLogItem[] }>(
-              API_ENDPOINTS.TRAINING.DAILY_LOGS_BY_PLAN(Number(planId))
-            );
-
-            if (logsResp.success && logsResp.data) {
-              const logs: TrainingLogItem[] = Array.isArray(logsResp.data) ? logsResp.data :
-                (logsResp.data as { data?: TrainingLogItem[] })?.data || [];
-
-              // Filter for today or upcoming exercises
-              const today = new Date().toISOString().split('T')[0];
-              const todayLogs = logs.filter((l: TrainingLogItem) =>
-                l.trainingDate === today || l.status === 'NOT_STARTED' || l.status === 'not_started' || l.status === 'IN_PROGRESS' || l.status === 'in_progress'
-              ).slice(0, 6);
-
-              if (todayLogs.length > 0) {
-                return todayLogs.map((log: TrainingLogItem) => ({
-                  id: log.dtlId,
-                  name: log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
-                  sets: log.setsCompleted
-                    ? `${log.setsCompleted}x${log.repsCompleted || 0}`
-                    : log.targetSets && log.targetReps
-                      ? `${log.targetSets}x${log.targetReps}`
-                      : `${log.challenge?.minReps || 10}-${log.challenge?.maxReps || 15} reps`,
-                  done: log.status === 'COMPLETED' || log.status === 'completed',
-                  imageUrl: log.videoUrl,
-                }));
-              }
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('[UserService] Training logs fetch failed:', e);
-    }
-    return [];
   }
 
   // Get full dashboard data - calls the specialized customer dashboard endpoint
@@ -584,3 +523,7 @@ class UserService {
 }
 
 export const userService = new UserService();
+// Cân nặng đổi qua body-metric (BodyCheckInModal) → hồ sơ đổi theo; xoá cache để màn hình tải lại số mới.
+if (typeof window !== 'undefined') {
+  window.addEventListener('body-metric-updated', () => userService.clearBodyProfileCache());
+}

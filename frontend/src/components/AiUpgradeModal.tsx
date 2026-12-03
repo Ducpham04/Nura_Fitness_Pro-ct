@@ -37,6 +37,24 @@ const PACKAGE_FEATURES: Record<string, string[]> = {
   ],
 };
 
+/**
+ * Dòng quota/plan/chat sinh từ aiQuota THẬT của gói (API) — trước đây gán cứng ("200 credit",
+ * "Không giới hạn") trong khi DB cấp 150 / 500 → quảng cáo sai so với thứ user nhận được.
+ * Chi phí theo backend AiCreditCost: tạo plan 5 credit, chat 1 credit/câu.
+ */
+function quotaOf(packages: AiPackage[], code: string): number | undefined {
+  return packages.find(p => p.code === code)?.aiQuota;
+}
+
+function packageFeatures(pkg: AiPackage): string[] {
+  const unlimited = pkg.aiQuota === -1;
+  const quotaLine = unlimited ? 'Không giới hạn AI credit' : `${pkg.aiQuota.toLocaleString('vi-VN')} AI credit / tháng`;
+  const planLine = unlimited ? 'Tạo plan tùy ý' : `~${Math.floor(pkg.aiQuota / 5)} lần tạo meal/workout plan`;
+  const chatLine = unlimited ? 'Chat AI Coach không giới hạn' : 'Chat AI Coach (1 credit / câu)';
+  const extras = (PACKAGE_FEATURES[pkg.code] ?? []).slice(3);
+  return [quotaLine, planLine, chatLine, ...extras];
+}
+
 const PACKAGE_COLORS: Record<string, string> = {
   FREE: 'border-zinc-600 bg-zinc-800/50',
   PLUS: 'border-lime-500/60 bg-lime-500/5',
@@ -53,6 +71,10 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
   isOpen, onClose, usage, packages, userId, onUpgradeSuccess,
 }) => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const quotaText = (code: string) => {
+    const q = quotaOf(packages, code);
+    return q == null ? '' : q === -1 ? 'không giới hạn' : `${q.toLocaleString('vi-VN')} credit/tháng`;
+  };
   const [promoCode, setPromoCode] = useState('');
   const [promoValidated, setPromoValidated] = useState<{discountPercent: number; bonusCredits: number} | null>(null);
   const [promoError, setPromoError] = useState('');
@@ -238,20 +260,27 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
 
         <div className="p-5 space-y-5">
           {/* Current usage info */}
-          {usage && !usage.isUnlimited && (
-            <div className="p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-sm text-yellow-300">
-              ⚠️ Bạn còn <strong>{usage.remaining}/{usage.quota}</strong> credit AI tháng này ({usage.packageName}).
-              {usage.remaining === 0 && ' Hết lượt — hãy nâng cấp để tiếp tục.'}
-            </div>
-          )}
+          {usage && !usage.isUnlimited && (() => {
+            // Chỉ cảnh báo (vàng, ⚠️) khi còn ≤20% hoặc hết lượt; còn nhiều thì là thông tin trung tính.
+            const low = usage.quota > 0 && usage.remaining <= usage.quota * 0.2;
+            return (
+              <div className={`p-3 rounded-xl text-sm ${low
+                ? 'bg-yellow-500/10 border border-yellow-500/30 text-yellow-300'
+                : 'bg-white/[0.04] border border-white/10 text-slate-300'}`}>
+                {low ? '⚠️ ' : ''}Bạn còn <strong>{usage.remaining}/{usage.quota}</strong> credit AI tháng này ({usage.packageName}).
+                {usage.remaining === 0 && ' Hết lượt — hãy nâng cấp để tiếp tục.'}
+              </div>
+            );
+          })()}
 
           {/* Package cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {packages.map(pkg => {
               const isCurrent = pkg.code === currentCode;
               const isSelected = pkg.id === selectedId;
-              const badge = PACKAGE_BADGE[pkg.code];
-              const features = PACKAGE_FEATURES[pkg.code] ?? [];
+              // "Không giới hạn" chỉ đúng khi gói thật sự vô hạn (aiQuota = -1)
+              const badge = pkg.code === 'PRO' && pkg.aiQuota !== -1 ? 'Nhiều lượt nhất' : PACKAGE_BADGE[pkg.code];
+              const features = packageFeatures(pkg);
               const finalPrice = discountedPrice(pkg);
 
               return (
@@ -448,8 +477,8 @@ export const AiUpgradeModal: React.FC<AiUpgradeModalProps> = ({
               <div className="rounded-xl bg-lime-500/10 border border-lime-500/25 p-3 text-xs text-lime-300 space-y-1.5">
                 <p className="font-bold text-lime-400">Hoặc nhận gói miễn phí qua referral!</p>
                 <ul className="space-y-0.5 text-lime-300/80">
-                  <li>• Mời đủ <strong className="text-white">5 người</strong> → lên <strong className="text-lime-400">PLUS</strong> (200 credit/tháng)</li>
-                  <li>• Mời đủ <strong className="text-white">20 người</strong> → lên <strong className="text-violet-400">PRO</strong> (không giới hạn)</li>
+                  <li>• Mời đủ <strong className="text-white">5 người</strong> → lên <strong className="text-lime-400">PLUS</strong> ({quotaText('PLUS')})</li>
+                  <li>• Mời đủ <strong className="text-white">20 người</strong> → lên <strong className="text-violet-400">PRO</strong> ({quotaText('PRO')})</li>
                 </ul>
               </div>
             </div>

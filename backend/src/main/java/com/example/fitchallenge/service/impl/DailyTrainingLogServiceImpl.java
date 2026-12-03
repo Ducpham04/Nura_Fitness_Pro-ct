@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
 
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     private final UserRepository userRepository;
     private final TrainingPlanRepository trainingPlanRepository;
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
@@ -248,9 +249,13 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                 }
             }
 
-            // Try to find existing log(s) - handle duplicate records
-            List<DailyTrainingLog> existingLogs = dailyTrainingLogRepository
-                    .findByUser_IdAndTrainingPlan_TpIdAndDayNumberAndExercise_Id(userId, trainingPlanId, dayNumber, challengeId);
+            // Chỉ upsert log của CÙNG NGÀY tập. Plan lặp theo chu kỳ nên cùng (dayNumber, exercise)
+            // sẽ được tập lại ở chu kỳ sau — trước đây log cũ bị ghi đè (mất lịch sử tuần trước).
+            // Giờ mỗi ngày tập có log riêng; trong cùng ngày (làm lại bài, check-in) vẫn cập nhật.
+            LocalDate today = LocalDate.now();
+            List<DailyTrainingLog> existingLogs = new java.util.ArrayList<>(dailyTrainingLogRepository
+                    .findByUser_IdAndTrainingPlan_TpIdAndDayNumberAndExercise_Id(userId, trainingPlanId, dayNumber, challengeId));
+            existingLogs.removeIf(l -> !today.equals(l.getTrainingDate()));
             
             DailyTrainingLog trainingLog = null;
             if (!existingLogs.isEmpty()) {
@@ -288,7 +293,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                         .trainingPlan(trainingPlan)
                         .exercise(exercise)
                         .dayNumber(dayNumber)
-                        .trainingDate(LocalDate.now())
+                        .trainingDate(today)
                         .status(DailyTrainingLog.DailyTrainingStatus.valueOf(status.toUpperCase()))
                         .repsCompleted(repsCompleted) // ✅ FIX: Lưu reps completed
                         .setsCompleted(setsCompleted) // ✅ FIX: Lưu sets completed
@@ -305,11 +310,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                     trainingLog.setCompletedAt(java.time.ZonedDateTime.now());
                 }
             } else {
-                // Update existing log
-                // Ghi đè ngày tập về HÔM NAY: mỗi content-day chỉ có 1 log (upsert theo
-                // dayNumber+exerciseId), nên tập lại ở chu kỳ/tuần mới phải cập nhật
-                // trainingDate để FE nhận biết đây là lần tập của chu kỳ hiện tại.
-                trainingLog.setTrainingDate(LocalDate.now());
+                // Update existing log (cùng ngày tập — xem lọc existingLogs ở trên)
                 trainingLog.setStatus(DailyTrainingLog.DailyTrainingStatus.valueOf(status.toUpperCase()));
                 if (repsCompleted != null) {
                     trainingLog.setRepsCompleted(repsCompleted);
@@ -345,6 +346,11 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             }
 
             DailyTrainingLog savedLog = dailyTrainingLogRepository.save(trainingLog);
+            try {
+                trainingProgressService.recalculateForPlan(userId, trainingPlanId);
+            } catch (Exception e) {
+                log.warn("Không tính lại được tiến độ plan user={} tp={}: {}", userId, trainingPlanId, e.getMessage());
+            }
             String adaptationNote = adaptNextWorkoutIfFatigued(userId, dayNumber, savedLog);
 
             log.debug("✅ [DailyTrainingLogService] Saved DailyTrainingLog: {}", "userId=" + userId +

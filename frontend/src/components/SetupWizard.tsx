@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState } from 'react';
 import { 
   DollarSign, Package, ArrowRight, Check, Minus, Plus,
@@ -39,7 +40,7 @@ export default function SetupWizard({ userId, userName, onComplete }: Props) {
           foodName: item.name,
           quantityGrams: item.quantity,
           unit: item.unit,
-          expiryDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+          expiryDate: localDateKey(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000))
         });
       }
 

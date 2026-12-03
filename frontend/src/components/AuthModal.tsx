@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Mail, Lock, User, Gift, Eye, EyeOff, Check,
-  ArrowRight, AlertTriangle, AlertCircle, X, Zap, Activity, Shield,
+  ArrowRight, AlertCircle, X, Zap, Activity, Shield,
 } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuthContext } from '../context/AuthContext';
@@ -160,7 +160,9 @@ function RegisterForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwi
   const { t } = useTranslation();
   const { register, error: authError } = useAuthContext();
   const [searchParams] = useSearchParams();
-  const refCode = searchParams.get('ref')?.toUpperCase() ?? '';
+  // ref từ URL, hoặc mã đã lưu khi mở link giới thiệu (Landing xoá query sau khi mở modal).
+  const refCode = (searchParams.get('ref') ?? (() => { try { return localStorage.getItem('pendingReferral'); } catch { return null; } })() ?? '')
+    .toUpperCase();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

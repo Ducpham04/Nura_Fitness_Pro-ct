@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, useEffect, useMemo } from 'react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -76,7 +77,7 @@ export default function TrendChart({ userId }: { userId: number }) {
     const days: { label: string; value: number }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i);
-      const key = d.toISOString().split('T')[0];
+      const key = localDateKey(d);
       days.push({ label: fmtDay(d), value: Math.round(map.get(key) || 0) });
     }
     return days;

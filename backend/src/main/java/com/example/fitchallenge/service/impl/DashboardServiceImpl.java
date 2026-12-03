@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 public class DashboardServiceImpl implements DashboardService {
 
     private final UserRepository userRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     private final com.example.fitchallenge.repository.AiTokenLogRepository aiTokenLogRepository;
     private final UserChallengeRepository userChallengeRepository;
     private final ChallengeRepository challengeRepository;
@@ -316,8 +317,10 @@ public class DashboardServiceImpl implements DashboardService {
                 ? avgCalories.setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // Total meals completed (có thể tính từ meal logs nếu có)
-        long totalMealsCompleted = 0; // TODO: Tính từ meal completion logs nếu có
+        // Tổng bữa đã ăn (đánh dấu was_eaten trong thực đơn) — trước đây gán cứng 0.
+        long totalMealsCompleted = startDate != null
+                ? personalizedMealDetailRepository.countByWasEatenTrueAndUpdatedAtAfter(startDate)
+                : personalizedMealDetailRepository.countByWasEatenTrue();
 
         // Daily meals completed
         List<DashboardDTO.DailyMealCount> dailyMealsCompleted = new ArrayList<>();
@@ -438,7 +441,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .level(level)
                 .currentExp(currentExp)
                 .nextLevelExp(nextLevelExp)
-                .streakDays(user.getStreakCount() != null ? user.getStreakCount() : 0)
+                .streakDays(computeStreakDays(user.getId()))
+                .totalActiveDays(activeDates(user.getId()).size())
                 .build();
 
         // ── 2. Nutrition — đọc từ personalized_meal_details (was_eaten=true) ──
@@ -538,18 +542,37 @@ public class DashboardServiceImpl implements DashboardService {
             UserTraining ut = activeTraining.get();
 
             // % hoàn thành plan
-            activePlanProgress = ut.getCompletionPercentage() != null
-                    ? ut.getCompletionPercentage().intValue() : 0;
+            double progress;
+            try {
+                progress = trainingProgressService.compute(ut); // readOnly tx → không ghi DB
+            } catch (Exception e) {
+                progress = ut.getCompletionPercentage() != null ? ut.getCompletionPercentage() : 0.0;
+            }
+            activePlanProgress = (int) Math.round(progress);
 
-            // Tính ngày hiện tại trong plan
+            // Ngày hiện tại trong plan = số ngày từ startDate + 1, quy về ngày-nội-dung theo chu kỳ
+            // (lịch cá nhân lặp lại 1..N). Trước đây đọc ut.currentDay — cột này không bao giờ được
+            // cập nhật sau khi tạo plan (=1) → Home/AI Coach luôn hiện bài của NGÀY 1 mọi ngày.
             int currentDay = ut.getCurrentDay() != null ? ut.getCurrentDay() : 1;
+            int contentDays = personalizedPlanDetailRepository.findByUser_Id(userId).stream()
+                    .filter(p -> java.util.Objects.equals(p.getUtId(), ut.getUtId()) && p.getDayNumber() != null)
+                    .mapToInt(PersonalizedPlanDetail::getDayNumber).max().orElse(0);
+            if (ut.getStartDate() != null) {
+                long dayInPlan = java.time.temporal.ChronoUnit.DAYS.between(ut.getStartDate(), today) + 1;
+                if (dayInPlan >= 1 && contentDays > 0) {
+                    currentDay = (int) (((dayInPlan - 1) % contentDays) + 1);
+                } else if (dayInPlan >= 1) {
+                    currentDay = (int) dayInPlan;
+                }
+            }
 
             // Lấy bài tập scheduled ngày hôm nay từ PersonalizedPlanDetail
             List<PersonalizedPlanDetail> todayPlanDetails = personalizedPlanDetailRepository
                     .findByUser_IdAndUtIdAndDayNumberOrderByIdAsc(userId, ut.getUtId(), currentDay);
 
-            if (todayPlanDetails.isEmpty()) {
-                // Fallback: lấy theo dayNumber của user
+            if (todayPlanDetails.isEmpty() && contentDays == 0) {
+                // Fallback CHỈ khi plan không có chi tiết gắn utId (dữ liệu cũ). Plan có chi tiết mà
+                // hôm nay trống = NGÀY NGHỈ — không lấy bừa bài cùng số ngày của plan khác.
                 todayPlanDetails = personalizedPlanDetailRepository
                         .findByUser_IdAndDayNumber(userId, currentDay);
             }
@@ -729,7 +752,9 @@ public class DashboardServiceImpl implements DashboardService {
         int weekBurned = burnedByDay.values().stream().mapToInt(Integer::intValue).sum();
 
         // ── 10. Bữa ăn đã ghi trong tuần (theo loại) ─────────────────────
-        int doneBreakfast = 0, doneLunch = 0, doneDinner = 0, doneSnack = 0;
+        // Đếm theo cặp (ngày, loại bữa) KHÔNG trùng: đánh dấu "đã ăn" một bữa trong thực đơn
+        // vừa set was_eaten vừa tạo daily_nutrition_log → trước đây bị cộng 2 lần (2 bữa → 4).
+        java.util.Set<String> eatenSlots = new java.util.HashSet<>();
         // (a) từ personalized_meal_details đã đánh dấu "đã ăn"
         if (activePlanOpt.isPresent() && activePlanOpt.get().getStartDate() != null) {
             PersonalizedNutritionPlan plan = activePlanOpt.get();
@@ -740,19 +765,21 @@ public class DashboardServiceImpl implements DashboardService {
                 if (!Boolean.TRUE.equals(m.getWasEaten()) || m.getMealType() == null) continue;
                 Integer dn = m.getDayNumber();
                 if (dn == null || dn < dayStart || dn > dayEnd) continue;
-                switch (m.getMealType()) {
-                    case BREAKFAST -> doneBreakfast++;
-                    case LUNCH -> doneLunch++;
-                    case DINNER -> doneDinner++;
-                    case SNACK -> doneSnack++;
-                }
+                LocalDate date = plan.getStartDate().plusDays(dn - 1L);
+                eatenSlots.add(date + "|" + m.getMealType().name());
             }
         }
-        // (b) từ daily_nutrition_logs (log thủ công)
+        // (b) từ daily_nutrition_logs (log thủ công + log sinh ra khi đánh dấu bữa đã ăn)
         for (DailyNutritionLog l : dailyNutritionLogRepository
                 .findByUser_IdAndTrackingDateBetween(userId, weekStart7, today)) {
             String mt = l.getMealType() != null ? l.getMealType().toUpperCase() : "";
-            switch (mt) {
+            if (l.getTrackingDate() != null && !mt.isEmpty()) {
+                eatenSlots.add(l.getTrackingDate() + "|" + mt);
+            }
+        }
+        int doneBreakfast = 0, doneLunch = 0, doneDinner = 0, doneSnack = 0;
+        for (String slot : eatenSlots) {
+            switch (slot.substring(slot.indexOf('|') + 1)) {
                 case "BREAKFAST" -> doneBreakfast++;
                 case "LUNCH" -> doneLunch++;
                 case "DINNER" -> doneDinner++;
@@ -774,7 +801,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
 
         // ── 11. Huy hiệu tuần này (chỉ trả huy hiệu ĐÃ đạt, số liệu thật) ──
-        int streakDays = user.getStreakCount() != null ? user.getStreakCount() : 0;
+        int streakDays = computeStreakDays(user.getId());
         List<DashboardDTO.Achievement> achievements = new ArrayList<>();
         if (streakDays >= 3) {
             achievements.add(DashboardDTO.Achievement.builder()
@@ -848,8 +875,8 @@ public class DashboardServiceImpl implements DashboardService {
     public DashboardDTO.AiStatsResponse getAiStats() {
         LocalDate today = LocalDate.now();
         LocalDate monthStart = today.withDayOfMonth(1);
-        ZonedDateTime todayStartZdt = today.atStartOfDay(java.time.ZoneOffset.UTC);
-        ZonedDateTime monthStartZdt = monthStart.atStartOfDay(java.time.ZoneOffset.UTC);
+        ZonedDateTime todayStartZdt = today.atStartOfDay(java.time.ZoneId.systemDefault());
+        ZonedDateTime monthStartZdt = monthStart.atStartOfDay(java.time.ZoneId.systemDefault());
         UserChallenge.UserChallengeStatus pending = UserChallenge.UserChallengeStatus.PENDING;
 
         // ── 1. Meal plan counts (COUNT queries — không load toàn bảng) ──────
@@ -1298,5 +1325,34 @@ public class DashboardServiceImpl implements DashboardService {
                 caloriesGoal.multiply(new BigDecimal("0.50")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
                 caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP),
         };
+    }
+
+    /**
+     * Chuỗi duy trì = số ngày liên tiếp (tính đến hôm nay) có hoạt động: hoàn thành ≥1 bài tập
+     * hoặc ghi log dinh dưỡng. Nếu hôm nay chưa có hoạt động thì chuỗi tính đến hôm qua (vẫn còn
+     * giữ được trong ngày). Trước đây đọc cột users.streak_count — cột này không được code nào
+     * cập nhật nên mọi user luôn hiện 0 ngày.
+     */
+    private int computeStreakDays(Long userId) {
+        if (userId == null) return 0;
+        LocalDate today = LocalDate.now();
+        java.util.Set<LocalDate> active = activeDates(userId);
+        LocalDate day = active.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (active.contains(day)) {
+            streak++;
+            day = day.minusDays(1);
+        }
+        return streak;
+    }
+
+    /** Các ngày có hoạt động (hoàn thành bài tập hoặc ghi log dinh dưỡng) trong 10 năm gần nhất. */
+    private java.util.Set<LocalDate> activeDates(Long userId) {
+        if (userId == null) return java.util.Collections.emptySet();
+        LocalDate since = LocalDate.now().minusYears(10);
+        java.util.Set<LocalDate> active = new java.util.HashSet<>(
+                dailyTrainingLogRepository.findCompletedTrainingDatesSince(userId, since));
+        active.addAll(dailyNutritionLogRepository.findTrackingDatesSince(userId, since));
+        return active;
     }
 }

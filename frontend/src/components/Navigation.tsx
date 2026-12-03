@@ -68,7 +68,8 @@ export default function Navigation() {
             <div className="text-right hidden lg:block">
               <div className="text-white text-xs font-bold font-grotesk uppercase tracking-wider">{userName}</div>
               <div className="text-neutral-500 text-[10px] font-medium uppercase tracking-[0.2em]">
-                {t('nav.operatorId', { id: user?.id.toString().slice(0, 4) })}
+                {/* Trước đây hiện ID tuần tự trong DB ("Mã người dùng: 2") — lộ quy mô user, vô nghĩa với người dùng */}
+                {t('nav.viewProfile')}
               </div>
             </div>
             <div className="w-9 h-9 rounded-xl bg-lime flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">

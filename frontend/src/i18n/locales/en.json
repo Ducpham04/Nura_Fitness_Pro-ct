@@ -17,7 +17,8 @@
     "logbook": "Logbook",
     "profile": "Profile",
     "logout": "Log out",
-    "operatorId": "Operator ID: {{id}}"
+    "operatorId": "Operator ID: {{id}}",
+    "viewProfile": "View profile"
   },
   "dashboard": {
     "syncingProfile": "Syncing User Profile..."

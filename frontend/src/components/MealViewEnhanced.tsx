@@ -1,3 +1,5 @@
+import { daysSinceLocal, localDateKey, parseLocalDate } from '../lib/date';
+import { toast } from 'sonner';
 import { useState, useEffect, useRef, memo, useCallback, type ComponentType } from 'react';
 import {
   Brain, Loader2, Camera, Utensils, ShoppingCart, X,
@@ -176,6 +178,7 @@ const MealCard = ({
         onClick={onSwap}
         disabled={isSwapping || meal.isEaten}
         title="Đổi món khác"
+        aria-label="Đổi món khác"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-slate-400 transition-all hover:bg-slate-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-30"
       >
         {isSwapping
@@ -186,6 +189,9 @@ const MealCard = ({
       {/* Check — chính */}
       <button
         onClick={onCheck}
+        title={meal.isEaten ? 'Bỏ đánh dấu đã ăn' : 'Đánh dấu đã ăn'}
+        aria-label={meal.isEaten ? 'Bỏ đánh dấu đã ăn' : 'Đánh dấu đã ăn'}
+        aria-pressed={!!meal.isEaten}
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-all ${
           meal.isEaten
             ? 'bg-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(13,148,136,0.6)]'
@@ -306,14 +312,14 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const todayPlanDay = (() => {
     if (!planMeta?.startDate) return 1;
     const dur = planMeta.durationDays && planMeta.durationDays > 0 ? planMeta.durationDays : 7;
-    const diff = Math.floor((Date.now() - new Date(planMeta.startDate).getTime()) / 86400000);
+    const diff = daysSinceLocal(planMeta.startDate);
     return (((diff % dur) + dur) % dur) + 1;
   })();
 
   // Map plan day → real date
   const getDayDate = (dayNum: number): Date | null => {
     if (!planMeta?.startDate) return null;
-    const d = new Date(planMeta.startDate);
+    const d = parseLocalDate(planMeta.startDate);
     d.setDate(d.getDate() + dayNum - 1);
     return d;
   };
@@ -352,7 +358,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
       const activeDayPlan: DailyMealPlan = {
         day: dayNumber,
         dayName: `Ngày ${dayNumber}`,
-        date: dayDate.toISOString().split('T')[0],
+        date: localDateKey(dayDate),
         totalCalories: dayCalories, totalPrice: dayCost,
         budget: plan.targetBudgetPerDay,
         breakfast: mapMeals('BREAKFAST'),
@@ -451,7 +457,9 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
         });
         window.dispatchEvent(new CustomEvent('meal-logged'));
       } else if (!res.success) {
-        // Lỗi (vd hết lượt đổi món) → refetch để đồng bộ lại trạng thái thật
+        // Lỗi (hết lượt đổi món, không có món thay thế…) → báo rõ lý do (trước đây im lặng) rồi
+        // refetch để đồng bộ trạng thái thật.
+        toast.error(res.error?.message || 'Chưa đổi được món, thử lại sau nhé');
         await fetchActivePlan(selectedDay);
       }
     } finally {
@@ -513,7 +521,6 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const currentSpent = currentDay?.totalPrice || 0;
   const dailyBudget = weeklyPlan?.dailyBudget || budget;
   const leftBudget = dailyBudget - currentSpent;
-  const needShoppingCount = weeklyPlan?.shoppingList?.length ?? 0;
   const naturalLogTotal = naturalLogResult?.total;
   const naturalLogCalories = toNumber(naturalLogTotal?.calories ?? naturalLogResult?.total_calories);
   const naturalLogProtein = toNumber(naturalLogTotal?.protein_g ?? naturalLogTotal?.protein);

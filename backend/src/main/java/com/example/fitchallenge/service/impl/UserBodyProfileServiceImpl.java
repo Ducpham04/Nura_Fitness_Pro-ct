@@ -146,6 +146,7 @@ public class UserBodyProfileServiceImpl implements UserBodyProfileService {
         r.setGender(p.getGender());
         r.setExperienceLevel(p.getExperienceLevel());
         r.setGoal(p.getGoal());
+        r.setActivityLevel(p.getActivityLevel());
         r.setInjuryNotes(p.getInjuryNotes());
         r.setTargetBudgetPerDay(p.getTargetBudgetPerDay());
         r.setCreatedAt(p.getCreatedAt());

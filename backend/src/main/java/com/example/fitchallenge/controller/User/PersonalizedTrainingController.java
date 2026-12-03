@@ -145,7 +145,17 @@ public class PersonalizedTrainingController {
             }
             Long userId = userService.getUserByEmail(userDetails.getUsername()).getId();
             swapLimitService.ensureAndConsume(userId, SwapLimitService.SwapType.EXERCISE);
-            return ResponseEntity.ok(personalizationService.swapExercise(ppdId, newExerciseId, userId));
+            NotificationResponse res;
+            try {
+                res = personalizationService.swapExercise(ppdId, newExerciseId, userId);
+            } catch (RuntimeException ex) {
+                swapLimitService.refund(userId, SwapLimitService.SwapType.EXERCISE);
+                throw ex;
+            }
+            if (res == null || !res.isSuccess()) {
+                swapLimitService.refund(userId, SwapLimitService.SwapType.EXERCISE); // không đổi được → hoàn lượt
+            }
+            return ResponseEntity.ok(res);
         } catch (QuotaExceededException e) {
             return ResponseEntity.status(429).body(new NotificationResponse(false, e.getMessage()));
         } catch (SecurityException e) {

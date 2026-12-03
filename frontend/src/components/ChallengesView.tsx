@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, useEffect, useMemo, memo, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -179,7 +180,7 @@ const difficultyLabels: Record<string, string> = {
 
 type StatusFilter = 'all' | 'active' | 'joined' | 'upcoming';
 
-function ChallengesView() {
+function ChallengesContent() {
   const { user } = useAuthContext();
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [myChallenges, setMyChallenges] = useState<UserChallenge[]>([]);
@@ -325,7 +326,7 @@ function ChallengesView() {
       submitted,
       userScore: uc?.score ?? challenge.userScore,
       ucId: uc?.id,
-      ends_at: challenge.endsAt || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      ends_at: challenge.endsAt || localDateKey(new Date(Date.now() + 7 * 86400000)),
     };
   });
 
@@ -461,12 +462,13 @@ function ChallengesView() {
 
               <h3 className="font-grotesk font-semibold text-white mb-3">Yêu cầu</h3>
               <div className="space-y-2">
-                {[
-                  ['Bài tập', c.exercise],
-                  ['Số lần tối thiểu', String(c.minReps)],
+                {([
+                  // Thử thách chưa gắn bài/số lần (seed thiếu) → ẩn dòng thay vì hiện "Challenge event" / "0".
+                  c.exercise && c.exercise !== 'Challenge event' ? ['Bài tập', c.exercise] : null,
+                  c.minReps > 0 ? ['Số lần tối thiểu', String(c.minReps)] : null,
                   ['Điểm đạt', `${c.passingScore}%`],
                   ['Kết thúc', new Date(c.ends_at).toLocaleDateString('vi-VN')],
-                ].map(([k, v]) => (
+                ].filter(Boolean) as string[][]).map(([k, v]) => (
                   <div key={k} className="flex justify-between border-b border-white/[0.04] pb-2 last:border-0">
                     <span className="text-neutral-400 text-sm">{k}</span>
                     <span className="text-white text-sm font-medium">{v}</span>
@@ -656,7 +658,7 @@ function ChallengesView() {
               <Icon className={`w-4 h-4 ${color}`} />
             </div>
             <CountUp value={value} className="font-grotesk font-bold text-2xl text-white leading-none" />
-            <div className="text-neutral-600 text-[10px] uppercase tracking-wider mt-1">{label}</div>
+            <div className="text-neutral-400 text-[10px] uppercase tracking-wider mt-1">{label}</div>
           </div>
         ))}
       </motion.div>
@@ -848,6 +850,19 @@ function ChallengesView() {
         </Suspense>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * "Đấu trường" được thiết kế tối (chữ trắng/lime, nhiều thẻ nằm trên ảnh có lớp phủ đen).
+ * Ở giao diện sáng, phần nằm ngoài ảnh mất chữ (trắng trên nền sáng, tương phản ~1.07).
+ * Giữ trang luôn trên nền tối ở mọi chế độ thay vì đổi từng class (dễ hỏng phần chữ trên ảnh).
+ */
+function ChallengesView() {
+  return (
+    <div className="-mx-3 sm:-mx-5 md:-mx-6 -mt-2 px-3 sm:px-5 md:px-6 pt-4 pb-6 min-h-[calc(100dvh-4rem)] bg-[#0a0a0c] text-white">
+      <ChallengesContent />
+    </div>
   );
 }
 

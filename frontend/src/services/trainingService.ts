@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 // Training Service - Java Backend API
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
@@ -176,7 +177,19 @@ class TrainingService {
   }
 
   // Get user training
-  async getUserTraining(userId: number): Promise<UserTraining[]> {
+  // Gộp các lời gọi ĐANG CHẠY cùng lúc (Home + layout + tab gọi song song khi tải trang) thành
+  // 1 request. Không cache sau khi xong: tiến độ plan đổi ngay sau mỗi lần lưu log.
+  private userTrainingInflight = new Map<number, Promise<UserTraining[]>>();
+
+  getUserTraining(userId: number): Promise<UserTraining[]> {
+    const existing = this.userTrainingInflight.get(userId);
+    if (existing) return existing;
+    const p = this.fetchUserTraining(userId).finally(() => this.userTrainingInflight.delete(userId));
+    this.userTrainingInflight.set(userId, p);
+    return p;
+  }
+
+  private async fetchUserTraining(userId: number): Promise<UserTraining[]> {
     const response = await apiClient.get<any>(API_ENDPOINTS.TRAINING.USER_TRAINING(userId));
     if (!response.success || !response.data) return [];
     const data = (response.data as any).data || response.data;
@@ -237,7 +250,7 @@ class TrainingService {
     return Array.isArray(data) ? data : [];
   }
 
-  async startTrainingPlan(planId: number, startDate = new Date().toISOString().split('T')[0]): Promise<ApiResponse<any>> {
+  async startTrainingPlan(planId: number, startDate = localDateKey()): Promise<ApiResponse<any>> {
     return await apiClient.post<any>(
       `${API_ENDPOINTS.TRAINING.PLANS}/${planId}/start`,
       { startDate }

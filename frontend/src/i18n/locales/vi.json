@@ -17,7 +17,8 @@
     "logbook": "Nhật ký",
     "profile": "Hồ sơ",
     "logout": "Đăng xuất",
-    "operatorId": "Mã người dùng: {{id}}"
+    "operatorId": "Mã người dùng: {{id}}",
+    "viewProfile": "Xem hồ sơ"
   },
   "dashboard": {
     "syncingProfile": "Đang đồng bộ hồ sơ..."

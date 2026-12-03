@@ -167,7 +167,7 @@ public class SmartMealPlanService {
 
         Dish currentDish = detail.getDish();
         if (currentDish == null) {
-            throw new IllegalStateException("Meal detail has no associated dish to swap");
+            throw new IllegalStateException("Bữa này không gắn với món trong danh mục nên chưa đổi được.");
         }
 
         NutritionSafetyAdvice safety = safetyAdviceFor(authenticatedUserId);
@@ -180,7 +180,7 @@ public class SmartMealPlanService {
                         || !isUnsafe(d, ingredientNames, safety))
                 .toList();
         if (catalog.size() <= 1) {
-            throw new IllegalStateException("No alternative dishes available for role: " + currentDish.getDishRole());
+            throw new IllegalStateException("Chưa có món khác cùng loại phù hợp để đổi.");
         }
 
         int currentPos = 0;

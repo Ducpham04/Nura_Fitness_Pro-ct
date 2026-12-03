@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, memo, useEffect, useCallback } from 'react';
 import { Plus, Search, AlertTriangle, ShoppingCart, Loader2, Package, X, Check, ChefHat, Sparkles, Flame } from 'lucide-react';
 import { inventoryService, InventoryItem } from '../services/inventoryService';
@@ -75,7 +76,7 @@ function InventoryView() {
     if (!user?.id || addItems.length === 0) return;
     setSaving(true);
     try {
-      const expiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const expiry = localDateKey(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
       // Thêm tuần tự từng nguyên liệu vào kho
       for (const it of addItems) {
         await inventoryService.addItem(user.id, {

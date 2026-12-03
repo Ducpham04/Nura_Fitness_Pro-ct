@@ -182,7 +182,15 @@ public class PersonalizedNutritionPlanController {
                 request.targetFat,
                 request.aiContext
             );
-            return ResponseEntity.ok(plan);
+            // Không trả thẳng entity: quan hệ lazy (user) là proxy Hibernate → Jackson lỗi 500
+            // dù plan đã được lưu. Trả tóm tắt đủ để client thêm bữa (POST /{planId}/meals).
+            java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("id", plan.getPnpId());
+            body.put("pnpId", plan.getPnpId());
+            body.put("startDate", plan.getStartDate());
+            body.put("endDate", plan.getEndDate());
+            body.put("status", plan.getStatus());
+            return ResponseEntity.ok(body);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(createErrorResponse(e.getMessage()));
         }
@@ -244,8 +252,14 @@ public class PersonalizedNutritionPlanController {
             }
             Long authenticatedUserId = userService.getUserByEmail(userDetails.getUsername()).getId();
             swapLimitService.ensureAndConsume(authenticatedUserId, com.example.fitchallenge.service.SwapLimitService.SwapType.MEAL);
-            com.example.fitchallenge.Entity.PersonalizedMealDetail updated =
-                    smartMealPlanService.swapMealDish(mealDetailId, authenticatedUserId);
+            com.example.fitchallenge.Entity.PersonalizedMealDetail updated;
+            try {
+                updated = smartMealPlanService.swapMealDish(mealDetailId, authenticatedUserId);
+            } catch (RuntimeException ex) {
+                // Không đổi được (không có món thay thế, không có quyền…) → hoàn lượt đã trừ
+                swapLimitService.refund(authenticatedUserId, com.example.fitchallenge.service.SwapLimitService.SwapType.MEAL);
+                throw ex;
+            }
             return ResponseEntity.ok(new NotificationResponse(true, "Dish swapped successfully", toMealDetailResponse(updated)));
         } catch (com.example.fitchallenge.exception.QuotaExceededException e) {
             return ResponseEntity.status(429).body(new NotificationResponse(false, e.getMessage()));

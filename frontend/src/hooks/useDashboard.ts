@@ -37,12 +37,12 @@ export function useDashboard(): UseDashboardReturn {
       const response = await userService.getDashboardData(user.id);
 
       if (response.success && response.data) {
-        const todayWorkouts = await userService.getTodayWorkouts(user.id);
+        // Dùng thẳng todayWorkouts của backend (đã tính đúng ngày trong plan theo chu kỳ).
+        // Trước đây ghi đè bằng userService.getTodayWorkouts: lấy plan active CŨ NHẤT + gom cả log
+        // giữ chỗ NOT_STARTED của mọi ngày → "bài hôm nay" ở Home/AI Coach là bài bất kỳ trong lịch,
+        // và tốn thêm 2 request mỗi lần tải dashboard.
         lastFetchRef.current = Date.now();
-        setData({
-          ...response.data,
-          todayWorkouts,
-        });
+        setData(response.data);
       } else {
         const message = response.error?.message || 'Failed to load dashboard data';
         console.warn('[Dashboard] API failed:', message);
@@ -73,7 +73,14 @@ export function useDashboard(): UseDashboardReturn {
       fetchData();
     };
     window.addEventListener('workout-completed', onWorkoutCompleted);
-    return () => window.removeEventListener('workout-completed', onWorkoutCompleted);
+    // Cân nặng đổi → mục tiêu kcal/BMR đổi; ghi/bỏ bữa → kcal nạp đổi. Trước đây Home giữ số cũ.
+    window.addEventListener('body-metric-updated', onWorkoutCompleted);
+    window.addEventListener('meal-logged', onWorkoutCompleted);
+    return () => {
+      window.removeEventListener('workout-completed', onWorkoutCompleted);
+      window.removeEventListener('body-metric-updated', onWorkoutCompleted);
+      window.removeEventListener('meal-logged', onWorkoutCompleted);
+    };
   }, [fetchData]);
 
   // Refresh khi user quay lại tab (chuyển từ WorkoutTab → Dashboard).
