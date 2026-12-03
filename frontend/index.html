@@ -5,6 +5,11 @@
     <!-- Google tag (gtag.js) — Google Analytics + xác minh Search Console -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-9GHVMTMD93"></script>
     <script>
+      // Không ghi analytics ở môi trường dev/test (localhost, *.test, prerender lúc build) — trước đây
+      // mọi lần chạy local đều gửi page_view vào số liệu thật. Giữ thẻ để Search Console xác minh.
+      if (/^(localhost|127\.0\.0\.1|\[::1\])$|\.(test|localhost)$/.test(location.hostname)) {
+        window['ga-disable-G-9GHVMTMD93'] = true;
+      }
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
