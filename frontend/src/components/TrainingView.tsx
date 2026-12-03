@@ -6,10 +6,8 @@ import {
   VolumeX,
   Loader2,
   Dumbbell,
-  Shield,
   Timer,
   Flame,
-  RotateCcw,
   Video,
   ChevronLeft,
   ChevronRight,
@@ -21,11 +19,9 @@ import { nutritionService, type DailyNutritionPoint } from '../services/nutritio
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import CyberpunkWorkoutModal from './CyberpunkWorkoutModal';
-import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { useDashboard } from '../hooks/useDashboard';
-import { Sparkles } from 'lucide-react';
 import EmptySchedule from './training/EmptySchedule';
 import TransitionOverlay, { type WorkoutTransition } from './training/TransitionOverlay';
 import CoachTipCard from './training/CoachTipCard';
@@ -36,6 +32,8 @@ import NextWeekCard from './training/NextWeekCard';
 import MonthCalendar from './training/MonthCalendar';
 import PlanStatsSection from './training/PlanStatsSection';
 import BodyReportSection from './training/BodyReportSection';
+import TrainingHero from './training/TrainingHero';
+import WorkoutQueue from './training/WorkoutQueue';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -47,8 +45,6 @@ import {
   formatDateKey,
   formatShortDate,
   sparklinePoints,
-  difficultyTone,
-  formatEnumLabel,
   translateMuscle,
   translateMovement,
   displayPlanName,
@@ -1247,123 +1243,30 @@ function TrainingView() {
       )}
 
       {/* ── Training report hero ── */}
-      <div className="overflow-hidden rounded-[18px] border border-teal-100 bg-[linear-gradient(135deg,#ffffff_0%,#f5fffb_52%,#fff7ed_100%)] dark:border-teal-400/20 dark:bg-[linear-gradient(135deg,#111827_0%,#0f1f24_52%,#17140f_100%)]">
-        <div className="flex items-center justify-between gap-3 border-b border-teal-100/80 px-5 py-4">
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">Báo cáo luyện tập</p>
-            <h2 className="mt-1 truncate font-grotesk text-xl font-bold text-slate-950">
-              {activePlan?.name ? displayPlanName(activePlan.name) : 'Kế hoạch tập cá nhân'}
-            </h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {canShowAiUsage && (
-              <AiUsageBadge usage={usage} actionCost={5} onUpgradeClick={() => setUpgradeModalOpen(true)} />
-            )}
-            {activePlan && (
-              <button
-                onClick={() => {
-                  if (window.confirm('Tạo lại kế hoạch sẽ thay thế kế hoạch tập hiện tại bằng kế hoạch AI mới. Tiến độ của kế hoạch cũ sẽ không còn hiển thị. Bạn chắc chắn?')) {
-                    setAiPlanModalOpen(true);
-                  }
-                }}
-                title="Tạo lại kế hoạch bằng AI"
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-100"
-              >
-                <Sparkles className="h-3.5 w-3.5" /> Tạo lại
-              </button>
-            )}
-            <button
-              onClick={loadTrainingSchedule}
-              title="Tải lại lịch tập"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-teal-800 transition-colors hover:border-teal-200 hover:bg-teal-50"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-
-        <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_minmax(280px,0.85fr)]">
-          <div className="p-5 sm:p-6">
-            <p className="mb-2 text-xs font-bold text-slate-700">
-              {selectedDayIsRest ? 'Ngày phục hồi' : focusExercise?.done ? 'Bài đã hoàn thành' : 'Bài tiếp theo'}
-            </p>
-            <div className="flex items-start gap-4">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-                {focusExercise?.imageUrl ? (
-                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <Dumbbell className="h-6 w-6 text-slate-600" />
-                  </div>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="font-grotesk text-2xl font-bold leading-tight text-slate-950 sm:text-3xl">
-                  {focusExercise?.name || 'Tạo lịch tập hôm nay'}
-                </h3>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold">
-                  <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">{readinessSummary}</span>
-                  {focusExercise && <span className="rounded-full bg-teal-50 px-2.5 py-1 text-teal-800 ring-1 ring-teal-200">{focusExercise.sets}</span>}
-                  {focusExercise?.restTime && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">Nghỉ {formatDuration(focusExercise.restTime)}</span>}
-                  {focusMuscle && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-800">{focusMuscle}</span>}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="text-sm text-slate-700">
-                <span className="font-bold text-slate-950">Đang tập:</span>{' '}
-                {topPlanMuscles.length ? topPlanMuscles.map(([name]) => name).slice(0, 3).join(' · ') : 'Toàn thân'}
-              </div>
-              <button
-                type="button"
-                onClick={guidePrimaryAction}
-                disabled={!!activePlan && scheduleExercises.length > 0 && !nextExercise}
-                className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 text-sm font-bold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {scheduleExercises.length > 0 && nextExercise?.done ? <RotateCcw className="h-4 w-4" /> : <Play className="h-4 w-4" fill="currentColor" />}
-                {guidePrimaryLabel}
-              </button>
-            </div>
-          </div>
-
-          <div className="border-t border-teal-100/80 bg-white/70 p-5 dark:border-teal-400/15 dark:bg-[#0f141c] lg:border-l lg:border-t-0">
-            <div className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
-              <div className="relative h-28">
-                {focusExercise?.imageUrl ? (
-                  <img src={focusExercise.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-[linear-gradient(135deg,#ccfbf1,#fff7ed)] dark:bg-[linear-gradient(135deg,#0f2a28,#1f1a12)]">
-                    <Dumbbell className="h-10 w-10 text-teal-700" />
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(15,118,110,0.82)_0%,rgba(15,118,110,0.45)_60%,rgba(15,118,110,0.12)_100%)]" />
-                <div className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
-                  {selectedDayIsRest ? 'Recovery' : `Ngày ${selectedDay}`}
-                </div>
-                <div className="absolute bottom-3 left-3 max-w-[72%]">
-                  <p className="font-grotesk text-lg font-bold leading-tight text-white drop-shadow-sm">
-                    {selectedDayIsRest ? 'Giữ nhịp phục hồi' : 'Sẵn sàng cho buổi tập'}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-              {[
-                { label: 'Tuần', value: `${activePlan?.weekNumber || 1}/${activePlan?.totalWeeks || totalWeeksCount}` },
-                { label: 'Tiến độ', value: `${planCompletion}%` },
-                { label: 'Còn lại', value: `${remainingExercises} bài` },
-                { label: 'Kcal hôm nay', value: `${totalCalories}` },
-              ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl border border-slate-200 bg-white px-3 py-2">
-                  <p className="text-[11px] font-semibold text-slate-700">{label}</p>
-                  <p className="mt-1 font-grotesk text-lg font-bold text-slate-950">{value}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
+      <TrainingHero
+        planName={activePlan?.name}
+        hasPlan={!!activePlan}
+        weekNumber={activePlan?.weekNumber || 1}
+        totalWeeks={activePlan?.totalWeeks || totalWeeksCount}
+        canShowAiUsage={!!canShowAiUsage}
+        usage={usage}
+        onUpgradeClick={() => setUpgradeModalOpen(true)}
+        onRegeneratePlan={() => setAiPlanModalOpen(true)}
+        onReload={loadTrainingSchedule}
+        selectedDay={selectedDay}
+        selectedDayIsRest={selectedDayIsRest}
+        focusExercise={focusExercise}
+        focusMuscle={focusMuscle}
+        readinessSummary={readinessSummary}
+        topPlanMuscles={topPlanMuscles}
+        hasSchedule={scheduleExercises.length > 0}
+        nextExercise={nextExercise}
+        guidePrimaryLabel={guidePrimaryLabel}
+        guidePrimaryAction={guidePrimaryAction}
+        planCompletion={planCompletion}
+        remainingExercises={remainingExercises}
+        totalCalories={totalCalories}
+      />
 
       {/* ── Kiến thức buổi tập + cảnh báo y khoa (sau khi tạo plan) ── */}
       {planInsight && (planInsight.rationale || planInsight.disclaimer || planInsight.notes.length > 0) && (
@@ -1420,166 +1323,17 @@ function TrainingView() {
           />
 
           {/* Workout queue */}
-          <div className="grid gap-4">
-            <div className="overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
-              <div className="border-b border-slate-200 bg-white px-5 py-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">Thứ tự bài tập</p>
-                    <h3 className="mt-1 font-grotesk text-base font-bold leading-tight text-slate-950">
-                      {formatSelectedDayLabel(selectedDay)}
-                      {selectedDayIsRest && <span className="ml-2 font-normal text-slate-700">· Nghỉ</span>}
-                    </h3>
-                  </div>
-                  {!selectedDayIsRest && (
-                    <div className="shrink-0 text-right">
-                      <div className="font-grotesk text-2xl font-bold leading-none text-teal-700">{visibleProgressPercent}%</div>
-                      <p className="mt-1 text-[11px] font-semibold text-slate-700">hoàn thành</p>
-                    </div>
-                  )}
-                </div>
-
-                {!selectedDayIsRest && (
-                  <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="font-semibold text-slate-950">{visibleExercises.length} bài</span>
-                      <span className="text-slate-700"> trong buổi</span>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="font-semibold text-slate-950">~{selectedDayMinutes || visibleExercises.length * 6} phút</span>
-                      <span className="text-slate-700"> ước tính</span>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 truncate">
-                      <span className="font-semibold text-slate-950">Trọng tâm </span>
-                      <span className="text-slate-700">{selectedDayMuscles.slice(0, 2).join(', ') || 'Toàn thân'}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {selectedDayIsRest ? (
-                <div className="p-5">
-                  <div className="flex items-start gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
-                    <Shield className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
-                    <div>
-                      <h4 className="text-sm font-semibold text-blue-950">Ngày nghỉ phục hồi</h4>
-                      <p className="mt-1 text-xs leading-relaxed text-blue-800">
-                        Không có bài chính. Ưu tiên đi bộ nhẹ, mobility hoặc stretching 10–20 phút.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="divide-y divide-slate-100">
-                  {visibleExercises.map((ex, index) => (
-                    <div
-                      key={ex.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => ex.done ? replayExercise(ex) : startSession(ex)}
-                      onKeyDown={e => e.key === 'Enter' && (ex.done ? replayExercise(ex) : startSession(ex))}
-                      className={`group relative w-full cursor-pointer px-4 py-4 text-left transition-colors sm:px-5 ${
-                        activeExercise?.id === ex.id
-                          ? 'bg-teal-50 ring-1 ring-teal-200'
-                          : 'bg-white hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                        <div className="relative">
-                          <div className="h-12 w-12 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                            {ex.imageUrl ? (
-                              <img src={ex.imageUrl} alt="" className="h-full w-full object-cover" onError={handleExerciseImgError} />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center">
-                                <Dumbbell className="h-5 w-5 text-slate-600" />
-                              </div>
-                            )}
-                          </div>
-                          <div className={`absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-lg text-[10px] font-bold ring-2 ring-white ${
-                            ex.done
-                              ? 'bg-emerald-600 text-white'
-                              : activeExercise?.id === ex.id
-                                ? 'bg-teal-700 text-white'
-                                : 'bg-slate-900 text-white'
-                          }`}>
-                            {ex.done ? <Check className="h-3.5 w-3.5" /> : index + 1}
-                          </div>
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className={`text-sm font-bold ${ex.done ? 'text-slate-700 line-through' : 'text-slate-950'}`}>
-                              {ex.name}
-                            </span>
-                            {ex.difficulty && (
-                              <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${difficultyTone(ex.difficulty)}`}>
-                                {ex.difficulty}
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            {ex.muscle && (
-                              <span className="inline-flex items-center gap-1 rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-200">
-                                <Dumbbell className="h-2.5 w-2.5" /> {translateMuscle(ex.muscle)}
-                              </span>
-                            )}
-                            {ex.secondaryMuscles?.slice(0, 2).map(m => (
-                              <span key={m} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                                {translateMuscle(m)}
-                              </span>
-                            ))}
-                            {ex.exerciseType && (
-                              <span className="text-[10px] font-medium text-slate-700">{formatEnumLabel(ex.exerciseType)}</span>
-                            )}
-                          </div>
-                          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-700">
-                            <span className="font-bold text-slate-950">{ex.sets}</span>
-                            <span>·</span>
-                            <span>Nghỉ {formatDuration(ex.restTime)}</span>
-                            <span>·</span>
-                            <span>{ex.estimatedCalories || 0} kcal</span>
-                            {ex.recommendedWeight && (
-                              <>
-                                <span>·</span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-teal-800"><Dumbbell className="h-2.5 w-2.5" /> {ex.recommendedWeight}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-
-                        {ex.done ? (
-                          <button
-                            onClick={e => { e.stopPropagation(); replayExercise(ex); }}
-                            title="Làm lại bài này"
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-teal-800 transition hover:border-teal-200 hover:bg-teal-50"
-                          >
-                            <RotateCcw className="h-4 w-4" />
-                          </button>
-                        ) : activeExercise?.id === ex.id ? (
-                          <button
-                            onClick={e => { e.stopPropagation(); startSession(ex); }}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white transition hover:bg-teal-800"
-                            title="Bắt đầu bài này"
-                          >
-                            <Play className="h-4 w-4" fill="currentColor" />
-                          </button>
-                        ) : (
-                          <button
-                            onClick={e => { e.stopPropagation(); startSession(ex); }}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-teal-800 transition hover:border-teal-200 hover:bg-teal-50"
-                            title="Bắt đầu bài này"
-                          >
-                            <ChevronRight className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-          </div>
+          <WorkoutQueue
+            selectedDayLabel={formatSelectedDayLabel(selectedDay)}
+            selectedDayIsRest={selectedDayIsRest}
+            selectedDayMinutes={selectedDayMinutes}
+            selectedDayMuscles={selectedDayMuscles}
+            visibleExercises={visibleExercises}
+            visibleProgressPercent={visibleProgressPercent}
+            activeExerciseId={activeExercise?.id}
+            startSession={startSession}
+            replayExercise={replayExercise}
+          />
 
       {!loading && scheduleExercises.length > 0 && (
         <PlanStatsSection
