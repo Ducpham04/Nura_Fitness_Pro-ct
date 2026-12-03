@@ -440,6 +440,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .currentExp(currentExp)
                 .nextLevelExp(nextLevelExp)
                 .streakDays(computeStreakDays(user.getId()))
+                .totalActiveDays(activeDates(user.getId()).size())
                 .build();
 
         // ── 2. Nutrition — đọc từ personalized_meal_details (was_eaten=true) ──
@@ -1319,10 +1320,7 @@ public class DashboardServiceImpl implements DashboardService {
     private int computeStreakDays(Long userId) {
         if (userId == null) return 0;
         LocalDate today = LocalDate.now();
-        LocalDate since = today.minusDays(400);
-        java.util.Set<LocalDate> active = new java.util.HashSet<>(
-                dailyTrainingLogRepository.findCompletedTrainingDatesSince(userId, since));
-        active.addAll(dailyNutritionLogRepository.findTrackingDatesSince(userId, since));
+        java.util.Set<LocalDate> active = activeDates(userId);
         LocalDate day = active.contains(today) ? today : today.minusDays(1);
         int streak = 0;
         while (active.contains(day)) {
@@ -1330,5 +1328,15 @@ public class DashboardServiceImpl implements DashboardService {
             day = day.minusDays(1);
         }
         return streak;
+    }
+
+    /** Các ngày có hoạt động (hoàn thành bài tập hoặc ghi log dinh dưỡng) trong 10 năm gần nhất. */
+    private java.util.Set<LocalDate> activeDates(Long userId) {
+        if (userId == null) return java.util.Collections.emptySet();
+        LocalDate since = LocalDate.now().minusYears(10);
+        java.util.Set<LocalDate> active = new java.util.HashSet<>(
+                dailyTrainingLogRepository.findCompletedTrainingDatesSince(userId, since));
+        active.addAll(dailyNutritionLogRepository.findTrackingDatesSince(userId, since));
+        return active;
     }
 }

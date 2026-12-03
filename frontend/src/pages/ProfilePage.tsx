@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { goalLabel } from '../lib/goalLabel';
 import {
   LogOut, User, Target, Award, Flame, Dumbbell,
   TrendingUp, Scale, Loader2, ChevronRight,
@@ -14,14 +15,6 @@ import { userService } from '../services/userService';
 import { useDashboard } from '../hooks/useDashboard';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { AiUpgradeModal } from '../components/AiUpgradeModal';
-
-const GOAL_LABELS: Record<string, string> = {
-  weight_loss: 'Giảm mỡ',
-  muscle_gain: 'Tăng cơ',
-  maintenance: 'Duy trì',
-  endurance: 'Sức bền',
-  strength: 'Sức mạnh',
-};
 
 const LEVEL_LABELS: Record<string, string> = {
   beginner: 'Người mới',
@@ -201,7 +194,7 @@ export default function ProfilePage() {
   const nextExp = dashData?.userSummary?.nextLevelExp || 100;
   const caloriesBurned = dashData?.stats?.caloriesBurned || 0;
   const completedToday = dashData?.stats?.completedWorkoutsToday || 0;
-  const goalLabel = GOAL_LABELS[bodyProfile?.goal || ''] || bodyProfile?.goal || '—';
+  const goalText = goalLabel(bodyProfile?.goal);
   const levelLabel = LEVEL_LABELS[bodyProfile?.experienceLevel || ''] || bodyProfile?.experienceLevel || '—';
   const isPro = usage?.packageCode === 'PRO' || usage?.packageCode === 'PLUS';
   // Tổng ngày hoạt động: dùng số thật nếu BE có, không thì fallback streak
@@ -268,7 +261,7 @@ export default function ProfilePage() {
               )}
             </div>
             <p className="text-slate-500 text-[13px] mt-1 truncate">
-              Mục tiêu: <span className="font-semibold text-slate-700">{goalLabel}{levelLabel !== '—' ? ` · ${levelLabel}` : ''}</span>
+              Mục tiêu: <span className="font-semibold text-slate-700">{goalText}{levelLabel !== '—' ? ` · ${levelLabel}` : ''}</span>
             </p>
             {memberSince && (
               <p className="text-slate-400 text-[11px] mt-0.5">Thành viên từ {memberSince}</p>
@@ -353,7 +346,7 @@ export default function ProfilePage() {
           </span>
           <h3 className="text-sm font-bold text-slate-900">Mục tiêu hiện tại</h3>
         </div>
-        <p className="text-[15px] font-bold text-slate-800">{goalLabel}</p>
+        <p className="text-[15px] font-bold text-slate-800">{goalText}</p>
         <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
           <span>Tiến độ EXP cấp độ</span>
           <span className="font-semibold text-teal-600">Lv.{level} → {level + 1}</span>

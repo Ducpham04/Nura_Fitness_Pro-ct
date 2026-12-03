@@ -364,6 +364,8 @@ public class DashboardDTO {
         private Integer currentExp;
         private Integer nextLevelExp;
         private Integer streakDays;
+        /** Tổng số ngày (mọi thời điểm) có hoàn thành bài tập hoặc ghi log dinh dưỡng. */
+        private Integer totalActiveDays;
     }
 
     @Data

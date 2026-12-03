@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { normalizeActivityLevel } from '../lib/bodyMetrics';
 import { ArrowLeft, Loader2, Check, Scale, Activity, User, Target, Wallet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuthContext } from '../context/AuthContext';
@@ -45,9 +46,13 @@ export default function ProfileEditPage() {
         ]);
         if (!mounted) return;
         const b = body as any;
-        // Mức vận động: nguồn thật là HealthProfile.dailyActivityLevel (từ onboarding)
-        const rawActivity = ((health as any)?.dailyActivityLevel || '').toLowerCase();
-        const knownActivity = ACTIVITY_OPTIONS.some(o => o.id === rawActivity) ? rawActivity : '';
+        // Mức vận động: body profile (nguồn backend dùng tính kcal) → HealthProfile (onboarding).
+        // DB lưu dạng "lightly_active"/"moderately_active" → chuẩn hoá về id của ACTIVITY_OPTIONS;
+        // trước đây so khớp thẳng nên user gần như không bao giờ thấy lựa chọn hiện tại được chọn.
+        const rawActivity = b?.activityLevel || (health as any)?.dailyActivityLevel || '';
+        const normalized = rawActivity ? normalizeActivityLevel(rawActivity) : '';
+        const mapped = normalized === 'extra' ? 'very' : normalized;
+        const knownActivity = ACTIVITY_OPTIONS.some(o => o.id === mapped) ? mapped : '';
         if (b) {
           setForm({
             age: b.age?.toString() || '',

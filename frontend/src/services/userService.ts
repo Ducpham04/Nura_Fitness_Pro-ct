@@ -42,6 +42,8 @@ export interface DashboardData {
     currentExp: number;
     nextLevelExp: number;
     streakDays: number;
+    /** Tổng ngày có hoạt động (tập xong bài hoặc ghi bữa ăn). */
+    totalActiveDays?: number;
   };
   stats: {
     caloriesConsumed: number;

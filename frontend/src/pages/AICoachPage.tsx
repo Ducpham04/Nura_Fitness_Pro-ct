@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { goalLabel } from '../lib/goalLabel';
 import { Brain, Send, Zap, Sparkles, ChevronRight, Dumbbell, Flame, Star, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuthContext } from '../context/AuthContext';
@@ -16,14 +17,6 @@ interface Message {
   timestamp: Date;
   type?: 'text' | 'analysis';
 }
-
-const GOAL_LABELS: Record<string, string> = {
-  weight_loss: 'Giảm mỡ',
-  muscle_gain: 'Tăng cơ',
-  maintenance: 'Duy trì',
-  endurance: 'Sức bền',
-  strength: 'Sức mạnh',
-};
 
 function recoveryLabel(rec?: string) {
   const r = (rec || '').toLowerCase();
@@ -60,7 +53,7 @@ export default function AICoachPage() {
     let mounted = true;
     userService.getBodyProfile().then((b: any) => {
       if (!mounted || !b?.goal) return;
-      setGoalText(GOAL_LABELS[b.goal] || b.goal);
+      setGoalText(goalLabel(b.goal, b.goal));
     }).catch(() => {});
     return () => { mounted = false; };
   }, [user?.id]);
