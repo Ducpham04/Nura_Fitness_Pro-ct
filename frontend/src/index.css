@@ -1401,3 +1401,8 @@ html.dark {
     color: var(--color-lime);
   }
 }
+
+/* Chữ phụ slate-400 (#94a3b8) chỉ đạt ~2.5:1 trên nền trắng — khó đọc ở cỡ 10-11px dùng khắp
+   app (giờ, giá, "/ 1.710", nhãn phụ). Ở giao diện sáng đậm lên #6b7a90 (~4.3:1), vẫn nhạt hơn
+   slate-500 để giữ thứ bậc. Giao diện tối giữ ánh xạ riêng (html.dark .text-slate-400). */
+html:not(.dark) .text-slate-400 { color: #6b7a90; }

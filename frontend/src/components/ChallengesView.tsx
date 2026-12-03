@@ -179,7 +179,7 @@ const difficultyLabels: Record<string, string> = {
 
 type StatusFilter = 'all' | 'active' | 'joined' | 'upcoming';
 
-function ChallengesView() {
+function ChallengesContent() {
   const { user } = useAuthContext();
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [myChallenges, setMyChallenges] = useState<UserChallenge[]>([]);
@@ -657,7 +657,7 @@ function ChallengesView() {
               <Icon className={`w-4 h-4 ${color}`} />
             </div>
             <CountUp value={value} className="font-grotesk font-bold text-2xl text-white leading-none" />
-            <div className="text-neutral-600 text-[10px] uppercase tracking-wider mt-1">{label}</div>
+            <div className="text-neutral-400 text-[10px] uppercase tracking-wider mt-1">{label}</div>
           </div>
         ))}
       </motion.div>
@@ -849,6 +849,19 @@ function ChallengesView() {
         </Suspense>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * "Đấu trường" được thiết kế tối (chữ trắng/lime, nhiều thẻ nằm trên ảnh có lớp phủ đen).
+ * Ở giao diện sáng, phần nằm ngoài ảnh mất chữ (trắng trên nền sáng, tương phản ~1.07).
+ * Giữ trang luôn trên nền tối ở mọi chế độ thay vì đổi từng class (dễ hỏng phần chữ trên ảnh).
+ */
+function ChallengesView() {
+  return (
+    <div className="-mx-3 sm:-mx-5 md:-mx-6 -mt-2 px-3 sm:px-5 md:px-6 pt-4 pb-6 min-h-[calc(100dvh-4rem)] bg-[#0a0a0c] text-white">
+      <ChallengesContent />
+    </div>
   );
 }
 

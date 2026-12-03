@@ -112,18 +112,18 @@ export default function LogbookPage() {
       {/* Header */}
       <div className="flex items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-lime mb-1">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-acc mb-1">
             <History className="w-3.5 h-3.5" /> Nhật ký
           </div>
-          <h1 className="font-grotesk font-bold italic uppercase text-xl sm:text-2xl text-white leading-none tracking-tight">Lịch sử tập luyện</h1>
-          <p className="text-neutral-500 text-xs mt-0.5">
+          <h1 className="font-grotesk font-bold italic uppercase text-xl sm:text-2xl text-slate-900 leading-none tracking-tight">Lịch sử tập luyện</h1>
+          <p className="text-slate-500 text-xs mt-0.5">
             {sessionDates.size} buổi · {completedLogs.length} bài đã hoàn thành
           </p>
         </div>
         <button
           onClick={loadLogs}
           disabled={loading}
-          className="w-9 h-9 rounded-xl border border-white/[0.08] bg-white/[0.03] text-neutral-400 hover:text-white flex items-center justify-center transition-colors disabled:opacity-50"
+          className="w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-900 flex items-center justify-center transition-colors disabled:opacity-50"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
@@ -132,15 +132,15 @@ export default function LogbookPage() {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Tuần này', value: thisWeekSessions, sub: 'buổi', icon: TrendingUp, color: 'text-lime' },
+          { label: 'Tuần này', value: thisWeekSessions, sub: 'buổi', icon: TrendingUp, color: 'text-acc' },
           { label: 'Tổng buổi', value: sessionDates.size, sub: `${completedLogs.length} bài`, icon: Check, color: 'text-blue-400' },
-          { label: 'Calories đốt', value: totalKcal > 1000 ? `${(totalKcal/1000).toFixed(1)}k` : totalKcal, sub: 'kcal', icon: Flame, color: 'text-orange-400' },
+          { label: 'Calories đốt', value: totalKcal > 1000 ? `${(totalKcal/1000).toFixed(1)}k` : totalKcal, sub: 'kcal', icon: Flame, color: 'text-orange-600' },
         ].map(({ label, value, sub, icon: Icon, color }) => (
-          <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 text-center">
+          <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 text-center">
             <Icon className={`w-4 h-4 ${color} mx-auto mb-2`} />
-            <div className="font-grotesk font-bold text-xl text-white">{value}</div>
-            <div className="text-neutral-600 text-[10px] uppercase tracking-wider mt-0.5">{label}</div>
-            <div className="text-neutral-700 text-[11px]">{sub}</div>
+            <div className="font-grotesk font-bold text-xl text-slate-900">{value}</div>
+            <div className="text-slate-500 text-[10px] uppercase tracking-wider mt-0.5">{label}</div>
+            <div className="text-slate-500 text-[11px]">{sub}</div>
           </div>
         ))}
       </div>
@@ -153,8 +153,8 @@ export default function LogbookPage() {
             onClick={() => setActiveFilter(f)}
             className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all border ${
               activeFilter === f
-                ? 'bg-lime/15 border-lime/30 text-lime'
-                : 'border-white/[0.08] text-neutral-500 hover:text-white bg-white/[0.03]'
+                ? 'bg-acc-soft border-acc text-acc'
+                : 'border-slate-200 text-slate-500 hover:text-slate-900 bg-white'
             }`}
           >
             {f === 'all' ? 'Tất cả' : 'Đã hoàn thành'}
@@ -165,14 +165,14 @@ export default function LogbookPage() {
       {/* Log list */}
       {loading ? (
         <div className="flex justify-center py-16">
-          <Loader2 className="w-8 h-8 text-lime animate-spin" />
+          <Loader2 className="w-8 h-8 text-acc animate-spin" />
         </div>
       ) : grouped.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-12 text-center">
-          <Dumbbell className="w-10 h-10 text-neutral-700 mx-auto mb-4" />
-          <h3 className="text-white font-semibold mb-2">Chưa có nhật ký nào</h3>
-          <p className="text-neutral-500 text-sm mb-6">Hoàn thành bài tập đầu tiên để bắt đầu ghi nhật ký.</p>
-          <Link to="/dashboard/workout" className="btn-lime px-5 py-2.5 text-sm font-bold inline-flex items-center gap-2">
+        <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+          <Dumbbell className="w-10 h-10 text-slate-500 mx-auto mb-4" />
+          <h3 className="text-slate-900 font-semibold mb-2">Chưa có nhật ký nào</h3>
+          <p className="text-slate-500 text-sm mb-6">Hoàn thành bài tập đầu tiên để bắt đầu ghi nhật ký.</p>
+          <Link to="/dashboard/workout" className="btn-acc px-5 py-2.5 text-sm font-bold inline-flex items-center gap-2">
             <Dumbbell className="w-4 h-4" /> Bắt đầu tập
           </Link>
         </div>
@@ -182,53 +182,53 @@ export default function LogbookPage() {
             <div key={date}>
               {/* Date header */}
               <div className="flex items-center gap-2 mb-2">
-                <Calendar className="w-3.5 h-3.5 text-neutral-600" />
-                <span className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
+                <Calendar className="w-3.5 h-3.5 text-slate-500" />
+                <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                   {formatDate(date)}
                 </span>
-                <div className="flex-1 h-px bg-white/[0.05]" />
-                <span className="text-[10px] text-neutral-700">
+                <div className="flex-1 h-px bg-slate-100" />
+                <span className="text-[10px] text-slate-500">
                   {items.filter(i => i.status === 'completed').length}/{items.length}
                 </span>
               </div>
 
               {/* Log items */}
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] divide-y divide-white/[0.04] overflow-hidden">
+              <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
                 {items.map(log => (
                   <div key={log.id} className="flex items-center gap-3 px-4 py-3.5">
                     {/* Status icon */}
                     <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                       log.status === 'completed'
-                        ? 'bg-lime/10 border border-lime/20'
+                        ? 'bg-acc-soft border border-acc'
                         : log.status === 'in_progress'
                         ? 'bg-blue-400/10 border border-blue-400/20'
-                        : 'bg-white/[0.05] border border-white/[0.07]'
+                        : 'bg-slate-50 border border-slate-200'
                     }`}>
                       {log.status === 'completed'
-                        ? <Check className="w-4 h-4 text-lime" />
-                        : <Dumbbell className="w-4 h-4 text-neutral-500" />}
+                        ? <Check className="w-4 h-4 text-acc" />
+                        : <Dumbbell className="w-4 h-4 text-slate-500" />}
                     </div>
 
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-semibold truncate ${
-                        log.status === 'completed' ? 'text-white' : 'text-neutral-500'
+                        log.status === 'completed' ? 'text-slate-900' : 'text-slate-500'
                       }`}>
                         {log.exerciseName}
                       </p>
                       <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                         {log.sets && log.reps && (
-                          <span className="text-[10px] text-neutral-500 font-semibold">
+                          <span className="text-[10px] text-slate-500 font-semibold">
                             {log.sets}×{log.reps}
                           </span>
                         )}
                         {log.durationMinutes && (
-                          <span className="text-[10px] text-neutral-600 flex items-center gap-0.5">
+                          <span className="text-[10px] text-slate-500 flex items-center gap-0.5">
                             <Clock className="w-2.5 h-2.5" />{log.durationMinutes}min
                           </span>
                         )}
                         {log.exerciseType && (
-                          <span className="text-[10px] text-neutral-700 capitalize">
+                          <span className="text-[10px] text-slate-500 capitalize">
                             {log.exerciseType.toLowerCase().replace('_', ' ')}
                           </span>
                         )}
@@ -238,11 +238,11 @@ export default function LogbookPage() {
                     {/* Calories */}
                     {log.caloriesBurned ? (
                       <div className="text-right shrink-0">
-                        <div className="text-orange-400 font-bold text-sm">{log.caloriesBurned}</div>
-                        <div className="text-neutral-700 text-[11px]">kcal</div>
+                        <div className="text-orange-600 font-bold text-sm">{log.caloriesBurned}</div>
+                        <div className="text-slate-500 text-[11px]">kcal</div>
                       </div>
                     ) : (
-                      <ChevronRight className="w-4 h-4 text-neutral-700 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
                     )}
                   </div>
                 ))}
@@ -255,28 +255,28 @@ export default function LogbookPage() {
       {/* Quick navigation */}
       <div className="grid grid-cols-2 gap-3 pt-2">
         <Link to="/dashboard/workout"
-          className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 flex items-center gap-3 hover:bg-white/[0.06] transition-colors group"
+          className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors group"
         >
-          <div className="w-9 h-9 rounded-xl bg-lime/10 border border-lime/20 flex items-center justify-center shrink-0">
-            <Dumbbell className="w-4 h-4 text-lime" />
+          <div className="w-9 h-9 rounded-xl bg-acc-soft border border-acc flex items-center justify-center shrink-0">
+            <Dumbbell className="w-4 h-4 text-acc" />
           </div>
           <div>
-            <p className="text-white text-sm font-semibold group-hover:text-lime transition-colors">Tập luyện</p>
-            <p className="text-neutral-600 text-xs">Bài hôm nay</p>
+            <p className="text-slate-900 text-sm font-semibold group-hover:text-teal-700 dark:group-hover:text-lime transition-colors">Tập luyện</p>
+            <p className="text-slate-500 text-xs">Bài hôm nay</p>
           </div>
-          <ChevronRight className="w-4 h-4 text-neutral-700 ml-auto" />
+          <ChevronRight className="w-4 h-4 text-slate-500 ml-auto" />
         </Link>
         <Link to="/dashboard/diet"
-          className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 flex items-center gap-3 hover:bg-white/[0.06] transition-colors group"
+          className="rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-white/[0.06] transition-colors group"
         >
           <div className="w-9 h-9 rounded-xl bg-orange-400/10 border border-orange-400/20 flex items-center justify-center shrink-0">
-            <Utensils className="w-4 h-4 text-orange-400" />
+            <Utensils className="w-4 h-4 text-orange-600" />
           </div>
           <div>
-            <p className="text-white text-sm font-semibold group-hover:text-orange-400 transition-colors">Dinh dưỡng</p>
-            <p className="text-neutral-600 text-xs">Thực đơn hôm nay</p>
+            <p className="text-slate-900 text-sm font-semibold group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors">Dinh dưỡng</p>
+            <p className="text-slate-500 text-xs">Thực đơn hôm nay</p>
           </div>
-          <ChevronRight className="w-4 h-4 text-neutral-700 ml-auto" />
+          <ChevronRight className="w-4 h-4 text-slate-500 ml-auto" />
         </Link>
       </div>
     </div>
