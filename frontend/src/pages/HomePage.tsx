@@ -271,7 +271,10 @@ export default function HomePage() {
           }));
         }
         const list = Array.isArray(trainings) ? trainings : [];
-        const active = list.find((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status)) || list[0];
+        // Plan active MỚI NHẤT (id lớn nhất) — đồng bộ với tab Tập; trước đây lấy plan cũ nhất.
+        const byNewest = (a: any, b: any) => (Number(b?.id) || 0) - (Number(a?.id) || 0);
+        const active = [...list].filter((t: any) => ['ACTIVE', 'active', 'IN_PROGRESS'].includes(t.status)).sort(byNewest)[0]
+          || [...list].sort(byNewest)[0];
         if (active) {
           setActivePlanInfo({
             startDate: active.startDate,
@@ -323,7 +326,10 @@ export default function HomePage() {
     return () => { mounted = false; window.removeEventListener('body-metric-updated', onUpdate); };
   }, [user?.id]);
 
-  const isSetupIncomplete = !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || todayWorkouts.length === 0);
+  // Đã có lịch tập = có plan tập đang chạy (activePlanInfo) hoặc có bài hôm nay.
+  const hasTrainingPlan = !!activePlanInfo || todayWorkouts.length > 0;
+  const isSetupIncomplete = !hasActiveMealPlan && (!data || stats.budgetLimit === 80000 || !hasTrainingPlan);
+  const needsTrainingSetup = !hasTrainingPlan;
 
   // Tự mở SetupWizard đúng 1 lần/tài khoản khi hồ sơ đã xong nhưng chưa có kế hoạch nào.
   // Trước đây bước này chỉ là banner tự bấm → nhiều user bỏ qua (funnel: 91% xong hồ sơ,
@@ -422,26 +428,30 @@ export default function HomePage() {
                 <Brain className="h-4 w-4" />
               </div>
               <div>
-                <h3 className="font-grotesk text-base font-black text-slate-950">Bắt đầu hành trình của bạn</h3>
+                <h3 className="font-grotesk text-base font-black text-slate-950">
+                  {needsTrainingSetup ? 'Bắt đầu hành trình của bạn' : 'Còn thiếu lịch ăn'}
+                </h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.
+                  {needsTrainingSetup
+                    ? <>Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng &amp; mục tiêu của bạn.</>
+                    : 'Bạn đã có lịch tập. Tạo thêm lịch ăn để AI cân đối calo nạp với buổi tập và ngân sách của bạn.'}
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button onClick={() => navigate('/dashboard/workout')}
+            <div className={`mt-3 grid gap-2.5 ${needsTrainingSetup ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {needsTrainingSetup && <button onClick={() => navigate('/dashboard/workout')}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-teal-600 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-teal-700">
                 <Dumbbell className="h-4 w-4" /> Tạo lịch tập
-              </button>
+              </button>}
               <button onClick={() => navigate('/dashboard/diet')}
                 className="flex items-center justify-center gap-1.5 rounded-xl bg-orange-500 px-3 py-2.5 text-sm font-bold text-white transition-colors hover:bg-orange-600">
                 <Apple className="h-4 w-4" /> Tạo lịch ăn
               </button>
             </div>
-            <button onClick={() => setShowSetupWizard(true)}
+            {needsTrainingSetup && <button onClick={() => setShowSetupWizard(true)}
               className="mt-2 w-full rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800 transition-colors hover:bg-teal-100">
               ⚡ Thiết lập nhanh cả hai bằng AI
-            </button>
+            </button>}
           </div>
         )}
 
