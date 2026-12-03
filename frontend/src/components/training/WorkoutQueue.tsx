@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Dumbbell, Play, RotateCcw, Shield } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, Play, RefreshCw, RotateCcw, Shield } from 'lucide-react';
 import { difficultyTone, formatDuration, formatEnumLabel, handleExerciseImgError, translateMuscle, type TrainingExercise } from './trainingUtils';
 
 interface WorkoutQueueProps {
@@ -11,10 +11,12 @@ interface WorkoutQueueProps {
   activeExerciseId: number | undefined;
   startSession: (ex: TrainingExercise) => void;
   replayExercise: (ex: TrainingExercise) => void;
+  /** Mở bảng đổi bài (chỉ cho bài chưa tập). */
+  onSwapRequest: (ex: TrainingExercise) => void;
 }
 
 /** Danh sách bài của ngày đang chọn: tiến độ ngày + thẻ từng bài (bắt đầu / làm lại). */
-export default function WorkoutQueue({ selectedDayLabel, selectedDayIsRest, selectedDayMinutes, selectedDayMuscles, visibleExercises, visibleProgressPercent, activeExerciseId, startSession, replayExercise }: WorkoutQueueProps) {
+export default function WorkoutQueue({ selectedDayLabel, selectedDayIsRest, selectedDayMinutes, selectedDayMuscles, visibleExercises, visibleProgressPercent, activeExerciseId, startSession, replayExercise, onSwapRequest }: WorkoutQueueProps) {
   return (
     <div className="grid gap-4">
       <div className="overflow-hidden rounded-[18px] border border-slate-200 bg-white shadow-[0_12px_30px_rgba(15,23,42,0.08)]">
@@ -151,7 +153,17 @@ export default function WorkoutQueue({ selectedDayLabel, selectedDayIsRest, sele
                     >
                       <RotateCcw className="h-4 w-4" />
                     </button>
-                  ) : activeExerciseId === ex.id ? (
+                  ) : (
+                    <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      onClick={e => { e.stopPropagation(); onSwapRequest(ex); }}
+                      title="Đổi bài khác"
+                      aria-label={`Đổi bài ${ex.name}`}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-orange-200 hover:bg-orange-50 hover:text-orange-600"
+                    >
+                      <RefreshCw className="h-4 w-4" />
+                    </button>
+                  {activeExerciseId === ex.id ? (
                     <button
                       onClick={e => { e.stopPropagation(); startSession(ex); }}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-700 text-white transition hover:bg-teal-800"
@@ -167,6 +179,8 @@ export default function WorkoutQueue({ selectedDayLabel, selectedDayIsRest, sele
                     >
                       <ChevronRight className="h-4 w-4" />
                     </button>
+                  )}
+                    </div>
                   )}
                 </div>
               </div>

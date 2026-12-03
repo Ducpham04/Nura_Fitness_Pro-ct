@@ -34,6 +34,7 @@ import PlanStatsSection from './training/PlanStatsSection';
 import BodyReportSection from './training/BodyReportSection';
 import TrainingHero from './training/TrainingHero';
 import WorkoutQueue from './training/WorkoutQueue';
+import SwapExerciseSheet from './training/SwapExerciseSheet';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -117,6 +118,8 @@ function TrainingView() {
   // Các bài đã tập xong TRONG buổi hiện tại (kể cả khi lưu log lỗi) — để chọn bài kế tiếp
   // không quay vòng về bài đã tập (trước đây lưu lỗi → ex.done=false → lặp vô hạn).
   const sessionDoneIdsRef = useRef<Set<number>>(new Set());
+  // Bài đang mở bảng "Đổi bài" (null = đóng)
+  const [swapTarget, setSwapTarget] = useState<TrainingExercise | null>(null);
 
   const loadTrainingSchedule = useCallback(async () => {
     if (!user) return;
@@ -1252,6 +1255,15 @@ function TrainingView() {
       {/* ── Modal check-in sau buổi tập (overlay toàn màn, độc lập với session) ──
           Portal ra document.body để thoát stacking-context `isolate` của root
           (nếu không, thanh nav dưới z-50 sẽ che modal). */}
+      {swapTarget && (
+        <SwapExerciseSheet
+          exercise={swapTarget}
+          lang={i18n.language}
+          onClose={() => setSwapTarget(null)}
+          onSwapped={loadTrainingSchedule}
+        />
+      )}
+
       {showCheckIn && (
         <CheckInModal
           checkIn={checkIn}
@@ -1363,6 +1375,7 @@ function TrainingView() {
             activeExerciseId={activeExercise?.id}
             startSession={startSession}
             replayExercise={replayExercise}
+            onSwapRequest={setSwapTarget}
           />
 
       {!loading && scheduleExercises.length > 0 && (

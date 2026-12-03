@@ -1298,6 +1298,19 @@ public class PersonalizationServiceImpl implements PersonalizationService {
                 alternatives = exerciseRepository.findAlternativesByMuscle(targetMuscle, finalExcludeId);
             }
 
+            // Lọc theo dụng cụ + chấn thương của user (giống lúc sinh lịch). Trước đây user chỉ tập
+            // không dụng cụ vẫn được gợi ý bài tạ đơn. Lọc hết thì giữ danh sách gốc (còn hơn trống).
+            try {
+                Long ownerId = current.getUser() != null ? current.getUser().getId() : null;
+                HealthProfile hp = ownerId != null ? healthProfileRepository.findByUser_Id(ownerId).orElse(null) : null;
+                if (hp != null) {
+                    List<Exercise> allowed = alternatives.stream()
+                            .filter(e -> isExerciseAllowed(e, hp))
+                            .collect(java.util.stream.Collectors.toList());
+                    if (!allowed.isEmpty()) alternatives = allowed;
+                }
+            } catch (Exception ignored) { /* không chặn đổi bài nếu thiếu hồ sơ */ }
+
             // Convert sang DTO gọn
             List<com.example.fitchallenge.DTO.PersonalizedPlanDetailDTO.AlternativeExerciseDTO> dtos =
                     alternatives.stream().map(e -> {
