@@ -999,9 +999,23 @@ public class PersonalizationServiceImpl implements PersonalizationService {
     @Transactional(readOnly = true)
     public NotificationResponse getAllPersonalizedPlanDetails(Long userId) {
         try {
-            List<PersonalizedPlanDetail> personalizedDetails = 
+            List<PersonalizedPlanDetail> personalizedDetails =
                     personalizedPlanDetailRepository.findByUser_Id(userId);
-            
+
+            // Chỉ trả lịch của plan ACTIVE mới nhất (đồng bộ với dashboard/FE). Trước đây nếu user
+            // còn plan active cũ (vd bắt đầu plan template mới mà không huỷ plan cũ), lịch trộn bài
+            // của cả hai plan → mỗi ngày gấp đôi số bài. Bản ghi cũ không có utId thì giữ nguyên.
+            Long activeUtId = userTrainingRepository
+                    .findTopByUser_IdAndStatusOrderByUtIdDesc(userId, "active")
+                    .map(UserTraining::getUtId)
+                    .orElse(null);
+            if (activeUtId != null
+                    && personalizedDetails.stream().anyMatch(ppd -> activeUtId.equals(ppd.getUtId()))) {
+                personalizedDetails = personalizedDetails.stream()
+                        .filter(ppd -> ppd.getUtId() == null || activeUtId.equals(ppd.getUtId()))
+                        .collect(Collectors.toList());
+            }
+
             List<PersonalizedPlanDetailResponse> responses = personalizedDetails.stream()
                     .map(this::toResponse)
                     .collect(Collectors.toList());
