@@ -23,6 +23,7 @@ export interface UserBodyProfile {
   experienceLevel: string;
   goal: string;
   injuryNotes: string;
+  activityLevel?: string;
 }
 
 export interface BodyMetricPoint {

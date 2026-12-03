@@ -21,11 +21,15 @@ public class UserBodyProfileResponse {
     private String gender;
     private String experienceLevel;
     private String goal;
+    /** Mức vận động — nguồn mà backend dùng tính TDEE/mục tiêu kcal (dashboard). */
+    private String activityLevel;
     private String injuryNotes;
     private Integer targetBudgetPerDay;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
+    public String getActivityLevel() { return activityLevel; }
+    public void setActivityLevel(String activityLevel) { this.activityLevel = activityLevel; }
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public Long getUserId() { return userId; }

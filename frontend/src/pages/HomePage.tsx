@@ -266,8 +266,9 @@ export default function HomePage() {
             age: body.age,
             gender: body.gender,
             goal: body.goal,
-            // activityLevel lấy từ HealthProfile (onboarding), fallback moderate
-            activityLevel: (health?.dailyActivityLevel as string) || 'moderate',
+            // Cùng nguồn với backend (dashboard caloriesGoal): body profile trước, rồi HealthProfile.
+            // Trước đây chỉ lấy HealthProfile → 2 mục tiêu kcal khác nhau trên cùng trang Home.
+            activityLevel: body.activityLevel || (health?.dailyActivityLevel as string) || 'moderate',
           }));
         }
         const list = Array.isArray(trainings) ? trainings : [];

@@ -3,8 +3,25 @@
 // "Phân tích thể trạng" trên Tổng quan — đảm bảo số liệu không lệch nhau.
 
 export const ACTIVITY_FACTOR: Record<string, number> = {
-  sedentary: 1.2, light: 1.375, moderate: 1.55, very: 1.725,
+  sedentary: 1.2, light: 1.375, moderate: 1.55, very: 1.725, extra: 1.9,
 };
+
+/**
+ * Chuẩn hoá mức vận động về khoá của ACTIVITY_FACTOR — bản sao của backend
+ * ActivityLevelUtil.normalize. DB lưu "lightly_active", "moderately_active"... nên tra
+ * thẳng sẽ hụt và rơi về 1.55 (lệch mục tiêu kcal so với dashboard backend).
+ * Rỗng → 'moderate' (giữ hành vi cũ của trang khi chưa khai).
+ */
+export function normalizeActivityLevel(raw?: string): keyof typeof ACTIVITY_FACTOR {
+  if (!raw || !raw.trim()) return 'moderate';
+  const v = raw.toLowerCase().trim().replace(/[-\s]/g, '_');
+  if (['sedentary', 'ít_vận_động', 'it_van_dong', '1'].includes(v)) return 'sedentary';
+  if (['light', 'lightly', 'lightly_active', 'vận_động_nhẹ', 'van_dong_nhe', '2'].includes(v)) return 'light';
+  if (['moderate', 'moderately_active', 'vận_động_vừa', 'van_dong_vua', 'vận_động_đều', '3'].includes(v)) return 'moderate';
+  if (['very', 'very_active', 'active', 'vận_động_nhiều', 'van_dong_nhieu', '4'].includes(v)) return 'very';
+  if (['extra', 'extra_active', 'athlete', 'vận_động_rất_nhiều', '5'].includes(v)) return 'extra';
+  return 'sedentary'; // giống backend: giá trị lạ → sedentary
+}
 
 export interface BmiZone {
   max: number;
@@ -85,7 +102,7 @@ export function computeBodyMetrics(input: BodyMetricsInput): BodyMetrics {
 
   const bmi  = hM > 0 ? weight / (hM * hM) : 0;
   const bmr  = 10 * weight + 6.25 * height - 5 * age + (isMale ? 5 : -161);
-  const tdee = bmr * (ACTIVITY_FACTOR[input.activityLevel || 'moderate'] ?? 1.55);
+  const tdee = bmr * ACTIVITY_FACTOR[normalizeActivityLevel(input.activityLevel)];
   const dir  = resolveDir(input.goal || '');
   const delta  = dir === 'deficit' ? -500 : dir === 'surplus' ? 300 : 0;
   // Sàn calo an toàn (1200 nữ / 1500 nam) — không bao giờ kê thấp hơn,
