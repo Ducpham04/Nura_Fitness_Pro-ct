@@ -43,6 +43,7 @@ import {
   formatClock,
   formatDuration,
   formatDateKey,
+  localDateKey,
   formatShortDate,
   sparklinePoints,
   translateMuscle,
@@ -67,6 +68,9 @@ function TrainingView() {
   const [cameraActive, setCameraActive] = useState(false);
   const [sessionData, setSessionData] = useState<SessionData>({ reps: 0, caloriesBurned: 0, avgRepTime: 0 });
   const [scheduleExercises, setScheduleExercises] = useState<TrainingExercise[]>([]);
+  // Ngày (YYYY-MM-DD) → các exerciseId đã hoàn thành trong ngày đó. Lịch tháng dựa vào
+  // đây để đánh dấu đúng NGÀY đã tập, thay vì cờ `done` theo ngày-nội-dung (lặp mỗi chu kỳ).
+  const [completedByDate, setCompletedByDate] = useState<Map<string, Set<number>> | null>(null);
   const [selectedDay, setSelectedDay] = useState(1);
   const [loading, setLoading] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -174,6 +178,19 @@ function TrainingView() {
         .sort((a, b) => (a.dayNumber || 0) - (b.dayNumber || 0) || a.id - b.id);
 
       setScheduleExercises(mapped);
+      const datedLogs = logs.filter((log: DailyTrainingLog) =>
+        (log.status === 'COMPLETED' || log.status === 'completed') && !!log.trainingDate);
+      if (datedLogs.length) {
+        const byDate = new Map<string, Set<number>>();
+        datedLogs.forEach((log: DailyTrainingLog) => {
+          const key = String(log.trainingDate).slice(0, 10);
+          if (!byDate.has(key)) byDate.set(key, new Set());
+          byDate.get(key)!.add(log.exerciseId);
+        });
+        setCompletedByDate(byDate);
+      } else {
+        setCompletedByDate(null);
+      }
       setSelectedDay(dayNumber);
       // Kế hoạch lặp theo chu kỳ: nếu hôm nay vượt số ngày có bài, ánh xạ về
       // ngày tương ứng trong chu kỳ (vd ngày 52 → ngày 22 khi plan có 30 ngày).
@@ -1073,7 +1090,11 @@ function TrainingView() {
       const dayExercises = dayNumber
         ? scheduleExercises.filter(ex => (ex.dayNumber || 1) === toContentDay(dayNumber))
         : [];
-      const dayDone = dayExercises.filter(ex => ex.done).length;
+      // Có log kèm ngày → đếm theo đúng ngày dương lịch; không có → giữ hành vi cũ.
+      const doneIds = completedByDate?.get(localDateKey(date));
+      const dayDone = completedByDate
+        ? dayExercises.filter(ex => ex.exerciseId != null && doneIds?.has(ex.exerciseId)).length
+        : dayExercises.filter(ex => ex.done).length;
       return {
         date,
         dayNumber,
@@ -1151,7 +1172,17 @@ function TrainingView() {
     const reps = ex.targetReps || parseInt(ex.sets?.split('x')[1] || '0') || 0;
     return sum + sets * reps;
   }, 0);
-  const planCompletion = Math.round(activePlan?.completionPercentage ?? progressPercent);
+  // Backend hiện không cập nhật completion_percentage (luôn 0) → khi = 0, tự tính:
+  // số bài đã xong (theo ngày có log) / tổng số bài trong toàn bộ thời lượng plan.
+  const totalPlanSlots = Array.from({ length: totalScheduleDays }, (_, i) => i + 1)
+    .reduce((sum, d) => sum + scheduleExercises.filter(ex => (ex.dayNumber || 1) === toContentDay(d)).length, 0);
+  const completedPlanSlots = completedByDate
+    ? Array.from(completedByDate.values()).reduce((sum, ids) => sum + ids.size, 0)
+    : completedCount;
+  const computedCompletion = totalPlanSlots > 0
+    ? Math.min(100, (completedPlanSlots / totalPlanSlots) * 100)
+    : progressPercent;
+  const planCompletion = Math.round(activePlan?.completionPercentage || computedCompletion);
   const remainingPlanPercent = Math.max(0, 100 - planCompletion);
   const remainingExercises = Math.max(0, scheduleExercises.length - completedCount);
   const mainPlanMuscle = topPlanMuscles[0]?.[0] || 'Toàn thân';
