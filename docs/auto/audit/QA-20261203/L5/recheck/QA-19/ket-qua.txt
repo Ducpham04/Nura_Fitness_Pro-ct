@@ -1,0 +1,26 @@
+OK   mobile tới màn tổng kết — 12 hiệp
+OK   mobile không còn "Điểm sức khỏe" tự tính
+OK   mobile không còn "Tăng từ … →"
+OK   mobile không còn "+25 điểm"
+OK   mobile không còn "+1 ngày"
+OK   mobile không còn "so với tuần trước"/"Rất tốt"
+OK   mobile nhãn "Calo" (không "Calories")
+OK   mobile thời gian hiện số phút nguyên (không "0:16") — Thời gian 4 phút
+OK   mobile không tràn ngang (tổng kết)
+OK   mobile lưu đủ log (4/4 POST 200)
+OK   mobile phút ở tổng kết = tổng phút đã lưu vào nhật ký — tổng kết 4, đã lưu 4
+OK   mobile Nhật ký có số phút khớp — số phút trong Nhật ký: 1,1,1,1
+OK   mobile chuỗi ở tổng kết (ẩn) không lớn hơn Tổng quan (0)
+OK   desktop tới màn tổng kết — 12 hiệp
+OK   desktop không còn "Điểm sức khỏe" tự tính
+OK   desktop không còn "Tăng từ … →"
+OK   desktop không còn "+25 điểm"
+OK   desktop không còn "+1 ngày"
+OK   desktop không còn "so với tuần trước"/"Rất tốt"
+OK   desktop nhãn "Calo" (không "Calories")
+OK   desktop thời gian hiện số phút nguyên (không "0:16") — Thời gian 4 phút
+OK   desktop không tràn ngang (tổng kết)
+OK   desktop lưu đủ log (4/4 POST 200)
+OK   desktop phút ở tổng kết = tổng phút đã lưu vào nhật ký — tổng kết 4, đã lưu 4
+OK   desktop Nhật ký có số phút khớp — số phút trong Nhật ký: 1,1,1,1
+OK   desktop chuỗi ở tổng kết (ẩn) không lớn hơn Tổng quan (0)

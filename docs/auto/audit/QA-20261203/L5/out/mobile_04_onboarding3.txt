@@ -1,0 +1,26 @@
+URL http://localhost:5173/onboarding
+HSCROLL 0
+APIERR 
+----
+Bước 3/3
+Mức độ vận động hiện tại
+
+Bạn đang tập luyện thường xuyên thế nào?
+
+Ít vận động
+
+Công việc văn phòng, ít đi lại trong ngày.
+
+Vận động nhẹ
+
+Đi bộ hoặc tập nhẹ vài buổi mỗi tuần.
+
+Vận động đều
+
+Tập 3–5 ngày/tuần, giữ sức khoẻ ổn định.
+
+Vận động nhiều
+
+Cường độ cao gần như mỗi ngày — bạn nghiêm túc.
+
+Tạo kế hoạch cho tôi

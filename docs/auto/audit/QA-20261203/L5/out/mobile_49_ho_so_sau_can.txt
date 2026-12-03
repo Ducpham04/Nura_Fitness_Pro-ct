@@ -1,0 +1,110 @@
+URL http://localhost:5173/dashboard/profile
+HSCROLL 0
+APIERR 
+API 
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+Hồ sơ
+T
+Trần Thị QA
+Lv.1
+
+Mục tiêu: Giảm mỡ · Người mới
+
+Thành viên từ tháng 12, 2026
+
+Mời bạn
+EXP
+0 / 100
+0
+Chuỗi duy trì · ngày
+0
+Tổng ngày hoạt động
+Chỉ số cơ thể
+Cập nhật
+63.5
+Cân nặng
+170
+Chiều cao
+—
+Tỷ lệ mỡ
+22.0
+BMI
+Mục tiêu hiện tại
+
+Giảm mỡ
+
+Tiến độ EXP cấp độ
+Lv.1 → 2
+Thành tựu
+Xem tất cả
+Kiên trì
+0 ngày
+Đốt cháy
+51 kcal
+Nâng level
+Lv.1
+Ăn uống tốt
+Dinh dưỡng
+Chỉnh sửa hồ sơ
+Gói AI
+Nâng cấp
+○ FREE
+Lượt AI đã dùng
+0 / 25
+Đổi bài tập
+5/ 5 lượt
+Đổi món ăn
+5/ 5 lượt
+Mua gói PLUS / PRO
+Mời bạn → nhận PLUS
+Mời bạn bè — nhận gói miễn phí
+
+Bạn bè đăng ký qua link → họ nhận +25 credit. Bạn tích lũy lượt mời và nhận gói khi đạt mốc.
+
+http://localhost:5173/register?ref=HNQSZDH9
+0
+Đã mời
+5
+Còn đến PLUS
+✦ PLUS — 200 credit/tháng
+0/5
+
+Còn 5 người nữa
+
+⚡ PRO — Không giới hạn
+0/20
+
+Còn 20 người nữa
+
+ĐIỀU HƯỚNG NHANH
+
+Lịch sử tiến trình
+
+Nhật ký tập luyện
+
+Kế hoạch dinh dưỡng
+
+Thực đơn & calories
+
+Thử thách
+
+Huy hiệu & phần thưởng
+
+AI Coach
+
+Gợi ý cá nhân
+
+Cài đặt tài khoản
+
+Đổi thông tin, mật khẩu, vô hiệu hoá hoặc xoá tài khoản
+
+Đăng xuất
+💬
+Góp ý

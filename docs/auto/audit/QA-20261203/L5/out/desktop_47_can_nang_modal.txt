@@ -1,0 +1,188 @@
+URL http://localhost:5173/dashboard
+HSCROLL 0
+APIERR 
+API 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+
+Chào buổi tối, Trần Thị QA
+
+Cùng bắt đầu tuần mới nào
+
+Hôm nay là thời điểm tốt để bắt đầu. Hoàn thành một việc nhỏ thôi!
+
+7
+
+/100
+
+Điểm sức khỏe
+
+Cần cải thiện
+
+Chuỗi duy trì
+
+0 ngày
+
+Bắt đầu hành trình của bạn
+
+Trang này theo dõi tập luyện, dinh dưỡng và tiến độ mỗi ngày. Tạo kế hoạch để bắt đầu — AI sẽ cá nhân hoá theo thể trạng & mục tiêu của bạn.
+
+Tạo lịch tập
+Tạo lịch ăn
+⚡ Thiết lập nhanh cả hai bằng AI
+
+GÓI AI CỦA BẠN
+
+Gói Miễn Phí
+Nâng cấp
+
+Gói hiện tại
+
+FREE
+
+Credit còn
+
+25
+
+Hạn gói
+
+Theo tháng
+
+Đã dùng 0/25 credit
+100% còn lại
+
+Khi bạn thanh toán Plus/Pro, giao dịch gần nhất sẽ hiện ở đây để dễ kiểm tra.
+
+Tổng quan
+Tập luyện
+Dinh dưỡng
+Hôm nay
+Thứ Năm, 3/12
+KCAL NẠP
+
+0/1.461
+
+KCAL ĐỐT
+
+51
+
+Calo tiêu hao hôm nay
+
+Đạm
+0/143g
+Tinh bột
+0/113g
+Béo
+0/49g
+
+Buổi tập / tuần
+
+1/5
+
+Bữa đã ghi / tuần
+
+0/21
+
+Điểm cần chú ý
+
+Bạn chưa ăn đủ hôm nay. Đảm bảo đủ năng lượng trước khi tập để đạt hiệu quả tốt nhất!
+
+Xu hướng tuần
+Calo đốt
+·
+T6
+·
+T7
+·
+CN
+·
+T2
+·
+T3
+·
+T4
+51
+T5
+0%
+Hành trình của bạn
+
+Tiến độ mục tiêu: Giảm mỡ
+
+Bắt đầu buổi tập đầu tiên nhé!
+
+Tuần 1/8 · còn ~56 ngày
+
+›
+Phân tích thể trạng
+Bình thường
+
+22.5
+
+BMI
+
+Cân đối theo chuẩn WHO Á Đông — duy trì thói quen hiện tại.
+
+TDEE
+
+2.211
+
+tiêu hao/ngày
+
+MỤC TIÊU
+
+1.711
+
+kcal ăn/ngày
+
+PROTEIN
+
+143g
+
+mỗi ngày
+
+Đạm 143g
+Tinh bột 157g
+Béo 57g
+Mỡ ~27%
+
+Giảm mỡ (−500 kcal/ngày)
+
+Bạn đã trong dải cân nặng lý tưởng — tập trung cải thiện vóc dáng!
+
+Mục tiêu tuần này
+Hoàn thành 5 buổi tập
+1/5
+Ghi đủ bữa ăn trong tuần
+0/21
+Đốt 3.000 kcal
+51/3.000
+Thành tựu tuần này
+
+Chưa có thành tựu
+
+Tập luyện và ghi bữa ăn để mở khoá
+
+Cập nhật thể trạng tuần này
+Ghi lần đo đầu tiên để bắt đầu theo dõi.
+Cảm ơn bạn đã nỗ lực! Hãy tiếp tục duy trì thói quen tuyệt vời này nhé!
+CẬP NHẬT THỂ TRẠNG
+
+Đo buổi sáng, cùng thời điểm để chính xác.
+
+CÂN NẶNG (KG)
+
+63.5
+-1
+-0.5
++0.5
++1
+Nhập thêm (vòng eo, % mỡ)
+Lưu thể trạng

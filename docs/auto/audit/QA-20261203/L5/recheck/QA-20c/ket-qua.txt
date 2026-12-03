@@ -1,0 +1,27 @@
+OK   mobile chưa ghi tay: hero Kcal = 500/1.800 (chỉ bữa tick) — 500/1.800
+OK   mobile ghi tay Phở bò 480 kcal qua API — 201
+OK   mobile sau ghi tay + tải lại: hero Kcal = 980/1.800 — 980/1.800
+OK   mobile có câu "gồm 480 kcal từ 1 bữa ghi ngoài thực đơn"
+OK   mobile thẻ Năng lượng 980/1.800, đạm 58g, tinh bột 120g, béo 28g — NĂNG LƯỢNG 980/1.800 58g Đạm 120g Tinh bột 28g Béo
+OK   mobile không tràn ngang
+OK   mobile ghi thêm 120 kcal (sự kiện meal-logged): hero = 1.100/1.800, không cần tải lại — 1.100/1.800
+OK   mobile câu ghi chú cập nhật "600 kcal từ 2 bữa"
+OK   mobile chọn ngày mai: hero Kcal chỉ bữa tick (0/1.800), không có câu ghi chú — 0/1.800
+OK   mobile lỗi tải: có câu báo "số kcal/macro hôm nay có thể thiếu" + nút Thử lại
+OK   mobile nút Thử lại cao ≥ 44 px — 44
+OK   mobile không tràn ngang (lỗi)
+OK   mobile Thử lại: hết câu báo, hero = 1.100/1.800 — 1.100/1.800
+OK   desktop chưa ghi tay: hero Kcal = 500/1.800 (chỉ bữa tick) — 500/1.800
+OK   desktop ghi tay Phở bò 480 kcal qua API — 201
+OK   desktop sau ghi tay + tải lại: hero Kcal = 980/1.800 — 980/1.800
+OK   desktop có câu "gồm 480 kcal từ 1 bữa ghi ngoài thực đơn"
+OK   desktop thẻ Năng lượng 980/1.800, đạm 58g, tinh bột 120g, béo 28g — NĂNG LƯỢNG 980/1.800 58g Đạm 120g Tinh bột 28g Béo
+OK   desktop không tràn ngang
+OK   desktop ghi thêm 120 kcal (sự kiện meal-logged): hero = 1.100/1.800, không cần tải lại — 1.100/1.800
+OK   desktop câu ghi chú cập nhật "600 kcal từ 2 bữa"
+OK   desktop chọn ngày mai: hero Kcal chỉ bữa tick (0/1.800), không có câu ghi chú — 0/1.800
+OK   desktop lỗi tải: có câu báo "số kcal/macro hôm nay có thể thiếu" + nút Thử lại
+OK   desktop không tràn ngang (lỗi)
+OK   desktop Thử lại: hết câu báo, hero = 1.100/1.800 — 1.100/1.800
+
+25/25 OK

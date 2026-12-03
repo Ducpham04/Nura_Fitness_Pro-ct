@@ -1,0 +1,53 @@
+URL http://localhost:5173/dashboard/workout
+HSCROLL 0
+APIERR 
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+
+BÁO CÁO LUYỆN TẬP
+
+Kế hoạch tập cá nhân
+⚡
+25
+lượt
+
+Ngày phục hồi
+
+Tạo lịch tập hôm nay
+Ngày phục hồi
+Đang tập: Toàn thân
+Tạo kế hoạch AI
+Recovery
+
+Giữ nhịp phục hồi
+
+Tuần
+
+1/1
+
+Tiến độ
+
+0%
+
+Còn lại
+
+0 bài
+
+Kcal hôm nay
+
+0
+
+Chưa có lịch tập
+
+Bạn chưa có chương trình tập. Tạo kế hoạch AI cá nhân hóa theo mục tiêu, thể trạng & thiết bị của bạn để bắt đầu.
+
+Tạo kế hoạch AI
+Tải lại
+💬
+Góp ý

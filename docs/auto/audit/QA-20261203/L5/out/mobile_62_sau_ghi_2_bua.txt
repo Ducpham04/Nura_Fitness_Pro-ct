@@ -1,0 +1,106 @@
+URL http://localhost:5173/dashboard/diet
+HSCROLL 0
+APIERR 
+API 201 POST /api/daily-nutrition/manual :: {"success":true,"message":"Đã ghi bữa ăn","log":{"id":1,"date":"2026-12-03","mealName":"Phở bò","mealType":"BREAKFAST","calories":480,"protein":28.0,"carbs":60.0,"fat":13.0,"source":"MANUAL"}}
+    201 POST /api/daily-nutrition/manual :: {"success":true,"message":"Đã ghi bữa ăn","log":{"id":3,"date":"2026-12-03","mealName":"Cơm tấm sườn","mealType":"LUNCH","calories":650,"protein":30.0,"carbs":80.0,"fat":22.0,"source":"MANUAL"}}
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+Bữa hôm nay
+Tủ lạnh
+DINH DƯỠNG
+KẾ HOẠCH DINH DƯỠNG
+
+Lên thực đơn thông minh theo ngân sách và tủ lạnh.
+
+TẠO KẾ HOẠCH AI
+⚡
+25
+lượt
+Ghi bữa nhanh
+
+Chọn món quen hoặc nhập kcal — không cần AI.
+
+BỮA
+Sáng
+Trưa
+Tối
+Phụ
+Món có sẵn
+Nhập kcal
+Tìm món
+
+CƠM
+
+Cơm tấm sườn
+1 đĩa
+650 kcal
+
+Số liệu là ước tính theo khẩu phần phổ biến, chưa đối chiếu Bảng thành phần thực phẩm Việt Nam.
+
+LƯU BỮA ĂN
+Bữa đã ghi
+HÔM NAY
+1.130 kcal
+
+Tổng ngày · Đạm 58 g · Carb 140 g · Béo 35 g
+
+Phở bò
+
+Bữa sáng
+Ghi tay
+
+Đạm 28 g · Carb 60 g · Béo 13 g
+
+480
+kcal
+Sửa
+Xoá
+
+Cơm tấm sườn
+
+Bữa trưa
+Ghi tay
+
+Đạm 30 g · Carb 80 g · Béo 22 g
+
+650
+kcal
+Sửa
+Xoá
+
+Xem các ngày trước ở Nhật ký → Dinh dưỡng.
+
+Ghi món ăn ngoài thực đơn
+
+Ăn khác kế hoạch? Ghi nhanh tại đây.
+
+Bắt đầu với thực đơn 7 ngày
+
+AI sẽ ghép món theo ngân sách, hồ sơ sức khỏe và nguyên liệu bạn đang có. Sau khi tạo xong, mỗi ngày chỉ cần đánh dấu bữa đã ăn.
+
+TẠO KẾ HOẠCH AI
+
+SAU KHI CÓ KẾ HOẠCH
+
+1
+
+Xem bữa hôm nay
+
+2
+
+Bấm check khi đã ăn
+
+3
+
+Đổi món nếu không phù hợp
+
+💬
+Góp ý
+Đã ghi Cơm tấm sườn · 650 kcal
+Hoàn tác

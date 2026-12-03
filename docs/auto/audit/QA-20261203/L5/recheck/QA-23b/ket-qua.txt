@@ -1,0 +1,48 @@
+OK   mobile rỗng: có câu "Chưa ghi bữa nào" + nút Ghi bữa ăn
+OK   mobile ghi 3 bữa qua API — 201/201/201
+OK   mobile tab Dinh dưỡng được chọn theo ?tab=nutrition
+OK   mobile có "Hôm nay" và "Hôm qua"
+OK   mobile tổng hôm nay 1.130 kcal (định dạng vi-VN)
+OK   mobile có tên món, bữa, nhãn Ghi tay, macro
+OK   mobile bữa không có macro ghi "Chưa có đạm/carb/béo"
+OK   mobile không tràn ngang (danh sách)
+OK   mobile sửa: kcal 300 với 28/60/13 g bị chặn ở FE (4-4-9)
+OK   mobile không tràn ngang (form sửa)
+OK   mobile sửa: 400 hiện câu tiếng Việt của máy chủ
+OK   mobile sửa: danh sách cập nhật ngay (tổng 1.170)
+OK   mobile sửa: tải lại vẫn còn (Phở bò tái, 520 kcal, Bữa trưa)
+OK   mobile xoá: hỏi xác nhận
+OK   mobile xoá: mất khỏi danh sách ngay, không còn "Hôm qua"
+OK   mobile xoá: tải lại vẫn mất
+OK   mobile lỗi mạng: thông báo tiếng Việt + Thử lại
+OK   mobile thử lại tải được
+OK   mobile tab Tập luyện: tiêu đề "Lịch sử tập luyện", URL bỏ ?tab
+OK   mobile Dinh dưỡng: "Bữa đã ghi" hiện sau tải lại (khối ghi nhanh đang đóng)
+OK   mobile Dinh dưỡng: không tràn ngang
+OK   mobile Dinh dưỡng: xoá rồi tải lại vẫn mất
+OK   mobile ghi nhanh → "Bữa đã ghi" tự thêm món mới
+OK   desktop rỗng: có câu "Chưa ghi bữa nào" + nút Ghi bữa ăn
+OK   desktop ghi 3 bữa qua API — 201/201/201
+OK   desktop tab Dinh dưỡng được chọn theo ?tab=nutrition
+OK   desktop có "Hôm nay" và "Hôm qua"
+OK   desktop tổng hôm nay 1.130 kcal (định dạng vi-VN)
+OK   desktop có tên món, bữa, nhãn Ghi tay, macro
+OK   desktop bữa không có macro ghi "Chưa có đạm/carb/béo"
+OK   desktop không tràn ngang (danh sách)
+OK   desktop sửa: kcal 300 với 28/60/13 g bị chặn ở FE (4-4-9)
+OK   desktop không tràn ngang (form sửa)
+OK   desktop sửa: 400 hiện câu tiếng Việt của máy chủ
+OK   desktop sửa: danh sách cập nhật ngay (tổng 1.170)
+OK   desktop sửa: tải lại vẫn còn (Phở bò tái, 520 kcal, Bữa trưa)
+OK   desktop xoá: hỏi xác nhận
+OK   desktop xoá: mất khỏi danh sách ngay, không còn "Hôm qua"
+OK   desktop xoá: tải lại vẫn mất
+OK   desktop lỗi mạng: thông báo tiếng Việt + Thử lại
+OK   desktop thử lại tải được
+OK   desktop tab Tập luyện: tiêu đề "Lịch sử tập luyện", URL bỏ ?tab
+OK   desktop Dinh dưỡng: "Bữa đã ghi" hiện sau tải lại (khối ghi nhanh đang đóng)
+OK   desktop Dinh dưỡng: không tràn ngang
+OK   desktop Dinh dưỡng: xoá rồi tải lại vẫn mất
+OK   desktop ghi nhanh → "Bữa đã ghi" tự thêm món mới
+
+46/46 đạt
