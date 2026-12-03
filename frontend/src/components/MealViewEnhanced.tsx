@@ -176,6 +176,7 @@ const MealCard = ({
         onClick={onSwap}
         disabled={isSwapping || meal.isEaten}
         title="Đổi món khác"
+        aria-label="Đổi món khác"
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-slate-400 transition-all hover:bg-slate-100 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-30"
       >
         {isSwapping
@@ -186,6 +187,9 @@ const MealCard = ({
       {/* Check — chính */}
       <button
         onClick={onCheck}
+        title={meal.isEaten ? 'Bỏ đánh dấu đã ăn' : 'Đánh dấu đã ăn'}
+        aria-label={meal.isEaten ? 'Bỏ đánh dấu đã ăn' : 'Đánh dấu đã ăn'}
+        aria-pressed={!!meal.isEaten}
         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-all ${
           meal.isEaten
             ? 'bg-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(13,148,136,0.6)]'
