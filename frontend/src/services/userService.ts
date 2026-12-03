@@ -161,32 +161,6 @@ interface BudgetHistoryItem {
   actualSpend: number;
 }
 
-interface TrainingLogItem {
-  dtlId: number;
-  trainingDate: string;
-  dayNumber: number;
-  status: string;
-  exerciseId?: number;
-  exerciseName?: string;
-  exerciseType?: string;
-  challengeName?: string;
-  challengeTitle?: string;
-  videoUrl?: string;
-  targetSets?: number;
-  targetReps?: number;
-  actualDurationMinutes: number;
-  caloriesBurned: number;
-  setsCompleted: number;
-  repsCompleted: number;
-  score: number;
-  challenge?: {
-    id: number;
-    title: string;
-    exerciseType: string;
-    minReps: number;
-    maxReps: number;
-  };
-}
 
 interface NotificationResponse<T> {
   success: boolean;
@@ -360,65 +334,6 @@ class UserService {
       headers: { 'userId': userId.toString() }
     });
     return unwrapNotificationResponse(response);
-  }
-
-  // Fetch today's training logs  
-  async getTodayWorkouts(userId: number): Promise<WorkoutItem[]> {
-    try {
-      // Try to get user's active training plan first
-      const trainingResp = await apiClient.get<{ success?: boolean; data?: unknown[] }>(
-        API_ENDPOINTS.TRAINING.USER_TRAINING(userId)
-      );
-
-      if (trainingResp.success && trainingResp.data) {
-        // Find active user training
-        const trainings = Array.isArray(trainingResp.data) ? trainingResp.data :
-          (trainingResp.data as { data?: unknown[] })?.data || [];
-
-        if (Array.isArray(trainings) && trainings.length > 0) {
-          const activeTraining = trainings.find(
-            (t: Record<string, unknown>) => t.status === 'ACTIVE' || t.status === 'active' || t.status === 'IN_PROGRESS'
-          ) || trainings[0];
-
-          const planId = (activeTraining as Record<string, unknown>).trainingPlanId ||
-            ((activeTraining as Record<string, unknown>).trainingPlan as Record<string, unknown>)?.id;
-
-          if (planId) {
-            const logsResp = await apiClient.get<{ success?: boolean; data?: TrainingLogItem[] }>(
-              API_ENDPOINTS.TRAINING.DAILY_LOGS_BY_PLAN(Number(planId))
-            );
-
-            if (logsResp.success && logsResp.data) {
-              const logs: TrainingLogItem[] = Array.isArray(logsResp.data) ? logsResp.data :
-                (logsResp.data as { data?: TrainingLogItem[] })?.data || [];
-
-              // Filter for today or upcoming exercises
-              const today = localDateKey();
-              const todayLogs = logs.filter((l: TrainingLogItem) =>
-                l.trainingDate === today || l.status === 'NOT_STARTED' || l.status === 'not_started' || l.status === 'IN_PROGRESS' || l.status === 'in_progress'
-              ).slice(0, 6);
-
-              if (todayLogs.length > 0) {
-                return todayLogs.map((log: TrainingLogItem) => ({
-                  id: log.dtlId,
-                  name: log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
-                  sets: log.setsCompleted
-                    ? `${log.setsCompleted}x${log.repsCompleted || 0}`
-                    : log.targetSets && log.targetReps
-                      ? `${log.targetSets}x${log.targetReps}`
-                      : `${log.challenge?.minReps || 10}-${log.challenge?.maxReps || 15} reps`,
-                  done: log.status === 'COMPLETED' || log.status === 'completed',
-                  imageUrl: log.videoUrl,
-                }));
-              }
-            }
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('[UserService] Training logs fetch failed:', e);
-    }
-    return [];
   }
 
   // Get full dashboard data - calls the specialized customer dashboard endpoint
