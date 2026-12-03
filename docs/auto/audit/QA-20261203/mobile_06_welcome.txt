@@ -1,0 +1,11 @@
+URL http://localhost:5173/welcome
+HSCROLL 0
+APIERR 
+----
+viway
+Chào Trần Thị QA,
+Hành trình của bạn đã sẵn sàng
+
+Kế hoạch tập luyện, dinh dưỡng và AI Coach của bạn đã được chuẩn bị. Vào trang chính để bắt đầu.
+
+Vào trang chính

@@ -1,0 +1,34 @@
+OK   mobile tongquan: --color-lime = #d4ff00 — #d4ff00
+OK   mobile tongquan: không còn phần tử màu nhấn cũ
+OK   mobile tongquan: không tràn ngang
+OK   mobile tongquan: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   mobile tapluyen: --color-lime = #d4ff00 — #d4ff00
+OK   mobile tapluyen: không còn phần tử màu nhấn cũ
+OK   mobile tapluyen: không tràn ngang
+OK   mobile tapluyen: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   mobile dinhduong: --color-lime = #d4ff00 — #d4ff00
+OK   mobile dinhduong: không còn phần tử màu nhấn cũ
+OK   mobile dinhduong: không tràn ngang
+OK   mobile dinhduong: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   mobile hoso: --color-lime = #d4ff00 — #d4ff00
+OK   mobile hoso: không còn phần tử màu nhấn cũ
+OK   mobile hoso: không tràn ngang
+OK   mobile hoso: nút chính dùng #D4FF00 + chữ #050505 (1 nút)
+OK   mobile Tổng quan có phần tử dùng #D4FF00
+OK   desktop tongquan: --color-lime = #d4ff00 — #d4ff00
+OK   desktop tongquan: không còn phần tử màu nhấn cũ
+OK   desktop tongquan: không tràn ngang
+OK   desktop tongquan: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   desktop tapluyen: --color-lime = #d4ff00 — #d4ff00
+OK   desktop tapluyen: không còn phần tử màu nhấn cũ
+OK   desktop tapluyen: không tràn ngang
+OK   desktop tapluyen: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   desktop dinhduong: --color-lime = #d4ff00 — #d4ff00
+OK   desktop dinhduong: không còn phần tử màu nhấn cũ
+OK   desktop dinhduong: không tràn ngang
+OK   desktop dinhduong: nút chính dùng #D4FF00 + chữ #050505 (2 nút)
+OK   desktop hoso: --color-lime = #d4ff00 — #d4ff00
+OK   desktop hoso: không còn phần tử màu nhấn cũ
+OK   desktop hoso: không tràn ngang
+OK   desktop hoso: nút chính dùng #D4FF00 + chữ #050505 (1 nút)
+OK   desktop Tổng quan có phần tử dùng #D4FF00

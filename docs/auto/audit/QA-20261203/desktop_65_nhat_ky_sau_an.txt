@@ -1,0 +1,75 @@
+URL http://localhost:5173/dashboard/logbook
+HSCROLL 0
+APIERR 
+API 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+NHẬT KÝ
+LỊCH SỬ TẬP LUYỆN
+
+1 buổi đã hoàn thành · 4 bài
+
+1
+TUẦN NÀY
+buổi
+1
+TỔNG BUỔI
+hoàn thành
+51
+CALORIES ĐỐT
+kcal
+Tất cả
+Đã hoàn thành
+HÔM NAY
+4/4
+
+Dumbbell Pullover
+
+15 kg × 10 · 15 kg × 10 · 15 kg × 10
+1 phút
+Strength
+13
+kcal
+
+Incline Dumbbell Row
+
+15 kg × 10 · 15 kg × 10 · 15 kg × 10
+1 phút
+Strength
+14
+kcal
+
+Dumbbell Lateral Raise
+
+15 kg × 9 · 15 kg × 9 · 15 kg × 9
+1 phút
+Strength
+10
+kcal
+
+Dumbbell Arnold Press
+
+15 kg × 9 · 15 kg × 9 · 15 kg × 9
+1 phút
+Strength
+14
+kcal
+
+Tập luyện
+
+Bài hôm nay
+
+Dinh dưỡng
+
+Thực đơn hôm nay
+
+💬
+Góp ý

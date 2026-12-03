@@ -1,0 +1,15 @@
+[mobile_01_register] url=/ hscroll=0 apiErr=0
+register inputs: text:Tên của bạn, email:your@email.com, password:••••••••, password:••••••••, checkbox:
+[mobile_02_onboarding1] url=/onboarding hscroll=0 apiErr=2
+[mobile_03_onboarding2] url=/onboarding hscroll=0 apiErr=0
+[mobile_04_onboarding3] url=/onboarding hscroll=0 apiErr=0
+[mobile_05_assessment] url=/assessment hscroll=0 apiErr=0
+[mobile_06_welcome] url=/welcome hscroll=0 apiErr=0
+[mobile_07_dashboard] url=/dashboard hscroll=0 apiErr=0
+[mobile_08_dashboard_closed] url=/dashboard hscroll=0 apiErr=0
+[mobile_09_workout] url=/dashboard/workout hscroll=0 apiErr=0
+[mobile_10_diet] url=/dashboard/diet hscroll=0 apiErr=0
+[mobile_11_logbook] url=/dashboard/logbook hscroll=0 apiErr=0
+[mobile_12_challenges] url=/dashboard/challenges hscroll=0 apiErr=0
+[mobile_13_profile] url=/dashboard/profile hscroll=0 apiErr=0
+[mobile_14_coach] url=/dashboard/coach hscroll=0 apiErr=0

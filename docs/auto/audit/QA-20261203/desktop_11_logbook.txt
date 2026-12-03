@@ -1,0 +1,45 @@
+URL http://localhost:5173/dashboard/logbook
+HSCROLL 0
+APIERR 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+NHẬT KÝ
+LỊCH SỬ TẬP LUYỆN
+
+0 buổi đã hoàn thành · 0 bài
+
+0
+TUẦN NÀY
+buổi
+0
+TỔNG BUỔI
+hoàn thành
+0
+CALORIES ĐỐT
+kcal
+Tất cả
+Đã hoàn thành
+Chưa có nhật ký nào
+
+Hoàn thành bài tập đầu tiên để bắt đầu ghi nhật ký.
+
+Bắt đầu tập
+
+Tập luyện
+
+Bài hôm nay
+
+Dinh dưỡng
+
+Thực đơn hôm nay
+
+💬
+Góp ý

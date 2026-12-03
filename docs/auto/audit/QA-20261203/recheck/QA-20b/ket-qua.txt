@@ -1,0 +1,38 @@
+OK   mobile có nút "Ghi bữa nhanh" khi chưa có thực đơn
+OK   mobile có nhãn "ước tính"
+OK   mobile tìm "pho" ra "Phở bò"
+OK   mobile không tràn ngang (đang chọn món)
+OK   mobile nút/ô trong khối cao ≥ 44px
+OK   mobile lưu Phở bò → toast "Đã ghi Phở bò · 480 kcal"
+OK   mobile toast có nút "Hoàn tác"
+OK   mobile ×1,5 cà phê sữa đá = 195 kcal
+OK   mobile lưu cà phê ×1,5
+OK   mobile khối hiện "Tổng đã ghi trong ngày: 675 kcal" — Tổng đã ghi trong ngày: 675 kcal
+OK   mobile có 2 nút "Xoá" cho bữa vừa ghi
+OK   mobile ô kcal inputMode=decimal
+OK   mobile 4000 kcal báo lỗi + khoá nút
+OK   mobile sau hoàn tác: còn 2 nút "Xoá", tổng về 675
+OK   mobile "Hoàn tác" gọi DELETE → 200 — 200
+OK   mobile POST /manual đều 201 — [201,201,201]
+OK   mobile Tổng quan KCAL NẠP = 675 sau tải lại (bánh xèo đã hoàn tác) — 675
+OK   mobile Tổng quan không tràn ngang
+OK   mobile hết lượt → hiện câu tiếng Việt của máy chủ — Bạn đã dùng hết 6 lượt ghi log dinh dưỡng hôm nay. Nâng cấp gói PLUS để ghi log không giới hạn.
+OK   desktop có nút "Ghi bữa nhanh" khi chưa có thực đơn
+OK   desktop có nhãn "ước tính"
+OK   desktop tìm "pho" ra "Phở bò"
+OK   desktop không tràn ngang (đang chọn món)
+OK   desktop nút/ô trong khối cao ≥ 44px
+OK   desktop lưu Phở bò → toast "Đã ghi Phở bò · 480 kcal"
+OK   desktop toast có nút "Hoàn tác"
+OK   desktop ×1,5 cà phê sữa đá = 195 kcal
+OK   desktop lưu cà phê ×1,5
+OK   desktop khối hiện "Tổng đã ghi trong ngày: 675 kcal" — Tổng đã ghi trong ngày: 675 kcal
+OK   desktop có 2 nút "Xoá" cho bữa vừa ghi
+OK   desktop ô kcal inputMode=decimal
+OK   desktop 4000 kcal báo lỗi + khoá nút
+OK   desktop sau hoàn tác: còn 2 nút "Xoá", tổng về 675
+OK   desktop "Hoàn tác" gọi DELETE → 200 — 200
+OK   desktop POST /manual đều 201 — [201,201,201]
+OK   desktop Tổng quan KCAL NẠP = 675 sau tải lại (bánh xèo đã hoàn tác) — 675
+OK   desktop Tổng quan không tràn ngang
+OK   desktop hết lượt → hiện câu tiếng Việt của máy chủ — Bạn đã dùng hết 6 lượt ghi log dinh dưỡng hôm nay. Nâng cấp gói PLUS để ghi log không giới hạn.
