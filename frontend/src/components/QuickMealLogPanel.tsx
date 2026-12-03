@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronRight, Loader2, PencilLine, Search, Utensils } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
-import { nutritionService } from '../services/nutritionService';
+import MealEntriesList from './MealEntriesList';
+import { addDaysYmd, localYmd } from '../utils/localDate';
 
 /**
  * QA-20b: ghi bữa ăn KHÔNG cần AI.
@@ -12,6 +14,7 @@ import { nutritionService } from '../services/nutritionService';
  *   Tổng quan (đổi đồng loạt sang giờ VN ở DATA-10).
  * - Toast "Hoàn tác" 5 giây gọi `DELETE /daily-nutrition/manual/{id}`.
  * - Lỗi 400/429 hiện đúng câu tiếng Việt của máy chủ.
+ * - QA-20c: "Bữa đã ghi" (hôm qua + hôm nay) đọc lại từ máy chủ nên tải lại trang vẫn sửa/xoá được.
  */
 
 interface MealPreset {
@@ -103,10 +106,6 @@ export default function QuickMealLogPanel({ userId }: { userId: number | string 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
-  /** Bữa ghi trong lần mở trang này (xoá được bất cứ lúc nào, không chỉ 5 giây của toast). */
-  const [savedLogs, setSavedLogs] = useState<{ id: number; name: string; date: string; label: string; deleting?: boolean }[]>([]);
-  /** Tổng kcal đã ghi trong ngày (mọi nguồn) theo ngày máy chủ đã gán cho bữa vừa lưu. */
-  const [dayTotal, setDayTotal] = useState<{ date: string; calories: number } | null>(null);
   const savingRef = useRef(false);
   const mounted = useRef(true);
   // Đặt lại true khi mount (StrictMode ở dev chạy mount → cleanup → mount).
@@ -155,33 +154,22 @@ export default function QuickMealLogPanel({ userId }: { userId: number | string 
   const canSaveCustom = customName.trim().length > 0 && Number.isFinite(kcalNum) && Math.round(kcalNum) >= 1 && kcalNum <= MAX_KCAL;
   const canSave = !saving && (mode === 'preset' ? !!selected : canSaveCustom);
 
-  const totalReq = useRef(0);
-  const refreshDayTotal = async (date: string) => {
-    const req = ++totalReq.current;
-    const days = await nutritionService.getDailyNutrition(Number(userId), date, date);
-    // Chỉ nhận kết quả của lần tải mới nhất (lưu/xoá liên tiếp có thể trả về lệch thứ tự).
-    if (!mounted.current || req !== totalReq.current) return;
-    const d = days.find(x => (x as { date?: string }).date === date) as { calories?: number } | undefined;
-    setDayTotal({ date, calories: Math.round(Number(d?.calories) || 0) });
-  };
+  /** Bữa đã ghi: hôm qua + hôm nay (ngày máy chủ có thể lệch ngày trên máy từ 0–7 giờ, DATA-10). */
+  const today = localYmd();
+  const recentFrom = addDaysYmd(today, -1);
 
-  const removeLog = async (id: number, name: string, date: string) => {
-    if (mounted.current) setSavedLogs(prev => prev.map(l => l.id === id ? { ...l, deleting: true } : l));
+  /** Hoàn tác từ toast (bữa vừa ghi). Xoá bữa cũ hơn dùng nút Xoá trong "Bữa đã ghi". */
+  const removeLog = async (id: number, name: string) => {
     const res = await apiClient.delete<{ success?: boolean; message?: string }>(`/daily-nutrition/manual/${id}`);
     const ok = res.success && res.data?.success !== false;
     // 404 = đã xoá rồi (VD bấm Hoàn tác rồi bấm Xoá) → coi như xong.
     if (ok || res.error?.code === 'HTTP_404' || res.error?.code === 'NOT_FOUND') {
       window.dispatchEvent(new CustomEvent('meal-logged'));
-      if (mounted.current) {
-        setSavedLogs(prev => prev.filter(l => l.id !== id));
-        setLastSaved(null);
-        void refreshDayTotal(date);
-      }
+      if (mounted.current) setLastSaved(null);
       toast.success(`Đã xoá "${name}"`, { description: 'Lượt ghi hôm nay không được hoàn lại.' });
     } else {
-      if (mounted.current) setSavedLogs(prev => prev.map(l => l.id === id ? { ...l, deleting: false } : l));
-      toast.error(res.error?.message || `Chưa xoá được "${name}". Bạn thử lại nhé.`, {
-        action: { label: 'Thử lại', onClick: () => { void removeLog(id, name, date); } },
+      toast.error(res.error?.code === 'NETWORK_ERROR' ? 'Mất kết nối, chưa hoàn tác được.' : `Chưa xoá được "${name}". Bạn thử lại nhé.`, {
+        action: { label: 'Thử lại', onClick: () => { void removeLog(id, name); } },
       });
     }
   };
@@ -211,13 +199,11 @@ export default function QuickMealLogPanel({ userId }: { userId: number | string 
       const label = `${log.mealName} · ${fmt(log.calories)} kcal`;
       toast.success(`Đã ghi ${label}`, {
         duration: 5000,
-        action: { label: 'Hoàn tác', onClick: () => { void removeLog(log.id, log.mealName, log.date); } },
+        action: { label: 'Hoàn tác', onClick: () => { void removeLog(log.id, log.mealName); } },
       });
       if (!mounted.current) return;
       setSaving(false);
       setLastSaved(label);
-      setSavedLogs(prev => [{ id: log.id, name: log.mealName, date: log.date, label }, ...prev]);
-      void refreshDayTotal(log.date);
       setSelected(null);
       setServings(1);
       setCustomName('');
@@ -431,35 +417,6 @@ export default function QuickMealLogPanel({ userId }: { userId: number | string 
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600" role="alert">{error}</div>
           )}
 
-          {(savedLogs.length > 0 || dayTotal) && (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3" aria-live="polite">
-              {dayTotal && (
-                <p className="text-sm text-slate-700">
-                  Tổng đã ghi trong ngày: <span className="font-bold text-slate-900">{fmt(dayTotal.calories)} kcal</span>
-                  <span className="block text-[11px] text-slate-500">Gồm bữa ghi nhanh, quét AI và bữa đã tick trong thực đơn có ghi log. Xem chi tiết ở Tổng quan.</span>
-                </p>
-              )}
-              {savedLogs.length > 0 && (
-                <ul className="mt-2 flex flex-col gap-1.5">
-                  {savedLogs.map(l => (
-                    <li key={l.id} className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{l.label}</span>
-                      <button
-                        type="button"
-                        disabled={l.deleting}
-                        onClick={() => void removeLog(l.id, l.name, l.date)}
-                        aria-label={`Xoá ${l.label}`}
-                        className="min-h-[44px] shrink-0 rounded-lg px-3 text-xs font-bold text-red-600 hover:bg-red-50 disabled:opacity-40"
-                      >
-                        {l.deleting ? 'Đang xoá…' : 'Xoá'}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
           <button
             type="button"
             onClick={() => void save()}
@@ -471,6 +428,19 @@ export default function QuickMealLogPanel({ userId }: { userId: number | string 
           </button>
         </div>
       )}
+
+      <div className="mt-3 border-t border-slate-100 pt-3">
+        <h4 className="mb-2 font-grotesk text-sm font-bold text-slate-900">Bữa đã ghi</h4>
+        <MealEntriesList
+          from={recentFrom}
+          to={today}
+          tone="light"
+          emptyText="Hôm qua và hôm nay chưa ghi bữa nào."
+        />
+        <p className="mt-2 text-[11px] text-slate-500">
+          Xem các ngày trước ở <Link to="/dashboard/logbook?tab=nutrition" className="inline-flex min-h-[44px] items-center font-semibold text-teal-700 underline">Nhật ký → Dinh dưỡng</Link>.
+        </p>
+      </div>
     </section>
   );
 }
