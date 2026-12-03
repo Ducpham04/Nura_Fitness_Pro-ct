@@ -108,12 +108,15 @@ function TrainingView() {
   const [bodyMetrics, setBodyMetrics] = useState<BodyMetricPoint[]>([]);
   const [dailyNutrition, setDailyNutrition] = useState<DailyNutritionPoint[]>([]);
   // ── Tích luỹ toàn buổi (cộng dồn qua từng bài) + báo cáo tổng buổi ──
-  const [sessionTotals, setSessionTotals] = useState<SessionTotals>({ time: 0, calories: 0, reps: 0, exercises: 0 });
+  const [sessionTotals, setSessionTotals] = useState<SessionTotals>({ time: 0, calories: 0, reps: 0, holdSeconds: 0, exercises: 0 });
   const [showSessionReport, setShowSessionReport] = useState(false);
   // Overlay chuyển bài nhẹ giữa các bài trong buổi
   const [transition, setTransition] = useState<WorkoutTransition | null>(null);
   // Chống kích hoạt trùng khi bài vừa hoàn tất set cuối
   const completingRef = useRef(false);
+  // Các bài đã tập xong TRONG buổi hiện tại (kể cả khi lưu log lỗi) — để chọn bài kế tiếp
+  // không quay vòng về bài đã tập (trước đây lưu lỗi → ex.done=false → lặp vô hạn).
+  const sessionDoneIdsRef = useRef<Set<number>>(new Set());
 
   const loadTrainingSchedule = useCallback(async () => {
     if (!user) return;
@@ -350,7 +353,8 @@ function TrainingView() {
     completingRef.current = false;
     // Bắt đầu buổi mới (không phải auto-advance) → reset tích luỹ + ẩn báo cáo tổng
     if (!opts?.keepTotals) {
-      setSessionTotals({ time: 0, calories: 0, reps: 0, exercises: 0 });
+      sessionDoneIdsRef.current = new Set();
+      setSessionTotals({ time: 0, calories: 0, reps: 0, holdSeconds: 0, exercises: 0 });
       setShowSessionReport(false);
     }
   };
@@ -512,13 +516,17 @@ function TrainingView() {
     const thisReps = sessionData.reps;
     const dayNum = activeExercise.dayNumber || 1;
     const dayExercises = scheduleExercises.filter(ex => (ex.dayNumber || 1) === dayNum);
-    const nextEx = dayExercises.find(ex => ex.id !== activeExercise.id && !ex.done) || null;
+    sessionDoneIdsRef.current.add(activeExercise.id);
+    const nextEx = dayExercises.find(ex =>
+      ex.id !== activeExercise.id && !ex.done && !sessionDoneIdsRef.current.has(ex.id)) || null;
 
     // Cộng dồn hiển thị (áp dụng cho cả bài cuối)
     setSessionTotals(t => ({
       time: t.time + thisTime,
       calories: t.calories + thisCalories,
-      reps: t.reps + thisReps,
+      // Bài giữ tư thế: sessionData.reps là SỐ GIÂY → cộng vào holdSeconds, không vào tổng rep.
+      reps: t.reps + (activeExercise.timeBased ? 0 : thisReps),
+      holdSeconds: t.holdSeconds + (activeExercise.timeBased ? thisReps : 0),
       exercises: t.exercises + 1,
     }));
     setIsResting(false);

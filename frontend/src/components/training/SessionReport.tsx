@@ -5,6 +5,8 @@ export interface SessionTotals {
   time: number;
   calories: number;
   reps: number;
+  /** Tổng số giây giữ tư thế (bài time-based) — tách riêng khỏi reps. */
+  holdSeconds: number;
   exercises: number;
 }
 
@@ -84,7 +86,7 @@ export default function SessionReport({
                   { Icon: Timer, label: 'Thời gian', value: formatClock(sessionTotals.time), sub: 'phút', tone: 'text-teal-700' },
                   { Icon: Flame, label: 'Calories', value: sessionTotals.calories, sub: 'kcal', tone: 'text-orange-600' },
                   { Icon: Dumbbell, label: 'Bài tập', value: `${sessionTotals.exercises}/${dayExerciseCount}`, sub: 'bài', tone: 'text-teal-700' },
-                  { Icon: Activity, label: 'Tổng rep', value: sessionTotals.reps, sub: 'lần', tone: 'text-blue-600' },
+                  { Icon: Activity, label: 'Tổng rep', value: sessionTotals.reps, sub: sessionTotals.holdSeconds > 0 ? `lần · giữ ${sessionTotals.holdSeconds}s` : 'lần', tone: 'text-blue-600' },
                 ].map(({ Icon, label, value, sub, tone }) => (
                   <div key={label} className="px-2 py-3 text-center">
                     <Icon className={`mx-auto mb-1 h-4 w-4 ${tone}`} />
