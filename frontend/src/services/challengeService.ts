@@ -94,7 +94,7 @@ class ChallengeService {
       participants: challenge.participants || 0,
       prizeUsd: challenge.prizeUsd,
       imageUrl: challenge.imageUrl,
-      exercise: challenge.exercise || (exerciseIds.length ? `${exerciseIds.length} exercises` : 'Challenge event'),
+      exercise: challenge.exercise || (exerciseIds.length ? `${exerciseIds.length} bài tập` : 'Challenge event'),
       exerciseType: challenge.exerciseType,
       minReps: challenge.minReps,
       maxReps: challenge.maxReps,

@@ -461,12 +461,13 @@ function ChallengesView() {
 
               <h3 className="font-grotesk font-semibold text-white mb-3">Yêu cầu</h3>
               <div className="space-y-2">
-                {[
-                  ['Bài tập', c.exercise],
-                  ['Số lần tối thiểu', String(c.minReps)],
+                {([
+                  // Thử thách chưa gắn bài/số lần (seed thiếu) → ẩn dòng thay vì hiện "Challenge event" / "0".
+                  c.exercise && c.exercise !== 'Challenge event' ? ['Bài tập', c.exercise] : null,
+                  c.minReps > 0 ? ['Số lần tối thiểu', String(c.minReps)] : null,
                   ['Điểm đạt', `${c.passingScore}%`],
                   ['Kết thúc', new Date(c.ends_at).toLocaleDateString('vi-VN')],
-                ].map(([k, v]) => (
+                ].filter(Boolean) as string[][]).map(([k, v]) => (
                   <div key={k} className="flex justify-between border-b border-white/[0.04] pb-2 last:border-0">
                     <span className="text-neutral-400 text-sm">{k}</span>
                     <span className="text-white text-sm font-medium">{v}</span>
