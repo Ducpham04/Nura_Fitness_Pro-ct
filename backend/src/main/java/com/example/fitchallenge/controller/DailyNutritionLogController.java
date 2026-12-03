@@ -77,6 +77,36 @@ public class DailyNutritionLogController {
         return ResponseEntity.status(201).body(body);
     }
 
+    /**
+     * QA-23: xem lại các bữa đã ghi theo ngày (mọi nguồn), mới nhất trước, kèm tổng kcal/macro từng
+     * ngày. {@code from}/{@code to} yyyy-MM-dd, tối đa 31 ngày; bỏ trống → 6 ngày trước tới ngày mai theo giờ máy chủ
+     * (DATA-10: bữa sáng giờ VN có thể nằm ở ngày mai). Bữa PLAN (tick thực đơn) cũng được liệt kê.
+     * Chỉ đọc dữ liệu của người đăng nhập (userId từ JWT).
+     */
+    @GetMapping("/entries")
+    public ResponseEntity<Map<String, Object>> getEntries(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        Long userId = authUser.resolve(headerUserId);
+        return ResponseEntity.ok(manualNutritionLogService.listEntries(userId, from, to));
+    }
+
+    /** QA-23 / U3: sửa bữa ghi tay của chính mình (400 nếu sai dữ liệu/không phải bữa ghi tay, 404 nếu không có). */
+    @PutMapping("/manual/{logId}")
+    public ResponseEntity<Map<String, Object>> updateManual(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @PathVariable Long logId,
+            @RequestBody Map<String, Object> request) {
+        Long userId = authUser.resolve(headerUserId);
+        DailyNutritionLog saved = manualNutritionLogService.update(userId, logId, request);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("message", "Đã sửa bữa ăn");
+        body.put("log", ManualNutritionLogService.toEntryMap(saved));
+        return ResponseEntity.ok(body);
+    }
+
     /** QA-20 / U3: xoá bữa ghi tay của chính mình (404 nếu không có hoặc không phải của mình). */
     @DeleteMapping("/manual/{logId}")
     public ResponseEntity<Map<String, Object>> deleteManual(

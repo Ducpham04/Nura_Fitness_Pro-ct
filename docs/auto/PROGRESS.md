@@ -239,3 +239,9 @@
 - Lỗi mới ghi vào INBOX: QA-23 (P1, bữa đã ghi không xem lại được ở đâu — Nhật ký chỉ có tập luyện), QA-24 (P2, `exercise_name_vi` NULL 70/70 → tên bài tập tiếng Anh).
 - Kiểm lại [x] từ lượt trước: QA-20, QA-20b, DEC-02, DEC-02b, STD-04, D00, DEC-04 đều đạt (chạy lại script của từng việc, kết quả `audit/QA-20261203/recheck/`) → không mở lại việc nào.
 - Còn lỗi, đã có trong BACKLOG: QA-09, QA-13, QA-16, QA-19, QA-21, DATA-22, STD-12 (chi tiết ở INBOX).
+
+## 2026-12-03 09:40 (giờ VN) · agent data · QA-23 Xem lại/sửa bữa đã ghi (phần BE) → [x]
+- Đã ghi dashboard (ArtifactData, `runs/data-20261203-0219`). Không có `CLAUDE.md` ở gốc repo — làm theo `AGENTS.md`. Tool `add_repo` không có trong phiên nhưng repo đã clone sẵn. Review Codex trên PR #8: không có comment mới. INBOX có QA-23, QA-24 (lượt QA 4) → chuyển vào BACKLOG; chọn QA-23 phần BE (P1, `[Đức]`), tách FE thành QA-23b (làn ui).
+- `GET /api/daily-nutrition/entries` (bữa theo ngày, mọi nguồn, tổng ngày, cờ `editable`/`deletable`, ≤ 31 ngày, chỉ của người đăng nhập) + `PUT /api/daily-nutrition/manual/{id}` (sửa bữa ghi tay, không tính lượt, giữ ngày/bữa cũ nếu không gửi). Bỏ tick "đã ăn" xoá dòng PLAN tương ứng (giảm thiểu DATA-29, không cần migration). Không thêm migration, không sửa frontend.
+- Kiểm tra: `ManualNutritionLogTest` +9 test; `./mvnw -q test` 94 test, chỉ `FitChallengeApplicationTests` lỗi sẵn có (cần DB `fit_challenge`). Chạy thật `run-local.sh` + `audit/QA-23/qa23-check.sh` 27/27 (`ket-qua.txt`, mẫu JSON `entries-mau.json`): thứ tự/tổng ngày, người khác không đọc/sửa được, 400 tiếng Việt, sửa không trừ lượt, xoá rồi tải lại mất.
+- Tự soát bằng subagent: 0 P0; P1 "bỏ tick không xoá dòng PLAN nên Nhật ký lệch Tổng quan" → đã giảm thiểu (phần còn lại vẫn ở DATA-29); đã sửa P2 PUT thiếu `mealType` thành OTHER, `mealType` chữ thường, mô tả "7 ngày" thực tế 8 ngày, thêm test dời bữa cũ ra ngoài khoảng ghi bù. Chưa có test MockMvc (script chạy thật đã kiểm route/mã lỗi).

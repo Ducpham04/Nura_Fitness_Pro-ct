@@ -13,8 +13,15 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * QA-20: ghi bữa ăn không cần AI — chọn món có sẵn × số khẩu phần, hoặc nhập nhanh kcal (+ macro tuỳ chọn).
@@ -39,6 +46,11 @@ public class ManualNutritionLogService {
     /** Ghi bù tối đa 7 ngày trước (U3). */
     static final int MAX_BACKFILL_DAYS = 7;
     static final int MAX_NAME_LENGTH = 100;
+    /** QA-23: xem lại tối đa 31 ngày mỗi lần gọi; mặc định 7 ngày gần nhất. */
+    static final int MAX_RANGE_DAYS = 31;
+    static final int DEFAULT_RANGE_DAYS = 7;
+    /** Thứ tự bữa trong ngày khi liệt kê. */
+    private static final List<String> MEAL_ORDER = List.of("BREAKFAST", "LUNCH", "DINNER", "SNACK", "OTHER");
 
     private final DailyNutritionLogRepository logRepository;
     private final UserRepository userRepository;
@@ -80,13 +92,188 @@ public class ManualNutritionLogService {
      */
     @Transactional
     public void delete(Long userId, Long logId) {
+        DailyNutritionLog row = ownedManual(userId, logId, "Chỉ xoá được bữa ghi tay");
+        logRepository.delete(row);
+    }
+
+    /**
+     * QA-23 / U3: sửa một bữa đã ghi tay của chính mình. Body giống {@code POST /manual}
+     * (món có sẵn × khẩu phần, hoặc tên + kcal + macro tuỳ chọn). Không gửi {@code date} hoặc gửi
+     * đúng ngày cũ thì giữ ngày cũ (sửa được cả bữa cũ hơn 7 ngày); đổi sang ngày khác thì ngày mới
+     * phải nằm trong khoảng ghi bù 7 ngày. Không gửi {@code mealType} thì giữ bữa cũ. Tên/kcal/macro được
+     * thay toàn bộ (macro không gửi → 0). Không tính thêm lượt ghi (sửa không phải ghi mới).
+     */
+    @Transactional
+    public DailyNutritionLog update(Long userId, Long logId, Map<String, Object> body) {
+        DailyNutritionLog row = ownedManual(userId, logId, "Chỉ sửa được bữa ghi tay");
+        Map<String, Object> copy = body == null ? new HashMap<>() : new HashMap<>(body);
+        String rawDate = str(copy.get("date"));
+        boolean keepDate = rawDate == null || rawDate.equals(String.valueOf(row.getTrackingDate()));
+        if (keepDate) copy.remove("date");
+        // Không gửi mealType thì giữ bữa cũ (không lặng lẽ thành OTHER).
+        if (str(copy.get("mealType")) == null && row.getMealType() != null) copy.put("mealType", row.getMealType());
+        Entry e = validate(copy, LocalDate.now());
+
+        row.setTrackingDate(keepDate ? row.getTrackingDate() : e.date());
+        row.setMealName(e.mealName());
+        row.setMealType(e.mealType());
+        row.setCalories(e.calories());
+        row.setProtein(e.protein());
+        row.setCarbs(e.carbs());
+        row.setFat(e.fat());
+        return logRepository.save(row);
+    }
+
+    /**
+     * QA-23: mọi bữa đã ghi của chính người dùng trong khoảng ngày (ghi tay, quét AI, ghi bằng chữ,
+     * tick trong thực đơn), gom theo ngày, ngày mới nhất trước. Chỉ trả ngày có ghi.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> listEntries(Long userId, String from, String to) {
+        LocalDate[] range = parseRange(from, to, LocalDate.now());
+        List<DailyNutritionLog> rows = logRepository.findByUser_IdAndTrackingDateBetween(userId, range[0], range[1]);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("from", range[0].toString());
+        body.put("to", range[1].toString());
+        body.put("days", groupByDay(rows));
+        return body;
+    }
+
+    /**
+     * Khoảng ngày cần xem. Không truyền gì → 8 ngày: 6 ngày trước tới "hôm nay" của máy chủ cộng 1 ngày (bữa sáng
+     * 00:00–07:00 giờ VN có thể nằm ở ngày mai theo giờ máy chủ, xem {@link #validate}). Chỉ có
+     * {@code from} hoặc {@code to} thì lấy 7 ngày tính từ mốc đó. Sai định dạng, from &gt; to, hay quá
+     * 31 ngày → 400.
+     */
+    public static LocalDate[] parseRange(String from, String to, LocalDate today) {
+        LocalDate f = parseDate(from, "Ngày bắt đầu");
+        LocalDate t = parseDate(to, "Ngày kết thúc");
+        if (f == null && t == null) {
+            t = today.plusDays(1);
+            f = t.minusDays(DEFAULT_RANGE_DAYS);
+        } else if (f == null) {
+            f = t.minusDays(DEFAULT_RANGE_DAYS - 1L);
+        } else if (t == null) {
+            t = f.plusDays(DEFAULT_RANGE_DAYS - 1L);
+        }
+        if (f.isAfter(t)) throw new IllegalArgumentException("Ngày bắt đầu phải trước ngày kết thúc");
+        if (ChronoUnit.DAYS.between(f, t) + 1 > MAX_RANGE_DAYS) {
+            throw new IllegalArgumentException("Chỉ xem được tối đa " + MAX_RANGE_DAYS + " ngày mỗi lần");
+        }
+        return new LocalDate[]{f, t};
+    }
+
+    /** Gom theo ngày (mới nhất trước); trong ngày xếp theo bữa sáng → trưa → tối → phụ → khác, rồi giờ ghi. */
+    public static List<Map<String, Object>> groupByDay(List<DailyNutritionLog> rows) {
+        Map<LocalDate, List<DailyNutritionLog>> byDate = new TreeMap<>(Comparator.reverseOrder());
+        for (DailyNutritionLog l : rows) {
+            if (l.getTrackingDate() == null) continue;
+            byDate.computeIfAbsent(l.getTrackingDate(), k -> new ArrayList<>()).add(l);
+        }
+        Comparator<DailyNutritionLog> order = Comparator
+                .comparingInt((DailyNutritionLog l) -> mealRank(l.getMealType()))
+                .thenComparing(l -> l.getCreatedAt() == null ? null : l.getCreatedAt().toInstant(),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(l -> l.getId() == null ? Long.MAX_VALUE : l.getId());
+
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (Map.Entry<LocalDate, List<DailyNutritionLog>> d : byDate.entrySet()) {
+            List<DailyNutritionLog> list = d.getValue();
+            list.sort(order);
+            BigDecimal kcal = BigDecimal.ZERO, protein = BigDecimal.ZERO, carbs = BigDecimal.ZERO, fat = BigDecimal.ZERO;
+            List<Map<String, Object>> entries = new ArrayList<>();
+            for (DailyNutritionLog l : list) {
+                kcal = kcal.add(nz(l.getCalories()));
+                protein = protein.add(nz(l.getProtein()));
+                carbs = carbs.add(nz(l.getCarbs()));
+                fat = fat.add(nz(l.getFat()));
+                entries.add(toEntryMap(l));
+            }
+            Map<String, Object> totals = new LinkedHashMap<>();
+            totals.put("calories", kcal.setScale(0, RoundingMode.HALF_UP));
+            totals.put("protein", protein.setScale(1, RoundingMode.HALF_UP));
+            totals.put("carbs", carbs.setScale(1, RoundingMode.HALF_UP));
+            totals.put("fat", fat.setScale(1, RoundingMode.HALF_UP));
+
+            Map<String, Object> day = new LinkedHashMap<>();
+            day.put("date", d.getKey().toString());
+            day.put("totals", totals);
+            day.put("entries", entries);
+            days.add(day);
+        }
+        return days;
+    }
+
+    /**
+     * Một bữa đã ghi cho client. {@code source}: MANUAL (ghi tay), AI_SCAN (quét ảnh), AI_TEXT (ghi bằng
+     * chữ), PLAN (tick "đã ăn" trong thực đơn), UNKNOWN (dòng cũ trước V29). Chỉ bữa ghi tay sửa/xoá
+     * được ở đây; bữa trong thực đơn thì bỏ tick ở thực đơn.
+     */
+    public static Map<String, Object> toEntryMap(DailyNutritionLog l) {
+        String source = l.getSource() == null ? "UNKNOWN" : l.getSource();
+        boolean manual = SOURCE_MANUAL.equals(source);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("id", l.getId());
+        m.put("date", l.getTrackingDate() == null ? null : l.getTrackingDate().toString());
+        m.put("mealName", l.getMealName());
+        m.put("mealType", l.getMealType() == null ? "OTHER" : l.getMealType().toUpperCase());
+        m.put("calories", nz(l.getCalories()));
+        m.put("protein", nz(l.getProtein()));
+        m.put("carbs", nz(l.getCarbs()));
+        m.put("fat", nz(l.getFat()));
+        m.put("source", source);
+        m.put("editable", manual);
+        m.put("deletable", manual);
+        m.put("createdAt", l.getCreatedAt() == null ? null : l.getCreatedAt().toOffsetDateTime().toString());
+        return m;
+    }
+
+    /**
+     * QA-23 / DATA-29 (giảm thiểu): chọn dòng PLAN cần xoá khi bỏ tick "đã ăn" — cùng tên món, cùng bữa,
+     * cùng kcal, ghi gần nhất. Dòng PLAN chưa gắn {@code meal_detail_id} nên chỉ so được như vậy; các
+     * dòng trùng khớp là bản sao như nhau nên xoá dòng nào cũng cho cùng tổng.
+     */
+    public static java.util.Optional<DailyNutritionLog> pickPlanRowToRemove(
+            List<DailyNutritionLog> rows, String mealName, String mealType, BigDecimal calories) {
+        return rows.stream()
+                .filter(l -> SOURCE_PLAN.equals(l.getSource()))
+                .filter(l -> java.util.Objects.equals(l.getMealName(), mealName))
+                .filter(l -> (l.getMealType() == null ? "OTHER" : l.getMealType()).equalsIgnoreCase(mealType))
+                .filter(l -> nz(l.getCalories()).compareTo(nz(calories)) == 0)
+                .max(Comparator
+                        .comparing((DailyNutritionLog l) -> l.getTrackingDate(), Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(l -> l.getCreatedAt() == null ? null : l.getCreatedAt().toInstant(),
+                                Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(l -> l.getId() == null ? Long.MIN_VALUE : l.getId()));
+    }
+
+    private DailyNutritionLog ownedManual(Long userId, Long logId, String notManualMessage) {
         DailyNutritionLog row = logRepository.findById(logId)
                 .filter(l -> l.getUser() != null && userId.equals(l.getUser().getId()))
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Không tìm thấy bữa ăn"));
         if (!SOURCE_MANUAL.equals(row.getSource())) {
-            throw new IllegalArgumentException("Chỉ xoá được bữa ghi tay");
+            throw new IllegalArgumentException(notManualMessage);
         }
-        logRepository.delete(row);
+        return row;
+    }
+
+    private static int mealRank(String mealType) {
+        int i = mealType == null ? -1 : MEAL_ORDER.indexOf(mealType.toUpperCase());
+        return i < 0 ? MEAL_ORDER.size() : i;
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static LocalDate parseDate(String raw, String label) {
+        String s = str(raw);
+        if (s == null) return null;
+        try {
+            return LocalDate.parse(s);
+        } catch (DateTimeParseException ex) {
+            throw new IllegalArgumentException(label + " không hợp lệ (định dạng yyyy-MM-dd)");
+        }
     }
 
     /**

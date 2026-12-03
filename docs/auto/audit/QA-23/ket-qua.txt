@@ -1,0 +1,36 @@
+1. Ghi 3 bữa (2 hôm nay theo giờ máy chủ, 1 ghi bù 2 ngày trước) + 1 dòng PLAN giả lập tick thực đơn
+  ĐẠT  đã ghi 4 dòng
+2. GET /entries mặc định (7 ngày)
+  ĐẠT  số ngày có ghi (2)
+  ĐẠT  ngày mới nhất đứng đầu (2026-12-03)
+  ĐẠT  thứ tự bữa trong ngày (sáng→trưa→tối) (BREAKFAST,LUNCH,DINNER)
+  ĐẠT  tổng kcal ngày = cộng mọi nguồn (1430)
+  ĐẠT  dòng PLAN không sửa/xoá ở đây (False)
+  ĐẠT  dòng MANUAL sửa/xoá được (True)
+  ĐẠT  bữa ghi bù nằm ở ngày 2026-12-01 (2026-12-01)
+3. Người khác không thấy bữa của A
+  ĐẠT  B: không có ngày nào (0)
+  ĐẠT  B: GET header userId=A vẫn chỉ đọc của B (0)
+4. Khoảng ngày sai → 400 tiếng Việt
+  ĐẠT  from > to (400)
+  ĐẠT  quá 31 ngày (400)
+  ĐẠT  câu lỗi định dạng (Ngày bắt đầu không hợp lệ (định dạng yyyy-MM-dd))
+  ĐẠT  chỉ from → 7 ngày (2026-12-07)
+5. PUT /manual/{id}: sửa bữa ghi tay
+  ĐẠT  sửa thành công (Cơm nhà (sửa)|700|35.5)
+  ĐẠT  giữ ngày cũ khi không gửi date (2026-12-03)
+  ĐẠT  món có sẵn × 2 tính lại kcal (960)
+  ĐẠT  sửa sang ngày ghi bù 3 ngày trước (2026-11-30)
+  ĐẠT  sửa không tính thêm lượt ghi (3)
+6. PUT sai → không đổi gì
+  ĐẠT  kcal 99999 → 400 (400)
+  ĐẠT  ngày quá 7 ngày → 400 (400)
+  ĐẠT  dòng vẫn như cũ (Cơm nhà (sửa)|700.00)
+  ĐẠT  sửa dòng PLAN → 400 (400)
+  ĐẠT  B sửa bữa của A → 404 (404)
+  ĐẠT  không đăng nhập → 401/403 (1)
+7. Xoá rồi tải lại danh sách
+  ĐẠT  xoá bữa ghi tay (200)
+  ĐẠT  danh sách không còn bữa đã xoá (0)
+
+Tổng: 27 đạt, 0 lỗi
