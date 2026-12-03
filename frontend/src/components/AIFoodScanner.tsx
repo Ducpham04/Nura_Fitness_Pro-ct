@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, useRef } from 'react';
 import {
   Camera, X, Upload, Sparkles, CheckCircle, AlertCircle,
@@ -398,7 +399,7 @@ export default function AIFoodScanner({ onAnalysisComplete, onQuotaExceeded }: P
                     },
                     body: JSON.stringify({
                       userId: user?.id,
-                      trackingDate: new Date().toISOString().split('T')[0],
+                      trackingDate: localDateKey(),
                       mealName: result.foodName,
                       calories: result.calories,
                       protein: result.protein,

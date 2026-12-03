@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 // Training Service - Java Backend API
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
@@ -249,7 +250,7 @@ class TrainingService {
     return Array.isArray(data) ? data : [];
   }
 
-  async startTrainingPlan(planId: number, startDate = new Date().toISOString().split('T')[0]): Promise<ApiResponse<any>> {
+  async startTrainingPlan(planId: number, startDate = localDateKey()): Promise<ApiResponse<any>> {
     return await apiClient.post<any>(
       `${API_ENDPOINTS.TRAINING.PLANS}/${planId}/start`,
       { startDate }

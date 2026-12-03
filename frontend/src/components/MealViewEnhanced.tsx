@@ -1,3 +1,4 @@
+import { daysSinceLocal, localDateKey, parseLocalDate } from '../lib/date';
 import { toast } from 'sonner';
 import { useState, useEffect, useRef, memo, useCallback, type ComponentType } from 'react';
 import {
@@ -311,14 +312,14 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const todayPlanDay = (() => {
     if (!planMeta?.startDate) return 1;
     const dur = planMeta.durationDays && planMeta.durationDays > 0 ? planMeta.durationDays : 7;
-    const diff = Math.floor((Date.now() - new Date(planMeta.startDate).getTime()) / 86400000);
+    const diff = daysSinceLocal(planMeta.startDate);
     return (((diff % dur) + dur) % dur) + 1;
   })();
 
   // Map plan day → real date
   const getDayDate = (dayNum: number): Date | null => {
     if (!planMeta?.startDate) return null;
-    const d = new Date(planMeta.startDate);
+    const d = parseLocalDate(planMeta.startDate);
     d.setDate(d.getDate() + dayNum - 1);
     return d;
   };
@@ -357,7 +358,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
       const activeDayPlan: DailyMealPlan = {
         day: dayNumber,
         dayName: `Ngày ${dayNumber}`,
-        date: dayDate.toISOString().split('T')[0],
+        date: localDateKey(dayDate),
         totalCalories: dayCalories, totalPrice: dayCost,
         budget: plan.targetBudgetPerDay,
         breakfast: mapMeals('BREAKFAST'),

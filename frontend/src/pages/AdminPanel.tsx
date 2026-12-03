@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
@@ -1660,7 +1661,7 @@ export default function AdminPanel() {
                         <div className="flex items-end gap-1.5 h-20">
                           {daily7.map(d => {
                             const pct = maxVal > 0 ? Math.max((d.count / maxVal) * 100, d.count > 0 ? 8 : 2) : 2;
-                            const isToday = d.date === new Date().toISOString().slice(0, 10);
+                            const isToday = d.date === localDateKey();
                             return (
                               <div key={d.date} className="flex flex-col items-center gap-1 flex-1">
                                 <span className="text-[10px] text-slate-500">{d.count > 0 ? d.count : ''}</span>
@@ -1722,7 +1723,7 @@ export default function AdminPanel() {
                         ) : (
                           <div className="space-y-2">
                             {logins.map(u => {
-                              const isToday = u.lastLoginAt?.startsWith(new Date().toISOString().slice(0, 10));
+                              const isToday = u.lastLoginAt?.startsWith(localDateKey());
                               return (
                                 <div key={u.userId} className="flex items-center gap-3 rounded-xl hover:bg-white/3 px-2 py-1.5 transition">
                                   <div className={`w-2 h-2 rounded-full flex-shrink-0 ${isToday ? 'bg-emerald-400' : 'bg-slate-600'}`} />
@@ -2662,7 +2663,7 @@ export default function AdminPanel() {
                       const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
-                      a.href = url; a.download = `ai-usage-report-${new Date().toISOString().slice(0,10)}.csv`;
+                      a.href = url; a.download = `ai-usage-report-${localDateKey()}.csv`;
                       a.click(); URL.revokeObjectURL(url);
                     }} className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-lg disabled:opacity-50 transition-colors">
                       ⬇ Xuất CSV

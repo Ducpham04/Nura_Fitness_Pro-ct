@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, useEffect, useMemo } from 'react';
 import {
   AreaChart, Area,
@@ -158,7 +159,7 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
     const primaryGoal = (profile?.primaryGoal ?? '').toLowerCase();
     const goalWeight = Number(profile?.goalWeightKg ?? 0) || calcGoalWeight(profile) || null;
     const plannedPerWeek = Number(activePlan?.workoutsPerWeek ?? 0);
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
 
     // ── Completed log dates set ──
     const completedDates = new Set(

@@ -1,3 +1,4 @@
+import { daysSinceLocal, parseLocalDate } from '../lib/date';
 import { useState, useEffect, useCallback, useRef, memo } from 'react';
 import {
   Play,
@@ -138,7 +139,7 @@ function TrainingView() {
       const planId = activeTraining?.trainingPlanId;
       const startDate = activeTraining?.startDate;
       const dayNumber = startDate
-        ? Math.max(1, Math.floor((Date.now() - new Date(startDate).getTime()) / 86400000) + 1)
+        ? Math.max(1, daysSinceLocal(startDate) + 1)
         : 1;
 
       if (!planId) {
@@ -161,7 +162,7 @@ function TrainingView() {
         ...logs.map((l: DailyTrainingLog) => l.dayNumber || 1),
       );
       const cycleIndex = Math.max(0, Math.floor((dayNumber - 1) / maxLogDay));
-      const cycleStart = startDate ? new Date(startDate) : new Date();
+      const cycleStart = startDate ? parseLocalDate(startDate) : new Date();
       cycleStart.setHours(0, 0, 0, 0);
       cycleStart.setDate(cycleStart.getDate() + cycleIndex * maxLogDay);
       const inCurrentCycle = (log: DailyTrainingLog): boolean => {
@@ -1053,7 +1054,7 @@ function TrainingView() {
   const getDayDate = (dayNumber: number): Date | null => {
     const raw = activePlan?.startDate;
     if (!raw) return null;
-    const start = new Date(raw);
+    const start = parseLocalDate(raw);
     if (Number.isNaN(start.getTime())) return null;
     const d = new Date(start);
     d.setDate(d.getDate() + dayNumber - 1);
@@ -1071,7 +1072,7 @@ function TrainingView() {
   const getTodayDayNumber = (): number | null => {
     const raw = activePlan?.startDate;
     if (!raw) return null;
-    const start = new Date(raw);
+    const start = parseLocalDate(raw);
     if (Number.isNaN(start.getTime())) return null;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -1088,7 +1089,7 @@ function TrainingView() {
   const dateToPlanDay = (date: Date): number | null => {
     const raw = activePlan?.startDate;
     if (!raw) return null;
-    const start = new Date(raw);
+    const start = parseLocalDate(raw);
     if (Number.isNaN(start.getTime())) return null;
     const localDate = new Date(date);
     localDate.setHours(0, 0, 0, 0);

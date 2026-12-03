@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 // User Service - Java Backend API
 import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
@@ -327,7 +328,7 @@ class UserService {
   // Fetch today's budget data
   async getTodayBudget(userId: number): Promise<{ dailyBudget: number; spentToday: number } | null> {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const startDate = today;
       const endDate = today;
       const response = await apiClient.get<BudgetHistoryItem[]>(
@@ -392,7 +393,7 @@ class UserService {
                 (logsResp.data as { data?: TrainingLogItem[] })?.data || [];
 
               // Filter for today or upcoming exercises
-              const today = new Date().toISOString().split('T')[0];
+              const today = localDateKey();
               const todayLogs = logs.filter((l: TrainingLogItem) =>
                 l.trainingDate === today || l.status === 'NOT_STARTED' || l.status === 'not_started' || l.status === 'IN_PROGRESS' || l.status === 'in_progress'
               ).slice(0, 6);

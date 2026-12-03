@@ -1,3 +1,4 @@
+import { localDateKey } from '../../lib/date';
 import type { PersonalizedWorkoutExercise } from '../../services/trainingService';
 
 // Placeholder hiển thị khi ảnh bài tập lỗi/thiếu (inline SVG — không phụ thuộc mạng, không vỡ icon).
@@ -92,11 +93,9 @@ export const formatDuration = (seconds?: number) => {
 /** Đồng hồ m:ss cho màn đang tập / tổng kết. */
 export const formatClock = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 
-/** YYYY-MM-DD theo giờ ĐỊA PHƯƠNG (formatDateKey dùng UTC nên lệch 1 ngày ở UTC+7 trước 7h sáng). */
-export const localDateKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-
-export const formatDateKey = (date: Date) => date.toISOString().split('T')[0];
+// Ngày theo giờ địa phương (trước dùng toISOString = UTC → lệch ngày lúc 0h–7h sáng ở VN).
+export const formatDateKey = (date: Date) => localDateKey(date);
+export { localDateKey };
 
 export const formatShortDate = (value?: string) => {
   if (!value) return '';

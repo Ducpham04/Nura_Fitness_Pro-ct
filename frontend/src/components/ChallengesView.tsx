@@ -1,3 +1,4 @@
+import { localDateKey } from '../lib/date';
 import { useState, useEffect, useMemo, memo, lazy, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -325,7 +326,7 @@ function ChallengesContent() {
       submitted,
       userScore: uc?.score ?? challenge.userScore,
       ucId: uc?.id,
-      ends_at: challenge.endsAt || new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+      ends_at: challenge.endsAt || localDateKey(new Date(Date.now() + 7 * 86400000)),
     };
   });
 
