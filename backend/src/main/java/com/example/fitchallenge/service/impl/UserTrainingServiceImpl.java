@@ -144,7 +144,8 @@ public class UserTrainingServiceImpl implements UserTrainingService {
             LocalDate start = LocalDate.parse(startDate, DateTimeFormatter.ISO_LOCAL_DATE);
             
             // Calculate end date based on duration weeks
-            LocalDate end = start.plusWeeks(trainingPlan.getDurationWeeks() != null ? trainingPlan.getDurationWeeks() : 4);
+            int durationWeeks = trainingPlan.getDurationWeeks() != null ? trainingPlan.getDurationWeeks() : 4;
+            LocalDate end = start.plusWeeks(durationWeeks);
             
             // Create UserTraining
             UserTraining userTraining = new UserTraining();
@@ -153,6 +154,8 @@ public class UserTrainingServiceImpl implements UserTrainingService {
             userTraining.setTrainingPlan(trainingPlan);
             userTraining.setStartDate(start);
             userTraining.setEndDate(end);
+            // Plan từ template: số tuần lấy theo template (mặc định entity là 1 → UI hiện "Tuần 1/1").
+            userTraining.setTotalWeeks(durationWeeks);
             userTraining.setCompletionPercentage(0.0);
             userTraining.setStatus("active");
             
