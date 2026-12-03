@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef, memo } from 'react';
 import {
   Play,
-  X,
   Check,
   Volume2,
   VolumeX,
@@ -17,10 +16,7 @@ import {
   Video,
   ChevronLeft,
   ChevronRight,
-  RefreshCw,
   Moon,
-  Lightbulb,
-  ShieldAlert,
 } from 'lucide-react';
 import { useAuthContext } from '../context/AuthContext';
 import { trainingService, type DailyTrainingLog } from '../services/trainingService';
@@ -38,6 +34,9 @@ import EmptySchedule from './training/EmptySchedule';
 import TransitionOverlay, { type WorkoutTransition } from './training/TransitionOverlay';
 import CoachTipCard from './training/CoachTipCard';
 import RepInputCard from './training/RepInputCard';
+import AdaptationBanner from './training/AdaptationBanner';
+import PlanInsightPanel from './training/PlanInsightPanel';
+import NextWeekCard from './training/NextWeekCard';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -1241,27 +1240,11 @@ function TrainingView() {
 
       {/* ── Adaptation feedback banner (sau AI thích ứng hoặc check-in) ── */}
       {adaptationNote && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] w-full max-w-md px-4 animate-fade-in">
-          <div className="rounded-2xl border border-teal-200 bg-white/95 backdrop-blur-md p-4 shadow-xl">
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center shrink-0 mt-0.5">
-                <Sparkles className="w-4 h-4 text-teal-600" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-teal-600 text-xs font-bold uppercase tracking-wider mb-1.5">
-                  AI đã phân tích & điều chỉnh tuần {(activePlan?.weekNumber || 1) + 1}
-                </p>
-                <p className="text-slate-600 text-sm leading-relaxed">{adaptationNote}</p>
-                <p className="text-slate-400 text-[10px] mt-2">
-                  Cuộn xuống lịch tập tháng để xem lịch tập mới.
-                </p>
-              </div>
-              <button onClick={() => setAdaptationNote(null)} className="text-slate-500 hover:text-slate-900 transition-colors shrink-0 mt-0.5">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-        </div>
+        <AdaptationBanner
+          weekNumber={activePlan?.weekNumber || 1}
+          adaptationNote={adaptationNote}
+          onDismiss={() => setAdaptationNote(null)}
+        />
       )}
 
       {/* ── Training report hero ── */}
@@ -1385,40 +1368,10 @@ function TrainingView() {
 
       {/* ── Kiến thức buổi tập + cảnh báo y khoa (sau khi tạo plan) ── */}
       {planInsight && (planInsight.rationale || planInsight.disclaimer || planInsight.notes.length > 0) && (
-        <div className="space-y-3">
-          {planInsight.disclaimer && (
-            <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-orange-500 shrink-0 mt-0.5" />
-              <div className="flex-1">
-                <p className="text-orange-600 font-semibold text-sm">Lưu ý sức khỏe</p>
-                <p className="text-slate-600 text-xs mt-1 leading-relaxed">{planInsight.disclaimer}</p>
-              </div>
-              <button onClick={() => setPlanInsight(null)} className="text-slate-500 hover:text-slate-900 shrink-0"><X className="w-4 h-4" /></button>
-            </div>
-          )}
-          {(planInsight.rationale || planInsight.notes.length > 0) && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-start justify-between gap-3 mb-2">
-                <div className="flex items-center gap-2">
-                  <Lightbulb className="w-4 h-4 text-orange-500" />
-                  <span className="font-grotesk font-bold uppercase text-slate-900 text-sm tracking-wide">Vì sao kế hoạch này</span>
-                </div>
-                <button onClick={() => setPlanInsight(null)} className="text-slate-500 hover:text-slate-900 shrink-0"><X className="w-4 h-4" /></button>
-              </div>
-              {planInsight.rationale && <p className="text-slate-600 text-xs leading-relaxed mb-2">{planInsight.rationale}</p>}
-              {planInsight.notes.length > 0 && (
-                <ul className="space-y-1.5">
-                  {planInsight.notes.slice(0, 6).map((n, i) => (
-                    <li key={i} className="flex items-start gap-2 text-slate-600 text-xs">
-                      <Check className="w-3.5 h-3.5 text-emerald-600 mt-0.5 shrink-0" />
-                      <span>{n}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
+        <PlanInsightPanel
+          planInsight={planInsight}
+          onDismiss={() => setPlanInsight(null)}
+        />
       )}
 
       {/* ── Error ── */}
@@ -1447,54 +1400,14 @@ function TrainingView() {
 
           {/* ── Sinh tuần tiếp theo ─────────────────────────────────────────── */}
           {canGenerateNextWeek && (
-            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <div className="w-8 h-8 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center">
-                  <CalendarDays className="w-4 h-4 text-slate-600" />
-                </div>
-                <div>
-                  <p className="font-grotesk font-bold text-slate-900 text-sm leading-none">
-                    {reachedPlanEnd ? 'Bạn đã đi hết lịch hiện có 🎉' : `Sinh lịch tập tuần ${(activePlan?.weekNumber || 1) + 1}`}
-                  </p>
-                <p className="text-slate-700 text-[11px] mt-0.5">
-                  {reachedPlanEnd ? 'Sinh tuần tiếp theo để tiếp tục hành trình · 5 credit AI' : 'Mỗi lần sinh tốn 5 credit AI'}
-                </p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {/* AI thích ứng — phân tích tuần trước, điều chỉnh cường độ */}
-                <button
-                  onClick={autoRegulateNextWeek}
-                  disabled={adaptingNextWeek || generatingNextWeek}
-                  className="relative flex flex-col items-start gap-1.5 rounded-xl border border-[#0f766e] bg-[#0f766e] p-3 text-left text-white shadow-sm transition-colors hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-50 dark:border-lime/25 dark:bg-[linear-gradient(135deg,#162015_0%,#121821_56%,#0f2a28_100%)] dark:text-slate-50 dark:shadow-[0_16px_38px_-28px_rgba(204,255,0,0.55)] dark:hover:border-lime/40"
-                >
-                  <span className="absolute right-2 top-2 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white dark:bg-lime dark:text-[#050505]">Khuyên dùng</span>
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-white dark:text-lime">
-                    {adaptingNextWeek
-                      ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Đang phân tích...</>
-                      : <><Sparkles className="w-3.5 h-3.5" />AI thích ứng</>}
-                  </div>
-                  <p className="text-teal-50 text-[10px] leading-relaxed dark:text-slate-300">
-                    AI xem xét RPE, độ mệt và số set đã làm tuần trước để điều chỉnh cường độ phù hợp.
-                  </p>
-                </button>
-                {/* Sinh theo template — không dùng AI, nhanh hơn */}
-                <button
-                  onClick={generateNextWeek}
-                  disabled={generatingNextWeek || adaptingNextWeek}
-                  className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 bg-white p-3 text-left hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <div className="flex items-center gap-1.5 text-slate-700 text-xs font-bold">
-                    {generatingNextWeek
-                      ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Đang tạo...</>
-                      : <><RefreshCw className="w-3.5 h-3.5" />Sinh theo lịch</>}
-                  </div>
-                  <p className="text-slate-700 text-[10px] leading-relaxed">
-                    Tạo lịch tuần tiếp theo theo chương trình gốc, không thay đổi cường độ.
-                  </p>
-                </button>
-              </div>
-            </div>
+            <NextWeekCard
+              weekNumber={activePlan?.weekNumber || 1}
+              reachedPlanEnd={reachedPlanEnd}
+              adaptingNextWeek={adaptingNextWeek}
+              generatingNextWeek={generatingNextWeek}
+              autoRegulateNextWeek={autoRegulateNextWeek}
+              generateNextWeek={generateNextWeek}
+            />
           )}
 
           {/* Monthly schedule */}
