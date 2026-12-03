@@ -513,7 +513,6 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const currentSpent = currentDay?.totalPrice || 0;
   const dailyBudget = weeklyPlan?.dailyBudget || budget;
   const leftBudget = dailyBudget - currentSpent;
-  const needShoppingCount = weeklyPlan?.shoppingList?.length ?? 0;
   const naturalLogTotal = naturalLogResult?.total;
   const naturalLogCalories = toNumber(naturalLogTotal?.calories ?? naturalLogResult?.total_calories);
   const naturalLogProtein = toNumber(naturalLogTotal?.protein_g ?? naturalLogTotal?.protein);
