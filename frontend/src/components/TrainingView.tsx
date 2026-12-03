@@ -35,6 +35,7 @@ import BodyReportSection from './training/BodyReportSection';
 import TrainingHero from './training/TrainingHero';
 import WorkoutQueue from './training/WorkoutQueue';
 import SwapExerciseSheet from './training/SwapExerciseSheet';
+import { computeHealthScore } from '../lib/healthScore';
 import SessionReport, { type SessionTotals } from './training/SessionReport';
 import CheckInModal, { type CheckInState } from './training/CheckInModal';
 import {
@@ -712,8 +713,14 @@ function TrainingView() {
     const exerciseNumber = Math.max(1, activeDayExercises.findIndex(ex => ex.id === activeExercise.id) + 1);
     const sessionCalories = burnedForSets(activeExercise, completedSets);
     const setProgress = Math.round((currentSet / Math.max(1, targetSets)) * 100);
-    const reportScore = Math.min(100, Math.max(72, Math.round(78 + setProgress / 5)));
-    const reportStreak = dashboardData?.userSummary?.streakDays ?? 0;
+    // Điểm sức khỏe: cùng công thức với Home (trước đây bịa: luôn ≥72 "Rất tốt").
+    const reportScore = computeHealthScore(dashboardData?.stats ?? {});
+    // Chuỗi trước buổi = tính đến hôm qua nếu hôm nay chưa có hoạt động → buổi này nối thêm 1 ngày.
+    const prevStreak = dashboardData?.userSummary?.streakDays ?? 0;
+    const s0 = dashboardData?.stats;
+    const activeTodayBefore = !!s0 && ((s0.caloriesBurned ?? 0) > 0 || (s0.caloriesConsumed ?? 0) > 0);
+    const streakGained = !activeTodayBefore;
+    const reportStreak = prevStreak + (streakGained ? 1 : 0);
     // Cộng dồn toàn buổi: tổng tích luỹ + phần đang tập (khi chưa kết thúc bài)
     const runningTime = sessionTotals.time + (transition ? 0 : sessionTime);
     const runningCalories = sessionTotals.calories + (transition ? 0 : sessionCalories);
@@ -727,6 +734,7 @@ function TrainingView() {
           dayExerciseCount={activeDayExercises.length}
           reportScore={reportScore}
           reportStreak={reportStreak}
+          streakGained={streakGained}
           saving={savingCheckIn}
           onClose={closeSessionReport}
           onCheckIn={openSessionCheckIn}

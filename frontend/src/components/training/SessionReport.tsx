@@ -1,4 +1,5 @@
-import { Activity, Check, ChevronRight, Dumbbell, Flame, Loader2, Sparkles, Timer, X } from 'lucide-react';
+import { Activity, Check, ChevronRight, Dumbbell, Flame, Loader2, Timer, X } from 'lucide-react';
+import { healthScoreLabel } from '../../lib/healthScore';
 import { displayPlanName, formatClock, handleExerciseImgError } from './trainingUtils';
 
 export interface SessionTotals {
@@ -17,7 +18,10 @@ interface SessionReportProps {
   /** Tổng số bài trong ngày tập đang chạy. */
   dayExerciseCount: number;
   reportScore: number;
+  /** Chuỗi duy trì SAU buổi này. */
   reportStreak: number;
+  /** Buổi này có nối thêm 1 ngày vào chuỗi không (hôm nay chưa có hoạt động trước đó). */
+  streakGained: boolean;
   saving: boolean;
   onClose: () => void;
   onCheckIn: () => void;
@@ -25,7 +29,7 @@ interface SessionReportProps {
 
 /** Màn tổng kết sau khi hoàn thành buổi tập (overlay toàn màn). */
 export default function SessionReport({
-  planName, imageUrl, sessionTotals, dayExerciseCount, reportScore, reportStreak, saving, onClose, onCheckIn,
+  planName, imageUrl, sessionTotals, dayExerciseCount, reportScore, reportStreak, streakGained, saving, onClose, onCheckIn,
 }: SessionReportProps) {
   return (
     <div className="fixed inset-0 z-[80] overflow-y-auto bg-[#f7faf8] animate-fade-in dark:bg-[#080b10]">
@@ -114,9 +118,8 @@ export default function SessionReport({
                   <span className="font-grotesk text-2xl font-bold text-slate-950">{reportScore}</span>
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs text-slate-600">Tăng từ {Math.max(0, reportScore - 2)} → {reportScore}</p>
-                  <p className="mt-1 font-grotesk text-lg font-bold text-teal-700">Rất tốt</p>
-                  <p className="text-xs text-slate-600">so với tuần trước</p>
+                  <p className="font-grotesk text-lg font-bold text-teal-700">{healthScoreLabel(reportScore)}</p>
+                  <p className="mt-1 text-xs text-slate-600">theo tập luyện &amp; dinh dưỡng tuần này</p>
                 </div>
               </div>
             </div>
@@ -124,8 +127,8 @@ export default function SessionReport({
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold text-slate-700">Chuỗi duy trì</p>
-                  <p className="mt-2 font-grotesk text-2xl font-bold text-slate-950">{reportStreak || 1} ngày</p>
-                  <p className="text-xs font-semibold text-teal-700">+1 ngày</p>
+                  <p className="mt-2 font-grotesk text-2xl font-bold text-slate-950">{reportStreak} ngày</p>
+                  {streakGained && <p className="text-xs font-semibold text-teal-700">+1 ngày</p>}
                 </div>
                 <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
                   <Flame className="h-5 w-5" />
@@ -144,9 +147,11 @@ export default function SessionReport({
           <p className="mb-2 text-sm font-bold text-slate-900">Bạn nhận được</p>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { Icon: Flame, value: '+1 ngày', label: 'duy trì', tone: 'text-orange-600 bg-orange-50 border-orange-100' },
+              // Chỉ số THẬT của buổi. Trước đây có "+25 điểm" gán cứng — buổi tập thường không cộng
+              // điểm ví (điểm chỉ có khi hoàn thành thử thách) → hứa sai với người dùng.
+              { Icon: Flame, value: `${reportStreak}`, label: 'ngày duy trì', tone: 'text-orange-600 bg-orange-50 border-orange-100' },
               { Icon: Flame, value: `+${sessionTotals.calories}`, label: 'kcal', tone: 'text-orange-600 bg-orange-50 border-orange-100' },
-              { Icon: Sparkles, value: '+25', label: 'điểm', tone: 'text-amber-600 bg-amber-50 border-amber-100' },
+              { Icon: Dumbbell, value: `${sessionTotals.exercises}`, label: 'bài hoàn thành', tone: 'text-teal-700 bg-teal-50 border-teal-100' },
             ].map(({ Icon, value, label, tone }) => (
               <div key={label} className={`rounded-2xl border p-3 text-center ${tone}`}>
                 <Icon className="mx-auto mb-1 h-5 w-5" />

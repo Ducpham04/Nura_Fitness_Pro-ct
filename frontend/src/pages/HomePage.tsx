@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { computeHealthScore, healthScoreLabel } from '../lib/healthScore';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Dumbbell, Brain,
@@ -171,13 +172,12 @@ export default function HomePage() {
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 
-  const weeklyWorkoutPct = pct(stats.workoutsThisWeek, stats.workoutsWeeklyGoal || 6);
   const proteinPct = pct(stats.proteinConsumed, stats.proteinGoal);
   const carbsPct = pct(stats.carbsConsumed, stats.carbsGoal);
   const fatPct = pct(stats.fatConsumed, stats.fatGoal);
   const calorieIntakePct = pct(stats.caloriesConsumed, stats.caloriesGoal);
-  const healthScore = Math.min(98, Math.round((weeklyWorkoutPct + proteinPct + calorieIntakePct) / 3));
-  const healthLabel = healthScore >= 80 ? 'Rất tốt' : healthScore >= 60 ? 'Khá' : healthScore >= 40 ? 'Trung bình' : 'Cần cải thiện';
+  const healthScore = computeHealthScore(stats);
+  const healthLabel = healthScoreLabel(healthScore);
 
   // ── Dữ liệu tuần THẬT từ backend ──
   const weeklyTrend = data?.weeklyTrend ?? [];
