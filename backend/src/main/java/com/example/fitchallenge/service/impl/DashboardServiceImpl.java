@@ -550,15 +550,29 @@ public class DashboardServiceImpl implements DashboardService {
             }
             activePlanProgress = (int) Math.round(progress);
 
-            // Tính ngày hiện tại trong plan
+            // Ngày hiện tại trong plan = số ngày từ startDate + 1, quy về ngày-nội-dung theo chu kỳ
+            // (lịch cá nhân lặp lại 1..N). Trước đây đọc ut.currentDay — cột này không bao giờ được
+            // cập nhật sau khi tạo plan (=1) → Home/AI Coach luôn hiện bài của NGÀY 1 mọi ngày.
             int currentDay = ut.getCurrentDay() != null ? ut.getCurrentDay() : 1;
+            int contentDays = personalizedPlanDetailRepository.findByUser_Id(userId).stream()
+                    .filter(p -> java.util.Objects.equals(p.getUtId(), ut.getUtId()) && p.getDayNumber() != null)
+                    .mapToInt(PersonalizedPlanDetail::getDayNumber).max().orElse(0);
+            if (ut.getStartDate() != null) {
+                long dayInPlan = java.time.temporal.ChronoUnit.DAYS.between(ut.getStartDate(), today) + 1;
+                if (dayInPlan >= 1 && contentDays > 0) {
+                    currentDay = (int) (((dayInPlan - 1) % contentDays) + 1);
+                } else if (dayInPlan >= 1) {
+                    currentDay = (int) dayInPlan;
+                }
+            }
 
             // Lấy bài tập scheduled ngày hôm nay từ PersonalizedPlanDetail
             List<PersonalizedPlanDetail> todayPlanDetails = personalizedPlanDetailRepository
                     .findByUser_IdAndUtIdAndDayNumberOrderByIdAsc(userId, ut.getUtId(), currentDay);
 
-            if (todayPlanDetails.isEmpty()) {
-                // Fallback: lấy theo dayNumber của user
+            if (todayPlanDetails.isEmpty() && contentDays == 0) {
+                // Fallback CHỈ khi plan không có chi tiết gắn utId (dữ liệu cũ). Plan có chi tiết mà
+                // hôm nay trống = NGÀY NGHỈ — không lấy bừa bài cùng số ngày của plan khác.
                 todayPlanDetails = personalizedPlanDetailRepository
                         .findByUser_IdAndDayNumber(userId, currentDay);
             }
