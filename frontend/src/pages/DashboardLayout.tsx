@@ -134,6 +134,8 @@ export default function DashboardLayout() {
                       <button
                         key={s}
                         onClick={() => setFeedbackRating(s)}
+                        aria-label={`${s} sao`}
+                        aria-pressed={feedbackRating === s}
                         className={`text-xl transition ${feedbackRating >= s ? 'text-amber-400' : 'text-slate-600 hover:text-amber-300'}`}
                       >★</button>
                     ))}
@@ -179,10 +181,14 @@ export default function DashboardLayout() {
           {/* Toggle button */}
           <button
             onClick={() => setFeedbackOpen(v => !v)}
-            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 text-xs font-bold px-3 py-2 rounded-full shadow-lg transition"
+            aria-label="Góp ý / báo lỗi"
+            aria-expanded={feedbackOpen}
+            // Mobile: nút tròn chỉ icon (trước là viên thuốc chữ "Góp ý" che nút bắt đầu/đổi bài ở
+            // cuối mỗi dòng và cột số liệu bên phải); desktop giữ nhãn chữ.
+            className="flex h-10 w-10 items-center justify-center gap-2 bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-300 text-xs font-bold rounded-full shadow-lg transition opacity-90 md:h-auto md:w-auto md:px-3 md:py-2 md:opacity-100"
           >
-            <span>💬</span>
-            <span>Góp ý</span>
+            <span aria-hidden="true">💬</span>
+            <span className="hidden md:inline">Góp ý</span>
           </button>
         </div>
       )}
