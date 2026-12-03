@@ -160,7 +160,9 @@ export default function Landing() {
       features: [
         'Kế hoạch ăn & tập AI cá nhân hoá',
         'Quét món ăn bằng AI',
-        'Thử thách + bảng xếp hạng',
+        // Gói FREE không tham gia được thử thách (can_join_challenges = false) và chưa có bảng xếp
+        // hạng cho người dùng — trước đây quảng cáo "Thử thách + bảng xếp hạng" cho gói Free.
+        'Xem thử thách cộng đồng (tham gia từ gói Plus)',
         t('landing.progressTracking'),
       ],
       highlight: false,
