@@ -125,10 +125,10 @@ public class AiUsageServiceImpl implements AiUsageService {
         User user = findUser(userId);
         maybeResetCycle(user);
         downgradeIfExpired(user);
-        int used = user.getAiUsed() != null ? user.getAiUsed() : 0;
-        user.setAiUsed(used + cost);
-        userRepository.save(user);
-        log.debug("AI credit consumed: userId={} cost={} used={}", userId, cost, used + cost);
+        userRepository.saveAndFlush(user);   // ghi reset chu kỳ / hạ gói trước
+        // QA-08: cộng nguyên tử trong DB — 2 lần trừ song song không ghi đè nhau (đọc-sửa-ghi làm mất 1 lần trừ)
+        userRepository.incrementAiUsed(userId, cost);
+        log.debug("AI credit consumed: userId={} cost={}", userId, cost);
     }
 
     // ────────────────────────────────────────────────────────────────────────

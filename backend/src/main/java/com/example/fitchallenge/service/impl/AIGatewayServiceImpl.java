@@ -86,7 +86,8 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse scanFoodImage(MultipartFile image, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.SCAN_IMAGE);
+        // QA-08: chỉ kiểm tra lượt trước khi gọi AI, trừ lượt khi AI trả kết quả thành công
+        aiUsageService.ensureQuota(userId, AiCreditCost.SCAN_IMAGE);
         log.info("Scanning food image for user: {}", userId);
         try {
             String endpoint = aiServiceUrl + "/track-food";
@@ -107,6 +108,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, requestEntity, Map.class);
+            if (response.getBody() == null) {
+                return new NotificationResponse(false, "Empty response from AI service");
+            }
+            aiUsageService.consume(userId, AiCreditCost.SCAN_IMAGE);
             return new NotificationResponse(true, "Food image scanned successfully", response.getBody());
         } catch (Exception e) {
             log.error("Error scanning food image", e);
@@ -116,7 +121,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse scanInventoryImage(MultipartFile image, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.SCAN_IMAGE);
+        aiUsageService.ensureQuota(userId, AiCreditCost.SCAN_IMAGE);   // QA-08: trừ khi thành công
         log.info("Scanning inventory image for user: {}", userId);
         try {
             // Using same vision model but with context
@@ -131,6 +136,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, requestEntity, Map.class);
+            if (response.getBody() == null) {
+                return new NotificationResponse(false, "Empty response from AI service");
+            }
+            aiUsageService.consume(userId, AiCreditCost.SCAN_IMAGE);
             return new NotificationResponse(true, "Inventory scanned successfully", response.getBody());
         } catch (Exception e) {
             log.error("Error scanning inventory image", e);
@@ -1473,19 +1482,28 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    // QA-08: không readOnly — giao dịch readOnly bỏ qua lệnh ghi trừ lượt sau khi AI trả lời
+    @Transactional
     public NotificationResponse chatWithCoach(Map<String, Object> chatRequest, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);
         log.info("AI Coach chat for user: {}", userId);
         try {
             String endpoint = aiServiceUrl + "/chat";
             chatRequest.put("user_id", userId.toString());
-            chatRequest.putIfAbsent("user_context", buildCoachContext(userId));
+            if (!chatRequest.containsKey("user_context")) {
+                chatRequest.put("user_context", buildCoachContext(userId));
+            }
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, chatRequest, Map.class);
             Map<String, Object> aiResponse = response.getBody();
 
-            if (aiResponse != null && (Boolean) aiResponse.getOrDefault("success", false)) {
+            // QA-08: câu dự phòng khi LLM lỗi (fallback=true) hoặc trả lời rỗng thì không trừ lượt
+            Object reply = aiResponse != null ? aiResponse.get("response") : null;
+            boolean answered = aiResponse != null && Boolean.TRUE.equals(aiResponse.get("success"))
+                    && !Boolean.TRUE.equals(aiResponse.get("fallback"))
+                    && reply != null && !reply.toString().isBlank();
+            if (answered) {
+                aiUsageService.consume(userId, AiCreditCost.CHAT);
                 return new NotificationResponse(true, "Coach response received", aiResponse);
             } else {
                 return new NotificationResponse(false, "Coach is offline (AI Service error)");
@@ -1499,14 +1517,19 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     // ── v2.1: Natural Language Food Logging ──────────────────────────────────
     @Override
     public NotificationResponse logFoodNatural(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi đã lưu được bữa
         log.info("[v2.1] Natural language food log for user: {}", userId);
         try {
             body.put("user_id", userId.toString());
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/log-food-natural", body, Map.class);
             Map<String, Object> result = resp.getBody();
             if (result == null) return new NotificationResponse(false, "Empty response from AI service");
+            // QA-08: AI không bóc được món (không có kcal) thì không lưu bữa 0 kcal và không trừ lượt
+            if (naturalLogCalories(result) <= 0) {
+                return new NotificationResponse(false, "AI chưa nhận ra món trong câu này. Bạn ghi rõ tên món và lượng giúp mình nhé.");
+            }
             DailyNutritionLog savedLog = saveNaturalFoodLog(userId, body, result);
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             result.put("nutritionLogId", savedLog.getId());
             result.put("persisted", true);
             return new NotificationResponse(true, "Food log parsed successfully", result);
@@ -1519,14 +1542,16 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     // ── Gợi ý món ăn từ nguyên liệu ──────────────────────────────────────────
     @Override
     public NotificationResponse suggestDishesFromIngredients(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi thành công
         log.info("Suggest dishes for user: {}", userId);
         try {
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/suggest-dishes", body, Map.class);
             Map<String, Object> result = resp.getBody();
-            if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+            // QA-08: ai-service nuốt lỗi LLM và trả danh sách rỗng → coi là thất bại, không trừ lượt
+            if (result == null || !Boolean.TRUE.equals(result.get("success")) || isEmptyList(result.get("dishes"))) {
                 return new NotificationResponse(false, "AI chưa gợi ý được món, thử lại nhé");
             }
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             return new NotificationResponse(true, "Gợi ý món thành công", result);
         } catch (Exception e) {
             log.error("suggestDishes error", e);
@@ -1536,14 +1561,15 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse suggestShoppingList(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi thành công
         log.info("Suggest shopping for user: {}", userId);
         try {
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/suggest-shopping", body, Map.class);
             Map<String, Object> result = resp.getBody();
-            if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+            if (result == null || !Boolean.TRUE.equals(result.get("success")) || isEmptyList(result.get("items"))) {
                 return new NotificationResponse(false, "AI chưa gợi ý được, thử lại nhé");
             }
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             return new NotificationResponse(true, "Gợi ý mua sắm thành công", result);
         } catch (Exception e) {
             log.error("suggestShopping error", e);
@@ -1608,6 +1634,19 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     }
 
     @SuppressWarnings("unchecked")
+    private static boolean isEmptyList(Object value) {
+        return !(value instanceof java.util.Collection<?> c) || c.isEmpty();
+    }
+
+    /** kcal của kết quả /log-food-natural (total.calories hoặc total_calories), 0 nếu không có. */
+    @SuppressWarnings("unchecked")
+    private double naturalLogCalories(Map<String, Object> parsed) {
+        Object total = parsed.get("total");
+        Object kcal = total instanceof Map<?, ?> t ? ((Map<String, Object>) t).get("calories") : null;
+        if (kcal == null) kcal = parsed.get("total_calories");
+        return toDouble(kcal, 0.0);
+    }
+
     private DailyNutritionLog saveNaturalFoodLog(Long userId, Map<String, Object> request, Map<String, Object> parsed) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalStateException("User not found: " + userId));

@@ -1,0 +1,30 @@
+OK   mobile tài khoản mới: đã dùng 0 lượt AI — used=0
+OK   mobile mở Tủ lạnh (rỗng): không gọi suggest-shopping — 0 lần
+OK   mobile mở Tủ lạnh (rỗng): không trừ lượt — used=0
+OK   mobile thêm "Trứng gà" vào tủ qua API — HTTP 200
+OK   mobile mở Tủ lạnh (có 1 món): không tự gọi suggest-shopping — 0 lần
+OK   mobile không tràn ngang (Tủ lạnh)
+OK   mobile có nút "Gợi ý mua thêm" (≥ 44 px cao)
+OK   mobile bấm 1 lần → đúng 1 request suggest-shopping — 1 lần
+OK   mobile AI lỗi → câu tiếng Việt "không bị trừ lượt", không lộ URL
+OK   mobile AI lỗi → nút "Thử lại"
+OK   mobile AI lỗi (gợi ý mua sắm) → không trừ lượt — used=0
+OK   mobile không tràn ngang (lỗi gợi ý)
+OK   mobile ghi bữa bằng chữ / gợi ý món / chat lỗi → không trừ lượt — log-food-natural 200/false, suggest-dishes 200/false, chat 200/false, used 0→0
+OK   mobile ghi bữa bằng chữ lỗi → không có bữa rác — 0 bữa
+OK   desktop tài khoản mới: đã dùng 0 lượt AI — used=0
+OK   desktop mở Tủ lạnh (rỗng): không gọi suggest-shopping — 0 lần
+OK   desktop mở Tủ lạnh (rỗng): không trừ lượt — used=0
+OK   desktop thêm "Trứng gà" vào tủ qua API — HTTP 200
+OK   desktop mở Tủ lạnh (có 1 món): không tự gọi suggest-shopping — 0 lần
+OK   desktop không tràn ngang (Tủ lạnh)
+OK   desktop có nút "Gợi ý mua thêm" (≥ 44 px cao)
+OK   desktop bấm 1 lần → đúng 1 request suggest-shopping — 1 lần
+OK   desktop AI lỗi → câu tiếng Việt "không bị trừ lượt", không lộ URL
+OK   desktop AI lỗi → nút "Thử lại"
+OK   desktop AI lỗi (gợi ý mua sắm) → không trừ lượt — used=0
+OK   desktop không tràn ngang (lỗi gợi ý)
+OK   desktop ghi bữa bằng chữ / gợi ý món / chat lỗi → không trừ lượt — log-food-natural 200/false, suggest-dishes 200/false, chat 200/false, used 0→0
+OK   desktop ghi bữa bằng chữ lỗi → không có bữa rác — 0 bữa
+
+28/28 đạt

@@ -1,0 +1,11 @@
+OK   bắt đầu 0 lượt — used=0
+OK   LLM lỗi (danh sách rỗng / chat fallback / không có total) → không trừ lượt — used=0; success false/false/false/false
+OK   LLM lỗi → không lưu bữa 0 kcal — 0 bữa
+OK   ghi bữa lỗi trả câu tiếng Việt — AI chưa nhận ra món trong câu này. Bạn ghi rõ tên món và lượng giúp mình nhé.
+OK   gợi ý mua sắm thành công → trừ 1 — used=1
+OK   gợi ý món thành công → trừ 1 — used=2
+OK   chat thành công → trừ 1 (ghi xuống DB thật) — used=3
+OK   ghi bữa bằng chữ thành công → lưu 1 bữa + trừ 1 — used=4, 1 bữa
+OK   5 lần gọi song song thành công → trừ đủ 5 (không mất lần trừ) — used=9
+
+9/9 đạt

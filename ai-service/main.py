@@ -975,10 +975,13 @@ async def chat(request: dict):
         
         # Call planner for chat
         response = planner.chat(message, history, preferences, user_context)
-        
+        from app.ai.planner import CHAT_FALLBACK_REPLY
+
         return {
             "success": True,
             "response": response,
+            # QA-08: LLM lỗi → câu dự phòng; backend không trừ lượt khi fallback=true
+            "fallback": response == CHAT_FALLBACK_REPLY,
             "timestamp": datetime.now().isoformat()
         }
     except Exception as e:
