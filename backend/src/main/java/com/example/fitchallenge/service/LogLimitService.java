@@ -3,6 +3,7 @@ package com.example.fitchallenge.service;
 import com.example.fitchallenge.Entity.AiPackage;
 import com.example.fitchallenge.Entity.User;
 import com.example.fitchallenge.exception.QuotaExceededException;
+import com.example.fitchallenge.repository.AiPackageRepository;
 import com.example.fitchallenge.repository.User.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 public class LogLimitService {
 
     private final UserRepository userRepository;
+    private final AiPackageRepository aiPackageRepository;
 
     public enum LogType { TRAINING, NUTRITION }
 
@@ -33,7 +35,11 @@ public class LogLimitService {
 
         maybeResetLogCounter(user);
 
-        AiPackage pkg = user.getAiPackage();
+        // User chưa được gán gói (vd mới đăng ký) = gói FREE. Trước đây rơi về hằng số 3
+        // → bỏ qua V17 (FREE không giới hạn log tập): từ bài thứ 4 trong ngày bị 429.
+        AiPackage pkg = user.getAiPackage() != null
+                ? user.getAiPackage()
+                : aiPackageRepository.findByCode("FREE").orElse(null);
         int limit = (type == LogType.TRAINING)
                 ? (pkg != null ? pkg.getMaxTrainingLogPerDay() : 3)
                 : (pkg != null ? pkg.getMaxNutritionLogPerDay() : 3);
