@@ -182,7 +182,15 @@ public class PersonalizedNutritionPlanController {
                 request.targetFat,
                 request.aiContext
             );
-            return ResponseEntity.ok(plan);
+            // Không trả thẳng entity: quan hệ lazy (user) là proxy Hibernate → Jackson lỗi 500
+            // dù plan đã được lưu. Trả tóm tắt đủ để client thêm bữa (POST /{planId}/meals).
+            java.util.Map<String, Object> body = new java.util.LinkedHashMap<>();
+            body.put("id", plan.getPnpId());
+            body.put("pnpId", plan.getPnpId());
+            body.put("startDate", plan.getStartDate());
+            body.put("endDate", plan.getEndDate());
+            body.put("status", plan.getStatus());
+            return ResponseEntity.ok(body);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(createErrorResponse(e.getMessage()));
         }
