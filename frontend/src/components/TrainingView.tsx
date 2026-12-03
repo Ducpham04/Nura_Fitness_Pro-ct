@@ -429,7 +429,7 @@ function TrainingView() {
   const [bodyMetrics, setBodyMetrics] = useState<BodyMetricPoint[]>([]);
   const [dailyNutrition, setDailyNutrition] = useState<DailyNutritionPoint[]>([]);
   // ── Tích luỹ toàn buổi (cộng dồn qua từng bài) + báo cáo tổng buổi ──
-  const [sessionTotals, setSessionTotals] = useState<{ time: number; calories: number; reps: number; exercises: number }>({ time: 0, calories: 0, reps: 0, exercises: 0 });
+  const [sessionTotals, setSessionTotals] = useState<{ time: number; minutes: number; calories: number; reps: number; exercises: number }>({ time: 0, minutes: 0, calories: 0, reps: 0, exercises: 0 });
   const [showSessionReport, setShowSessionReport] = useState(false);
   // Overlay chuyển bài nhẹ giữa các bài trong buổi
   const [transition, setTransition] = useState<{ type: 'next' | 'final'; nextName?: string } | null>(null);
@@ -683,7 +683,7 @@ function TrainingView() {
     void loadPreviousPerformance(ex);
     // Bắt đầu buổi mới (không phải auto-advance) → reset tích luỹ + ẩn báo cáo tổng
     if (!opts?.keepTotals) {
-      setSessionTotals({ time: 0, calories: 0, reps: 0, exercises: 0 });
+      setSessionTotals({ time: 0, minutes: 0, calories: 0, reps: 0, exercises: 0 });
       setShowSessionReport(false);
     }
   };
@@ -851,6 +851,8 @@ function TrainingView() {
     // Cộng dồn hiển thị (áp dụng cho cả bài cuối)
     setSessionTotals(t => ({
       time: t.time + thisTime,
+      // Cùng cách làm tròn với actualDurationMinutes gửi lên nhật ký → tổng phút khớp Nhật ký
+      minutes: t.minutes + Math.max(1, Math.round(thisTime / 60)),
       calories: t.calories + thisCalories,
       reps: t.reps + thisReps,
       exercises: t.exercises + 1,
@@ -1056,8 +1058,8 @@ function TrainingView() {
     const exerciseNumber = Math.max(1, activeDayExercises.findIndex(ex => ex.id === activeExercise.id) + 1);
     const sessionCalories = burnedForSets(activeExercise, completedSets);
     const setProgress = Math.round((currentSet / Math.max(1, targetSets)) * 100);
-    const reportScore = Math.min(100, Math.max(72, Math.round(78 + setProgress / 5)));
-    const reportStreak = dashboardData?.userSummary?.streakDays ?? 0;
+    // Chuỗi duy trì lấy nguyên số từ API (cùng số với Tổng quan) — không tự cộng "+1"
+    const reportStreak = Math.max(0, Math.round(Number(dashboardData?.userSummary?.streakDays ?? 0)));
     // Cộng dồn toàn buổi: tổng tích luỹ + phần đang tập (khi chưa kết thúc bài)
     const runningTime = sessionTotals.time + (transition ? 0 : sessionTime);
     const runningCalories = sessionTotals.calories + (transition ? 0 : sessionCalories);
@@ -1072,6 +1074,7 @@ function TrainingView() {
                 disabled={savingCheckIn}
                 className="flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-700 shadow-sm dark:border-white/10 dark:bg-[#121821] dark:text-slate-100"
                 title="Lưu và đóng báo cáo"
+                aria-label="Lưu và đóng báo cáo"
               >
                 {savingCheckIn ? <Loader2 className="h-5 w-5 animate-spin" /> : <X className="h-5 w-5" />}
               </button>
@@ -1119,13 +1122,13 @@ function TrainingView() {
 
                   <div className="mt-4 grid grid-cols-4 divide-x divide-slate-100 rounded-2xl border border-slate-100 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-[#0d1118]">
                     {[
-                      { Icon: Timer, label: 'Thời gian', value: formatTime(sessionTotals.time), sub: 'phút', tone: 'text-teal-700' },
-                      { Icon: Flame, label: 'Calories', value: sessionTotals.calories, sub: 'kcal', tone: 'text-orange-600' },
+                      { Icon: Timer, label: 'Thời gian', value: sessionTotals.minutes, sub: 'phút', tone: 'text-teal-700' },
+                      { Icon: Flame, label: 'Calo', value: sessionTotals.calories.toLocaleString('vi-VN'), sub: 'kcal', tone: 'text-orange-600' },
                       { Icon: Dumbbell, label: 'Bài tập', value: `${sessionTotals.exercises}/${activeDayExercises.length}`, sub: 'bài', tone: 'text-teal-700' },
-                      { Icon: Activity, label: 'Tổng rep', value: sessionTotals.reps, sub: 'lần', tone: 'text-blue-600' },
+                      { Icon: Activity, label: 'Tổng rep', value: sessionTotals.reps.toLocaleString('vi-VN'), sub: 'lần', tone: 'text-blue-600' },
                     ].map(({ Icon, label, value, sub, tone }) => (
                       <div key={label} className="px-2 py-3 text-center">
-                        <Icon className={`mx-auto mb-1 h-4 w-4 ${tone}`} />
+                        <Icon className={`mx-auto mb-1 h-4 w-4 ${tone}`} aria-hidden="true" />
                         <p className="text-[10px] font-medium text-slate-600">{label}</p>
                         <p className={`mt-1 font-grotesk text-lg font-bold ${tone}`}>{value}</p>
                         <p className="text-[10px] text-slate-600">{sub}</p>
@@ -1136,62 +1139,28 @@ function TrainingView() {
               </div>
             </div>
 
-            <section className="mt-4 rounded-[20px] border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#121821]">
-              <h3 className="font-grotesk text-base font-bold text-slate-950">Báo cáo tuần đã cập nhật</h3>
-              <div className="mt-3 grid grid-cols-2 divide-x divide-slate-100 rounded-2xl border border-slate-100 dark:divide-white/10 dark:border-white/10">
-                <div className="p-4">
-                  <p className="text-xs font-semibold text-slate-700">Điểm sức khỏe</p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="relative flex h-20 w-20 items-center justify-center rounded-full bg-teal-50">
-                      <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 80 80">
-                        <circle cx="40" cy="40" r="34" fill="none" stroke="#d1fae5" strokeWidth="8" />
-                        <circle cx="40" cy="40" r="34" fill="none" stroke="#0f766e" strokeWidth="8" strokeLinecap="round" strokeDasharray={`${2 * Math.PI * 34}`} strokeDashoffset={`${2 * Math.PI * 34 * (1 - reportScore / 100)}`} />
-                      </svg>
-                      <span className="font-grotesk text-2xl font-bold text-slate-950">{reportScore}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-600">Tăng từ {Math.max(0, reportScore - 2)} → {reportScore}</p>
-                      <p className="mt-1 font-grotesk text-lg font-bold text-teal-700">Rất tốt</p>
-                      <p className="text-xs text-slate-600">so với tuần trước</p>
-                    </div>
+            {reportStreak > 0 && (
+              <section className="mt-4 rounded-[20px] border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#121821]">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-slate-700">Chuỗi duy trì</p>
+                    <p className="mt-2 font-grotesk text-2xl font-bold text-slate-950">{reportStreak.toLocaleString('vi-VN')} ngày</p>
+                  </div>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+                    <Flame className="h-5 w-5" aria-hidden="true" />
                   </div>
                 </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-semibold text-slate-700">Chuỗi duy trì</p>
-                      <p className="mt-2 font-grotesk text-2xl font-bold text-slate-950">{reportStreak || 1} ngày</p>
-                      <p className="text-xs font-semibold text-teal-700">+1 ngày</p>
-                    </div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
-                      <Flame className="h-5 w-5" />
-                    </div>
-                  </div>
-                  <div className="mt-4 flex gap-1">
-                    {Array.from({ length: 14 }).map((_, index) => (
-                      <div key={index} className={`h-2 flex-1 rounded-full ${index < Math.min(14, reportStreak || 1) ? 'bg-teal-600' : 'bg-slate-200'}`} />
-                    ))}
-                  </div>
+                <div className="mt-4 flex gap-1" aria-hidden="true">
+                  {Array.from({ length: 14 }).map((_, index) => (
+                    <div key={index} className={`h-2 flex-1 rounded-full ${index < Math.min(14, reportStreak) ? 'bg-teal-600' : 'bg-slate-200'}`} />
+                  ))}
                 </div>
-              </div>
-            </section>
+              </section>
+            )}
 
-            <section className="mt-4">
-              <p className="mb-2 text-sm font-bold text-slate-900">Bạn nhận được</p>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { Icon: Flame, value: '+1 ngày', label: 'duy trì', tone: 'text-orange-600 bg-orange-50 border-orange-100' },
-                  { Icon: Flame, value: `+${sessionTotals.calories}`, label: 'kcal', tone: 'text-orange-600 bg-orange-50 border-orange-100' },
-                  { Icon: Sparkles, value: '+25', label: 'điểm', tone: 'text-amber-600 bg-amber-50 border-amber-100' },
-                ].map(({ Icon, value, label, tone }) => (
-                  <div key={label} className={`rounded-2xl border p-3 text-center ${tone}`}>
-                    <Icon className="mx-auto mb-1 h-5 w-5" />
-                    <p className="font-grotesk text-lg font-bold">{value}</p>
-                    <p className="text-xs font-medium text-slate-700">{label}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <p className="mt-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 dark:border-white/10 dark:bg-[#121821] dark:text-slate-300">
+              Các bài trước đã lưu khi chuyển bài; bấm lưu để ghi bài cuối và hoàn tất buổi vào Nhật ký. Tiến độ tuần và điểm sức khỏe xem ở Tổng quan.
+            </p>
 
             <div className="mt-auto space-y-3 pt-5">
               <button
@@ -1447,8 +1416,8 @@ function TrainingView() {
           <section className="mt-4 grid grid-cols-4 divide-x divide-slate-100 rounded-[20px] border border-slate-200 bg-white shadow-sm dark:divide-white/10 dark:border-white/10 dark:bg-[#121821]">
             <p className="col-span-4 -mb-1 px-3 pt-2 text-[10px] font-bold uppercase tracking-[0.08em] text-slate-500">Tổng cả buổi (cộng dồn)</p>
             {[
-              { Icon: Timer, label: 'Thời gian', value: formatTime(runningTime), sub: 'phút', tone: 'text-teal-700' },
-              { Icon: Flame, label: 'Calories', value: runningCalories, sub: 'kcal', tone: 'text-orange-600' },
+              { Icon: Timer, label: 'Thời gian', value: formatTime(runningTime), sub: 'phút:giây', tone: 'text-teal-700' },
+              { Icon: Flame, label: 'Calo', value: runningCalories.toLocaleString('vi-VN'), sub: 'kcal', tone: 'text-orange-600' },
               { Icon: Dumbbell, label: 'Bài xong', value: `${sessionTotals.exercises}/${activeDayExercises.length}`, sub: 'bài', tone: 'text-teal-700' },
               { Icon: Dumbbell, label: 'Còn lại', value: Math.max(0, targetSets - currentSet), sub: 'hiệp', tone: 'text-slate-700' },
             ].map(({ Icon, label, value, sub, tone }) => (
