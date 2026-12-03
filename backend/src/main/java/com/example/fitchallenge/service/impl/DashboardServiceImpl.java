@@ -735,7 +735,9 @@ public class DashboardServiceImpl implements DashboardService {
         int weekBurned = burnedByDay.values().stream().mapToInt(Integer::intValue).sum();
 
         // ── 10. Bữa ăn đã ghi trong tuần (theo loại) ─────────────────────
-        int doneBreakfast = 0, doneLunch = 0, doneDinner = 0, doneSnack = 0;
+        // Đếm theo cặp (ngày, loại bữa) KHÔNG trùng: đánh dấu "đã ăn" một bữa trong thực đơn
+        // vừa set was_eaten vừa tạo daily_nutrition_log → trước đây bị cộng 2 lần (2 bữa → 4).
+        java.util.Set<String> eatenSlots = new java.util.HashSet<>();
         // (a) từ personalized_meal_details đã đánh dấu "đã ăn"
         if (activePlanOpt.isPresent() && activePlanOpt.get().getStartDate() != null) {
             PersonalizedNutritionPlan plan = activePlanOpt.get();
@@ -746,19 +748,21 @@ public class DashboardServiceImpl implements DashboardService {
                 if (!Boolean.TRUE.equals(m.getWasEaten()) || m.getMealType() == null) continue;
                 Integer dn = m.getDayNumber();
                 if (dn == null || dn < dayStart || dn > dayEnd) continue;
-                switch (m.getMealType()) {
-                    case BREAKFAST -> doneBreakfast++;
-                    case LUNCH -> doneLunch++;
-                    case DINNER -> doneDinner++;
-                    case SNACK -> doneSnack++;
-                }
+                LocalDate date = plan.getStartDate().plusDays(dn - 1L);
+                eatenSlots.add(date + "|" + m.getMealType().name());
             }
         }
-        // (b) từ daily_nutrition_logs (log thủ công)
+        // (b) từ daily_nutrition_logs (log thủ công + log sinh ra khi đánh dấu bữa đã ăn)
         for (DailyNutritionLog l : dailyNutritionLogRepository
                 .findByUser_IdAndTrackingDateBetween(userId, weekStart7, today)) {
             String mt = l.getMealType() != null ? l.getMealType().toUpperCase() : "";
-            switch (mt) {
+            if (l.getTrackingDate() != null && !mt.isEmpty()) {
+                eatenSlots.add(l.getTrackingDate() + "|" + mt);
+            }
+        }
+        int doneBreakfast = 0, doneLunch = 0, doneDinner = 0, doneSnack = 0;
+        for (String slot : eatenSlots) {
+            switch (slot.substring(slot.indexOf('|') + 1)) {
                 case "BREAKFAST" -> doneBreakfast++;
                 case "LUNCH" -> doneLunch++;
                 case "DINNER" -> doneDinner++;
