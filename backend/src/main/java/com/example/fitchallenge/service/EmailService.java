@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.MessagingException;
@@ -44,11 +45,20 @@ public class EmailService {
      * @param userName  tên hiển thị của user
      * @param token     UUID token (gắn vào link reset)
      */
+    // @Async: gửi SMTP mất hàng trăm ms; gửi đồng bộ làm "quên mật khẩu" trả lời chậm hơn hẳn với
+    // email CÓ tồn tại → đo thời gian là dò được email đã đăng ký. Chạy nền để 2 trường hợp như nhau.
+    @Async
     public void sendPasswordResetEmail(String toEmail, String userName, String token) {
         String resetLink = frontendUrl + "/reset-password?token=" + token;
 
         if (mailSender == null || mailUsername == null || mailUsername.isBlank()) {
-            log.warn("[Email] SMTP chưa cấu hình. Token reset cho {} : {}", toEmail, resetLink);
+            // Link reset = chìa khoá vào tài khoản: chỉ in ra log khi chạy local để tiện debug.
+            boolean local = frontendUrl != null && (frontendUrl.contains("localhost") || frontendUrl.contains("127.0.0.1"));
+            if (local) {
+                log.warn("[Email] SMTP chưa cấu hình. Link reset (chỉ in ở local) cho {} : {}", toEmail, resetLink);
+            } else {
+                log.error("[Email] SMTP chưa cấu hình — KHÔNG gửi được email đặt lại mật khẩu (MAIL_USERNAME trống).");
+            }
             return;
         }
 
