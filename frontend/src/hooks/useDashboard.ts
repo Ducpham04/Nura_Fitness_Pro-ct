@@ -73,7 +73,14 @@ export function useDashboard(): UseDashboardReturn {
       fetchData();
     };
     window.addEventListener('workout-completed', onWorkoutCompleted);
-    return () => window.removeEventListener('workout-completed', onWorkoutCompleted);
+    // Cân nặng đổi → mục tiêu kcal/BMR đổi; ghi/bỏ bữa → kcal nạp đổi. Trước đây Home giữ số cũ.
+    window.addEventListener('body-metric-updated', onWorkoutCompleted);
+    window.addEventListener('meal-logged', onWorkoutCompleted);
+    return () => {
+      window.removeEventListener('workout-completed', onWorkoutCompleted);
+      window.removeEventListener('body-metric-updated', onWorkoutCompleted);
+      window.removeEventListener('meal-logged', onWorkoutCompleted);
+    };
   }, [fetchData]);
 
   // Refresh khi user quay lại tab (chuyển từ WorkoutTab → Dashboard).

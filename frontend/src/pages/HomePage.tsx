@@ -257,6 +257,14 @@ export default function HomePage() {
   }, [user?.id]);
 
   // Phân tích thể trạng thật + thông tin kế hoạch (cho card Mục tiêu)
+  // Tải lại khi cập nhật cân nặng (BodyCheckInModal phát 'body-metric-updated') — trước đây chỉ
+  // chạy theo user.id nên BMI/TDEE/mục tiêu kcal giữ số cũ tới khi tải lại trang.
+  const [bodyReloadTick, setBodyReloadTick] = useState(0);
+  useEffect(() => {
+    const onUpdate = () => setBodyReloadTick(t => t + 1);
+    window.addEventListener('body-metric-updated', onUpdate);
+    return () => window.removeEventListener('body-metric-updated', onUpdate);
+  }, []);
   useEffect(() => {
     if (!user?.id) return;
     let mounted = true;
@@ -296,7 +304,7 @@ export default function HomePage() {
       finally { if (mounted) setPlanInfoChecked(true); }
     })();
     return () => { mounted = false; };
-  }, [user?.id]);
+  }, [user?.id, bodyReloadTick]);
 
   useEffect(() => {
     if (!user?.id) return;
