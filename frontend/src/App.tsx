@@ -29,7 +29,14 @@ const TermsPage = lazy(() => import('./pages/TermsPage'));
 // nhờ Landing mở đúng tab. Giữ state cũ (vd sessionExpired từ useAuth).
 function AuthRedirect({ tab }: { tab: 'login' | 'register' }) {
   const location = useLocation();
-  return <Navigate to="/" replace state={{ ...(location.state ?? {}), authModal: tab }} />;
+  // Link giới thiệu có dạng /register?ref=CODE. Trước đây chuyển về "/" làm MẤT query → AuthModal
+  // không đọc được ref, người được mời không ai được cộng thưởng. Giữ nguyên query + lưu mã ngay
+  // (để đăng ký bằng Google hoặc quay lại sau vẫn áp dụng ở bước onboarding).
+  const ref = new URLSearchParams(location.search).get('ref')?.trim();
+  if (ref) {
+    try { localStorage.setItem('pendingReferral', ref.toUpperCase()); } catch { /* bỏ qua */ }
+  }
+  return <Navigate to={{ pathname: '/', search: location.search }} replace state={{ ...(location.state ?? {}), authModal: tab }} />;
 }
 
 function PageSpinner() {
