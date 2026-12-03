@@ -439,7 +439,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .level(level)
                 .currentExp(currentExp)
                 .nextLevelExp(nextLevelExp)
-                .streakDays(user.getStreakCount() != null ? user.getStreakCount() : 0)
+                .streakDays(computeStreakDays(user.getId()))
                 .build();
 
         // ── 2. Nutrition — đọc từ personalized_meal_details (was_eaten=true) ──
@@ -780,7 +780,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
 
         // ── 11. Huy hiệu tuần này (chỉ trả huy hiệu ĐÃ đạt, số liệu thật) ──
-        int streakDays = user.getStreakCount() != null ? user.getStreakCount() : 0;
+        int streakDays = computeStreakDays(user.getId());
         List<DashboardDTO.Achievement> achievements = new ArrayList<>();
         if (streakDays >= 3) {
             achievements.add(DashboardDTO.Achievement.builder()
@@ -1304,5 +1304,27 @@ public class DashboardServiceImpl implements DashboardService {
                 caloriesGoal.multiply(new BigDecimal("0.50")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
                 caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP),
         };
+    }
+
+    /**
+     * Chuỗi duy trì = số ngày liên tiếp (tính đến hôm nay) có hoạt động: hoàn thành ≥1 bài tập
+     * hoặc ghi log dinh dưỡng. Nếu hôm nay chưa có hoạt động thì chuỗi tính đến hôm qua (vẫn còn
+     * giữ được trong ngày). Trước đây đọc cột users.streak_count — cột này không được code nào
+     * cập nhật nên mọi user luôn hiện 0 ngày.
+     */
+    private int computeStreakDays(Long userId) {
+        if (userId == null) return 0;
+        LocalDate today = LocalDate.now();
+        LocalDate since = today.minusDays(400);
+        java.util.Set<LocalDate> active = new java.util.HashSet<>(
+                dailyTrainingLogRepository.findCompletedTrainingDatesSince(userId, since));
+        active.addAll(dailyNutritionLogRepository.findTrackingDatesSince(userId, since));
+        LocalDate day = active.contains(today) ? today : today.minusDays(1);
+        int streak = 0;
+        while (active.contains(day)) {
+            streak++;
+            day = day.minusDays(1);
+        }
+        return streak;
     }
 }
