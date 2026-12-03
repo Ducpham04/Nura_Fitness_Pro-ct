@@ -57,6 +57,24 @@ public class SwapLimitService {
         userRepository.save(user);
     }
 
+    /**
+     * Hoàn 1 lượt khi đổi THẤT BẠI sau khi đã ensureAndConsume (không có món/bài thay thế, lỗi lưu…).
+     * Trước đây lượt bị trừ trước và mất luôn dù không đổi được gì.
+     */
+    @Transactional
+    public void refund(Long userId, SwapType type) {
+        userRepository.findById(userId).ifPresent(user -> {
+            if (type == SwapType.EXERCISE) {
+                int used = user.getExerciseSwapUsed() != null ? user.getExerciseSwapUsed() : 0;
+                user.setExerciseSwapUsed(Math.max(0, used - 1));
+            } else {
+                int used = user.getMealSwapUsed() != null ? user.getMealSwapUsed() : 0;
+                user.setMealSwapUsed(Math.max(0, used - 1));
+            }
+            userRepository.save(user);
+        });
+    }
+
     /** Trả thông tin lượt swap còn lại của user (dùng cho API info). */
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> getSwapInfo(Long userId) {

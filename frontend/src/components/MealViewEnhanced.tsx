@@ -1,3 +1,4 @@
+import { toast } from 'sonner';
 import { useState, useEffect, useRef, memo, useCallback, type ComponentType } from 'react';
 import {
   Brain, Loader2, Camera, Utensils, ShoppingCart, X,
@@ -455,7 +456,9 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
         });
         window.dispatchEvent(new CustomEvent('meal-logged'));
       } else if (!res.success) {
-        // Lỗi (vd hết lượt đổi món) → refetch để đồng bộ lại trạng thái thật
+        // Lỗi (hết lượt đổi món, không có món thay thế…) → báo rõ lý do (trước đây im lặng) rồi
+        // refetch để đồng bộ trạng thái thật.
+        toast.error(res.error?.message || 'Chưa đổi được món, thử lại sau nhé');
         await fetchActivePlan(selectedDay);
       }
     } finally {

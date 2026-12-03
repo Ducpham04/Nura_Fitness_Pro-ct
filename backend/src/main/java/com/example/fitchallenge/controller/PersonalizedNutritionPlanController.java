@@ -252,8 +252,14 @@ public class PersonalizedNutritionPlanController {
             }
             Long authenticatedUserId = userService.getUserByEmail(userDetails.getUsername()).getId();
             swapLimitService.ensureAndConsume(authenticatedUserId, com.example.fitchallenge.service.SwapLimitService.SwapType.MEAL);
-            com.example.fitchallenge.Entity.PersonalizedMealDetail updated =
-                    smartMealPlanService.swapMealDish(mealDetailId, authenticatedUserId);
+            com.example.fitchallenge.Entity.PersonalizedMealDetail updated;
+            try {
+                updated = smartMealPlanService.swapMealDish(mealDetailId, authenticatedUserId);
+            } catch (RuntimeException ex) {
+                // Không đổi được (không có món thay thế, không có quyền…) → hoàn lượt đã trừ
+                swapLimitService.refund(authenticatedUserId, com.example.fitchallenge.service.SwapLimitService.SwapType.MEAL);
+                throw ex;
+            }
             return ResponseEntity.ok(new NotificationResponse(true, "Dish swapped successfully", toMealDetailResponse(updated)));
         } catch (com.example.fitchallenge.exception.QuotaExceededException e) {
             return ResponseEntity.status(429).body(new NotificationResponse(false, e.getMessage()));
