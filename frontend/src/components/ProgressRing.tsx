@@ -6,7 +6,7 @@ interface Props {
   bgColor?: string;
 }
 
-export default function ProgressRing({ progress, size = 120, strokeWidth = 8, color = '#CCFF00', bgColor = 'rgba(255,255,255,0.05)' }: Props) {
+export default function ProgressRing({ progress, size = 120, strokeWidth = 8, color = '#D4FF00', bgColor = 'rgba(255,255,255,0.05)' }: Props) {
   const r = (size - strokeWidth) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ - (Math.min(progress, 100) / 100) * circ;

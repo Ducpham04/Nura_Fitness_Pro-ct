@@ -1,21 +1,21 @@
 /**
  * Viway Fitness — Custom Icon System
  * 24 brand icons + Vico mascot placeholder.
- * Colors: Blue #1E7BFF, Lime #CCFF00, Navy #0B1020
+ * Colors: Blue #1E7BFF, Lime #D4FF00, Navy #0B1020
  * Drop actual PNG/SVG files into public/icons/ and public/mascot/ to replace these SVG fallbacks.
  */
 
 type IProps = { size?: number; className?: string };
 
 const W  = '#FFFFFF';
-const L  = '#CCFF00';   // Viway Lime
+const L  = '#D4FF00';   // Viway Lime
 const B  = '#1E7BFF';   // Viway Blue
 const BD = '#0B4FC8';   // Blue dark
 const N  = '#0B1020';   // Deep Navy
 
 /** Rounded square container with blue gradient */
 function Box({ id, size, children, lime }: { id: string; size: number; children: React.ReactNode; lime?: boolean }) {
-  const [c1, c2] = lime ? ['#CCFF00', '#88CC00'] : ['#2B8CFF', '#1050D0'];
+  const [c1, c2] = lime ? ['#D4FF00', '#88CC00'] : ['#2B8CFF', '#1050D0'];
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>

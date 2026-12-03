@@ -61,7 +61,7 @@ export default function FloatingAIMascot3D({ dark = true, onClick }: FloatingAIM
     const rig = new THREE.Group();
     scene.add(rig);
 
-    const lime = new THREE.Color('#CCFF00');
+    const lime = new THREE.Color('#D4FF00');
     const white = new THREE.Color('#F8F8F8');
     const graphite = new THREE.Color('#0F1115');
     const graphite2 = new THREE.Color('#1B1E25');
@@ -164,7 +164,7 @@ export default function FloatingAIMascot3D({ dark = true, onClick }: FloatingAIM
     const key = new THREE.DirectionalLight(0xffffff, dark ? 2.4 : 1.9);
     key.position.set(3, 4, 5);
     scene.add(key);
-    const rim = new THREE.DirectionalLight(0xccff00, dark ? 1.1 : 0.45);
+    const rim = new THREE.DirectionalLight(0xd4ff00, dark ? 1.1 : 0.45);
     rim.position.set(-3, 2, 3);
     scene.add(rim);
     const fill = new THREE.AmbientLight(0xffffff, dark ? 0.68 : 1.05);
@@ -260,7 +260,7 @@ export default function FloatingAIMascot3D({ dark = true, onClick }: FloatingAIM
       style={{
         pointerEvents: onClick ? 'auto' : 'none',
         filter: dark
-          ? 'drop-shadow(0 18px 28px rgba(0,0,0,0.52)) drop-shadow(0 0 18px rgba(204,255,0,0.16))'
+          ? 'drop-shadow(0 18px 28px rgba(0,0,0,0.52)) drop-shadow(0 0 18px rgba(212,255,0,0.16))'
           : 'drop-shadow(0 16px 24px rgba(15,23,42,0.16))',
         willChange: 'transform',
       }}

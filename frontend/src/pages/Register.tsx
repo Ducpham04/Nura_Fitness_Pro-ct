@@ -25,7 +25,7 @@ function ParticleField() {
             bottom: '-10px',
             width: `${p.size}px`,
             height: `${p.size}px`,
-            backgroundColor: '#ccff00',
+            backgroundColor: '#D4FF00',
             animation: `particle ${p.duration}s linear ${p.delay}s infinite`,
           }} />
       ))}
@@ -106,7 +106,7 @@ export default function Register() {
       {/* Ambient background glows */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-24 -right-24 w-[480px] h-[480px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(204,255,0,0.09) 0%, transparent 65%)' }} />
+          style={{ background: 'radial-gradient(circle, rgba(212,255,0,0.09) 0%, transparent 65%)' }} />
         <div className="absolute bottom-0 -left-20 w-80 h-80 rounded-full"
           style={{ background: 'radial-gradient(circle, rgba(0,122,255,0.07) 0%, transparent 70%)' }} />
         <div className="absolute top-1/3 left-1/3 w-60 h-60 rounded-full"

@@ -914,7 +914,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           <div className="grid grid-cols-3 gap-1">
             {[
               { label: 'Đạm', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.protein,0), color: '#FF3B30', icon: Beef },
-              { label: 'Tinh bột', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.carbs,0), color: '#ccff00', icon: Wheat },
+              { label: 'Tinh bột', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.carbs,0), color: '#D4FF00', icon: Wheat },
               { label: 'Béo', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.fat,0), color: '#007AFF', icon: Droplets },
             ].map(({ label, val, color, icon: Icon }) => (
               <div key={label} className="rounded-lg bg-slate-50 p-1.5 text-center">

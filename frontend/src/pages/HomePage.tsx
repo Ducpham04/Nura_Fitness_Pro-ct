@@ -90,7 +90,7 @@ function Confetti({ active }: { active: boolean }) {
   const pieces = Array.from({ length: 40 }, (_, i) => ({
     id: i,
     left: Math.random() * 100,
-    color: i % 3 === 0 ? '#CCFF00' : i % 3 === 1 ? '#007AFF' : '#ffffff',
+    color: i % 3 === 0 ? '#D4FF00' : i % 3 === 1 ? '#007AFF' : '#ffffff',
     delay: Math.random() * 1.5,
     duration: 2 + Math.random() * 1,
   }));

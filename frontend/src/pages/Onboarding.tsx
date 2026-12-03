@@ -19,7 +19,7 @@ interface FormData {
 /** Dưới tuổi này chỉ tính giữ cân (H1) — cùng mốc với backend NutritionTargets. */
 const ADULT_AGE = 18;
 
-const LIME = '#CCFF00';
+const LIME = '#D4FF00';
 
 /* ── Number scroll picker ─────────────────────────────────────────── */
 const ITEM_H = 44;
@@ -56,7 +56,7 @@ function NumberPicker({ value, onChange, min, max, label, unit, defaultVal }: {
       <label className="block text-neutral-500 text-[11px] font-medium mb-2 text-center tracking-wide uppercase">{label}</label>
       <div className="relative w-full overflow-hidden" style={{ height: ITEM_H * (PAD * 2 + 1) }}>
         {/* selection band */}
-        <div className="absolute inset-x-1 pointer-events-none" style={{ zIndex: 1, top: PAD * ITEM_H, height: ITEM_H, background: 'rgba(204,255,0,0.06)', border: `1.5px solid rgba(204,255,0,0.35)`, borderRadius: 12 }} />
+        <div className="absolute inset-x-1 pointer-events-none" style={{ zIndex: 1, top: PAD * ITEM_H, height: ITEM_H, background: 'rgba(212,255,0,0.06)', border: `1.5px solid rgba(212,255,0,0.35)`, borderRadius: 12 }} />
 
         <div ref={scrollRef} onScroll={onScroll}
           className="vw-picker-scroll absolute inset-0 overflow-y-scroll"
@@ -103,7 +103,7 @@ function getGoalBgSVG(name: string): string {
   // Giảm mỡ - Scale/weight icon
   if (/lose|weight loss|fat|giảm|mỡ/.test(g)) return `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cellipse cx='100' cy='140' rx='60' ry='15' fill='rgba(249,115,22,0.08)'/%3E%3Crect x='70' y='100' width='60' height='35' rx='8' fill='none' stroke='rgba(249,115,22,0.12)' stroke-width='2'/%3E%3Cpath d='M 100 60 L 85 100 L 115 100 Z' fill='rgba(249,115,22,0.1)'/%3E%3C/svg%3E")`;
   // Tăng cơ - Dumbbell
-  if (/muscle|cơ|hypertrophy|gain|build/.test(g)) return `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='30' y='85' width='140' height='12' rx='6' fill='rgba(204,255,0,0.08)'/%3E%3Crect x='10' y='70' width='30' height='40' rx='6' fill='rgba(204,255,0,0.12)'/%3E%3Crect x='160' y='70' width='30' height='40' rx='6' fill='rgba(204,255,0,0.12)'/%3E%3C/svg%3E")`;
+  if (/muscle|cơ|hypertrophy|gain|build/.test(g)) return `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Crect x='30' y='85' width='140' height='12' rx='6' fill='rgba(212,255,0,0.08)'/%3E%3Crect x='10' y='70' width='30' height='40' rx='6' fill='rgba(212,255,0,0.12)'/%3E%3Crect x='160' y='70' width='30' height='40' rx='6' fill='rgba(212,255,0,0.12)'/%3E%3C/svg%3E")`;
   // Sức bền - Running figure
   if (/endurance|cardio|stamina|bền/.test(g)) return `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='120' cy='50' r='15' fill='rgba(239,68,68,0.1)'/%3E%3Cpath d='M 120 70 L 100 110 L 130 95' stroke='rgba(239,68,68,0.12)' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M 90 95 L 70 150' stroke='rgba(239,68,68,0.1)' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`;
   // Dẻo dai - Yoga pose
@@ -265,7 +265,7 @@ export default function Onboarding() {
       {/* Ambient lime orb */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[600px] h-[300px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(204,255,0,0.07) 0%, transparent 70%)' }} />
+          style={{ background: 'radial-gradient(circle, rgba(212,255,0,0.07) 0%, transparent 70%)' }} />
       </div>
 
       <div className="relative w-full max-w-md">
@@ -291,7 +291,7 @@ export default function Onboarding() {
                 <div className="relative flex items-center justify-center">
                   {i === step && (
                     <span className="absolute w-5 h-5 rounded-full animate-ping"
-                      style={{ background: 'rgba(204,255,0,0.18)' }} />
+                      style={{ background: 'rgba(212,255,0,0.18)' }} />
                   )}
                   <span className="relative rounded-full transition-all duration-300"
                     style={{
@@ -338,7 +338,7 @@ export default function Onboarding() {
                     <button key={g.id} type="button" onClick={() => update('gender', g.id)}
                       className="py-3.5 rounded-2xl border flex items-center justify-center gap-2.5 transition-all"
                       style={sel
-                        ? { borderColor: LIME, background: 'rgba(204,255,0,0.08)', boxShadow: `0 0 16px rgba(204,255,0,0.18)` }
+                        ? { borderColor: LIME, background: 'rgba(212,255,0,0.08)', boxShadow: `0 0 16px rgba(212,255,0,0.18)` }
                         : { borderColor: '#1f2129', background: '#13151a' }}>
                       <span className="text-xl leading-none" style={{ color: sel ? LIME : '#4b5563' }}>{g.glyph}</span>
                       <span className="font-semibold text-sm" style={{ color: sel ? LIME : '#9ca3af' }}>{g.label}</span>
@@ -367,7 +367,7 @@ export default function Onboarding() {
                     return (
                       <button key={opt.id} type="button" role="checkbox" aria-checked={on} onClick={() => toggle(opt.id)}
                         className="w-full min-h-[44px] flex items-center gap-3 rounded-xl border px-3 py-2 text-left transition-all"
-                        style={on ? { borderColor: LIME, background: 'rgba(204,255,0,0.06)' } : { borderColor: '#1f2129', background: '#13151a' }}>
+                        style={on ? { borderColor: LIME, background: 'rgba(212,255,0,0.06)' } : { borderColor: '#1f2129', background: '#13151a' }}>
                         <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2"
                           style={on ? { borderColor: LIME, background: LIME } : { borderColor: '#3a3d45' }}>
                           {on && <Check className="w-3 h-3 text-black" strokeWidth={3} />}
@@ -411,7 +411,7 @@ export default function Onboarding() {
                       <button key={g.id} onClick={() => update('goal', g.name)}
                         className="relative p-3 rounded-2xl text-left border transition-all overflow-hidden group"
                         style={sel
-                          ? { borderColor: LIME, background: '#13151a', backgroundImage: gd.bgImage, backgroundSize: 'cover', backgroundPosition: 'center', boxShadow: `0 0 0 1px ${LIME}55, 0 10px 28px rgba(204,255,0,0.12)` }
+                          ? { borderColor: LIME, background: '#13151a', backgroundImage: gd.bgImage, backgroundSize: 'cover', backgroundPosition: 'center', boxShadow: `0 0 0 1px ${LIME}55, 0 10px 28px rgba(212,255,0,0.12)` }
                           : { borderColor: '#1f2129', background: '#13151a', backgroundImage: gd.bgImage, backgroundSize: 'cover', backgroundPosition: 'center' }}>
                         {/* Dark overlay */}
                         <div className="absolute inset-0 bg-black/40 group-hover:bg-black/30 transition-colors pointer-events-none" />
@@ -452,7 +452,7 @@ export default function Onboarding() {
                   <button key={lvl.id} onClick={() => update('activityLevel', lvl.id)}
                     className="w-full px-4 py-3.5 rounded-2xl text-left border flex items-center gap-3 transition-all"
                     style={sel
-                      ? { borderColor: LIME, background: 'rgba(204,255,0,0.06)', boxShadow: `0 0 0 1px ${LIME}55` }
+                      ? { borderColor: LIME, background: 'rgba(212,255,0,0.06)', boxShadow: `0 0 0 1px ${LIME}55` }
                       : { borderColor: '#1f2129', background: '#13151a' }}>
                     <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
                       style={{ background: `${lvl.color}1a`, border: `1px solid ${lvl.color}40` }}>

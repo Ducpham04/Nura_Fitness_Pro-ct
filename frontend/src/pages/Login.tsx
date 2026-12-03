@@ -87,7 +87,7 @@ export default function Login() {
         <div className="absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full"
           style={{ background: 'radial-gradient(circle, rgba(0,122,255,0.14) 0%, transparent 65%)' }} />
         <div className="absolute bottom-0 -left-24 w-80 h-80 rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(204,255,0,0.07) 0%, transparent 70%)' }} />
+          style={{ background: 'radial-gradient(circle, rgba(212,255,0,0.07) 0%, transparent 70%)' }} />
         <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-64 h-64 rounded-full"
           style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%)' }} />
       </div>

@@ -7,8 +7,11 @@
 @layer base {
   :root {
     /* Brand Colors */
-    --color-lime: #CCFF00;
-    --color-acid: #CCFF00;
+    /* Màu nhấn chuẩn của Viway (Q04/DEC-04, STANDARDS X5) — mọi chỗ dùng màu nhấn đọc từ đây */
+    --viway-accent: #D4FF00;
+    --viway-accent-rgb: 212 255 0;
+    --color-lime: var(--viway-accent);
+    --color-acid: var(--viway-accent);
     --color-lime-dark: #99CC00;
     --color-electric: #007AFF;
     --color-electric-dark: #0055CC;
@@ -155,7 +158,7 @@
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #CCFF00;
+    background: var(--viway-accent);
   }
   .dark { --background: oklch(0.141 0.005 285.823); --foreground: oklch(0.985 0 0); --card: oklch(0.21 0.006 285.885); --card-foreground: oklch(0.985 0 0); --popover: oklch(0.21 0.006 285.885); --popover-foreground: oklch(0.985 0 0); --primary: oklch(0.92 0.004 286.32); --primary-foreground: oklch(0.21 0.006 285.885); --secondary: oklch(0.274 0.006 286.033); --secondary-foreground: oklch(0.985 0 0); --muted: oklch(0.274 0.006 286.033); --muted-foreground: oklch(0.705 0.015 286.067); --accent: oklch(0.274 0.006 286.033); --accent-foreground: oklch(0.985 0 0); --destructive: oklch(0.704 0.191 22.216); --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.552 0.016 285.938); --chart-1: oklch(0.871 0.006 286.286); --chart-2: oklch(0.552 0.016 285.938); --chart-3: oklch(0.442 0.017 285.786); --chart-4: oklch(0.37 0.013 285.805); --chart-5: oklch(0.274 0.006 286.033); --sidebar: oklch(0.21 0.006 285.885); --sidebar-foreground: oklch(0.985 0 0); --sidebar-primary: oklch(0.488 0.243 264.376); --sidebar-primary-foreground: oklch(0.985 0 0); --sidebar-accent: oklch(0.274 0.006 286.033); --sidebar-accent-foreground: oklch(0.985 0 0); --sidebar-border: oklch(1 0 0 / 10%); --sidebar-ring: oklch(0.552 0.016 285.938); }
 }
@@ -169,10 +172,10 @@
   }
 
   .glass-lime {
-    background: rgba(204, 255, 0, 0.08);
+    background: rgb(var(--viway-accent-rgb) / 0.08);
     backdrop-filter: var(--glass-blur);
     -webkit-backdrop-filter: var(--glass-blur);
-    border: 1px solid rgba(204, 255, 0, 0.2);
+    border: 1px solid rgb(var(--viway-accent-rgb) / 0.2);
   }
 
   .glass-electric {
@@ -267,7 +270,7 @@
   }
 
   .glow-lime {
-    box-shadow: 0 0 12px rgba(204, 255, 0, 0.2);
+    box-shadow: 0 0 12px rgb(var(--viway-accent-rgb) / 0.2);
   }
 
   .glow-electric {
@@ -275,7 +278,7 @@
   }
 
   .text-gradient-lime {
-    color: #CCFF00;
+    color: var(--viway-accent);
   }
 
   .text-gradient-electric {
@@ -283,8 +286,8 @@
   }
 
   .border-glow-lime {
-    border: 1px solid rgba(204, 255, 0, 0.4);
-    box-shadow: inset 0 0 20px rgba(204, 255, 0, 0.05), 0 0 20px rgba(204, 255, 0, 0.1);
+    border: 1px solid rgb(var(--viway-accent-rgb) / 0.4);
+    box-shadow: inset 0 0 20px rgb(var(--viway-accent-rgb) / 0.05), 0 0 20px rgb(var(--viway-accent-rgb) / 0.1);
   }
 
   .border-glow-electric {
@@ -293,7 +296,7 @@
   }
 
   .btn-lime {
-    background: #CCFF00;
+    background: var(--viway-accent);
     color: #080808;
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 600;
@@ -314,8 +317,9 @@
   }
 
   .btn-lime:hover {
-    background: #c3f000;
-    box-shadow: 0 4px 16px rgba(204, 255, 0, 0.24);
+    background: var(--viway-accent);
+    filter: brightness(0.95);
+    box-shadow: 0 4px 16px rgb(var(--viway-accent-rgb) / 0.24);
     transform: translateY(-2px) scale(1.02);
   }
 
@@ -385,8 +389,8 @@
 
   .card-hover:hover {
     transform: translateY(-6px) scale(1.01);
-    border-color: rgba(204, 255, 0, 0.3);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 40px rgba(204, 255, 0, 0.12);
+    border-color: rgb(var(--viway-accent-rgb) / 0.3);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 40px rgb(var(--viway-accent-rgb) / 0.12);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -436,7 +440,7 @@
   width: 2px;
   height: 2px;
   border-radius: 50%;
-  background: #CCFF00;
+  background: var(--viway-accent);
   opacity: 0;
   animation: particle 8s linear infinite;
 }
@@ -555,8 +559,8 @@
 
 /* Neon text - static only, no animation */
 .neon-text-lime {
-  color: #CCFF00;
-  text-shadow: 0 0 20px rgba(204, 255, 0, 0.5);
+  color: var(--viway-accent);
+  text-shadow: 0 0 20px rgb(var(--viway-accent-rgb) / 0.5);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -582,7 +586,7 @@
 
 .hero-field {
   background:
-    radial-gradient(ellipse 78% 52% at 50% 28%, rgba(204, 255, 0, 0.09), transparent 62%),
+    radial-gradient(ellipse 78% 52% at 50% 28%, rgb(var(--viway-accent-rgb) / 0.09), transparent 62%),
     linear-gradient(180deg, rgba(18, 20, 18, 0.92), rgba(10, 10, 12, 0.98) 72%);
 }
 
@@ -598,8 +602,8 @@
 
 /* Glow pulse cho badge/điểm nhấn */
 @keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(204,255,0,0.35); }
-  50%      { box-shadow: 0 0 0 6px rgba(204,255,0,0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--viway-accent-rgb) / 0.35); }
+  50%      { box-shadow: 0 0 0 6px rgb(var(--viway-accent-rgb) / 0); }
 }
 .glow-pulse { animation: glowPulse 2.4s ease-in-out infinite; }
 
@@ -637,7 +641,7 @@
   will-change: transform;
 }
 .tilt-card:hover {
-  box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px rgba(204,255,0,0.1);
+  box-shadow: 0 30px 60px -20px rgba(0,0,0,0.6), 0 0 0 1px rgb(var(--viway-accent-rgb) / 0.1);
 }
 
 /* Float nhẹ cho mockup hero */
@@ -660,7 +664,7 @@
   transition: opacity 0.35s ease;
   background: radial-gradient(
     300px circle at var(--mx, 50%) var(--my, 50%),
-    rgba(204, 255, 0, 0.14),
+    rgb(var(--viway-accent-rgb) / 0.14),
     transparent 62%
   );
 }
@@ -903,7 +907,7 @@ html.lenis, html.lenis body { height: auto; }
   --d-ink-4:     #64748b;
   --d-blue:      #3b82f6;
   --d-electric:  #007AFF;
-  --d-lime:      #CCFF00;
+  --d-lime:      var(--viway-accent);
   --d-green:     #22c55e;
 }
 
@@ -912,7 +916,7 @@ html.lenis, html.lenis body { height: auto; }
   position: relative;
   background:
     radial-gradient(1100px 600px at 75% -8%, rgba(0,122,255,0.16), transparent 60%),
-    radial-gradient(900px 520px at 0% 12%, rgba(204,255,0,0.06), transparent 55%),
+    radial-gradient(900px 520px at 0% 12%, rgb(var(--viway-accent-rgb) / 0.06), transparent 55%),
     radial-gradient(800px 800px at 50% 110%, rgba(34,197,94,0.07), transparent 60%),
     linear-gradient(180deg, #070b16 0%, #060912 45%, #04060d 100%);
 }
@@ -946,10 +950,10 @@ html.lenis, html.lenis body { height: auto; }
   box-shadow: 0 -8px 28px rgba(0,0,0,0.55);
 }
 .vw-dark .vw-nav-item { color: #64748b; }
-.vw-dark .vw-nav-item.active { color: #CCFF00; }
+.vw-dark .vw-nav-item.active { color: var(--viway-accent); }
 .vw-dark .vw-nav-item.active::before {
-  background: #CCFF00;
-  box-shadow: 0 0 12px rgba(204,255,0,0.7);
+  background: var(--viway-accent);
+  box-shadow: 0 0 12px rgb(var(--viway-accent-rgb) / 0.7);
 }
 
 /* ── Input ── */
@@ -1135,7 +1139,7 @@ html.lenis, html.lenis body { height: auto; }
 
 /* ═══════════════════════════════════════════════════════════════
    THEME ACCENT — màu nhấn tự đổi theo .dark / .light (Dashboard)
-   Dark  = lime  #CCFF00 (màu gốc dự án)
+   Dark  = lime  #D4FF00 (var(--viway-accent), màu nhấn chuẩn)
    Light = green #16a34a / #15803d (brand green gốc dự án)
    Đặt ngoài @layer → thắng cascade so với base layer của shadcn.
    ═══════════════════════════════════════════════════════════════ */
@@ -1153,25 +1157,25 @@ html.light body { background-color: #f4f6f2; }
 }
 html.dark .home-bg {
   background:
-    radial-gradient(900px 480px at 78% -8%, rgba(204, 255, 0, 0.08), transparent 60%),
+    radial-gradient(900px 480px at 78% -8%, rgb(var(--viway-accent-rgb) / 0.08), transparent 60%),
     radial-gradient(720px 520px at -5% 30%, rgba(0, 122, 255, 0.05), transparent 55%),
     #050506;
 }
 
 .text-acc { color: #15803d; }
-html.dark .text-acc { color: #CCFF00; }
+html.dark .text-acc { color: var(--viway-accent); }
 
 .bg-acc-solid { background: #16a34a; }
-html.dark .bg-acc-solid { background: #CCFF00; }
+html.dark .bg-acc-solid { background: var(--viway-accent); }
 
 .bg-acc-soft { background: rgba(22, 163, 74, 0.10); }
-html.dark .bg-acc-soft { background: rgba(204, 255, 0, 0.08); }
+html.dark .bg-acc-soft { background: rgb(var(--viway-accent-rgb) / 0.08); }
 
 .border-acc { border-color: rgba(22, 163, 74, 0.30); }
-html.dark .border-acc { border-color: rgba(204, 255, 0, 0.30); }
+html.dark .border-acc { border-color: rgb(var(--viway-accent-rgb) / 0.30); }
 
 .ring-acc { --tw-ring-color: rgba(22, 163, 74, 0.25); }
-html.dark .ring-acc { --tw-ring-color: rgba(204, 255, 0, 0.25); }
+html.dark .ring-acc { --tw-ring-color: rgb(var(--viway-accent-rgb) / 0.25); }
 
 .btn-acc {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -1182,8 +1186,8 @@ html.dark .ring-acc { --tw-ring-color: rgba(204, 255, 0, 0.25); }
 }
 .btn-acc:hover { background: #15803d; box-shadow: 0 8px 28px -8px rgba(22, 163, 74, 0.6); }
 .btn-acc:active { transform: scale(0.98); }
-html.dark .btn-acc { background: #CCFF00; color: #050505; }
-html.dark .btn-acc:hover { background: #d9ff33; box-shadow: 0 8px 28px -8px rgba(204, 255, 0, 0.6); }
+html.dark .btn-acc { background: var(--viway-accent); color: #050505; }
+html.dark .btn-acc:hover { background: var(--viway-accent); filter: brightness(1.05); box-shadow: 0 8px 28px -8px rgb(var(--viway-accent-rgb) / 0.6); }
 
 /* ═══════════════════════════════════════════════════════════════
    DARK PREMIUM TRIAL
@@ -1191,8 +1195,8 @@ html.dark .btn-acc:hover { background: #d9ff33; box-shadow: 0 8px 28px -8px rgba
    material system, so landing + app feel like one premium product.
    ═══════════════════════════════════════════════════════════════ */
 html.dark {
-  --color-lime: #d6ff3d;
-  --color-acid: #d6ff3d;
+  --color-lime: var(--viway-accent);
+  --color-acid: var(--viway-accent);
   --color-electric: #42a5ff;
   --color-success: #37d67a;
   --color-warning: #ff9f2e;
@@ -1360,9 +1364,9 @@ html.dark {
   html.dark button.bg-blue-600,
   html.dark a.bg-blue-600 {
     background-color: var(--color-lime);
-    border-color: rgba(204, 255, 0, 0.62);
+    border-color: rgb(var(--viway-accent-rgb) / 0.62);
     color: #050505;
-    box-shadow: 0 12px 26px -18px rgba(204, 255, 0, 0.68);
+    box-shadow: 0 12px 26px -18px rgb(var(--viway-accent-rgb) / 0.68);
   }
 
   html.dark button.bg-teal-600:hover,
@@ -1387,13 +1391,13 @@ html.dark {
   html.dark button.border-teal-600.bg-white,
   html.dark a.border-teal-600.bg-white {
     background-color: transparent;
-    border-color: rgba(204, 255, 0, 0.52);
+    border-color: rgb(var(--viway-accent-rgb) / 0.52);
     color: var(--color-lime);
   }
 
   html.dark button.border-teal-600.bg-white:hover,
   html.dark a.border-teal-600.bg-white:hover {
-    background-color: rgba(204, 255, 0, 0.08);
+    background-color: rgb(var(--viway-accent-rgb) / 0.08);
     color: var(--color-lime);
   }
 }

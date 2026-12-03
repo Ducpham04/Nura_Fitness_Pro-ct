@@ -71,7 +71,7 @@ export default function Welcome() {
       <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full pointer-events-none"
         style={{ background: 'radial-gradient(circle, rgba(0,122,255,0.08) 0%, transparent 70%)' }} />
       <div className="absolute bottom-1/4 right-1/4 w-96 h-96 rounded-full pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(204,255,0,0.06) 0%, transparent 70%)' }} />
+        style={{ background: 'radial-gradient(circle, rgba(212,255,0,0.06) 0%, transparent 70%)' }} />
 
       <div className="w-full max-w-xl relative z-10 animate-fade-in text-center">
         <div className="flex justify-center mb-12">
