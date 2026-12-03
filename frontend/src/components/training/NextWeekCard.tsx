@@ -33,7 +33,7 @@ export default function NextWeekCard({ weekNumber, reachedPlanEnd, adaptingNextW
           disabled={adaptingNextWeek || generatingNextWeek}
           className="relative flex flex-col items-start gap-1.5 rounded-xl border border-[#0f766e] bg-[#0f766e] p-3 text-left text-white shadow-sm transition-colors hover:bg-[#115e59] disabled:cursor-not-allowed disabled:opacity-50 dark:border-lime/25 dark:bg-[linear-gradient(135deg,#162015_0%,#121821_56%,#0f2a28_100%)] dark:text-slate-50 dark:shadow-[0_16px_38px_-28px_rgba(204,255,0,0.55)] dark:hover:border-lime/40"
         >
-          <span className="absolute right-2 top-2 rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white dark:bg-lime dark:text-[#050505]">Khuyên dùng</span>
+          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white dark:bg-lime dark:text-[#050505]">Khuyên dùng</span>
           <div className="flex items-center gap-1.5 text-xs font-bold text-white dark:text-lime">
             {adaptingNextWeek
               ? <><Loader2 className="w-3.5 h-3.5 animate-spin" />Đang phân tích...</>
