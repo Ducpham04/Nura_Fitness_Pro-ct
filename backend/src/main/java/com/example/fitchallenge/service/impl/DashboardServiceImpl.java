@@ -317,8 +317,10 @@ public class DashboardServiceImpl implements DashboardService {
                 ? avgCalories.setScale(2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
-        // Total meals completed (có thể tính từ meal logs nếu có)
-        long totalMealsCompleted = 0; // TODO: Tính từ meal completion logs nếu có
+        // Tổng bữa đã ăn (đánh dấu was_eaten trong thực đơn) — trước đây gán cứng 0.
+        long totalMealsCompleted = startDate != null
+                ? personalizedMealDetailRepository.countByWasEatenTrueAndUpdatedAtAfter(startDate)
+                : personalizedMealDetailRepository.countByWasEatenTrue();
 
         // Daily meals completed
         List<DashboardDTO.DailyMealCount> dailyMealsCompleted = new ArrayList<>();

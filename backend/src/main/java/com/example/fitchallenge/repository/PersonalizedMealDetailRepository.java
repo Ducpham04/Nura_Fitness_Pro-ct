@@ -103,4 +103,9 @@ public interface PersonalizedMealDetailRepository extends JpaRepository<Personal
      */
     @Query("SELECT pmd FROM PersonalizedMealDetail pmd WHERE pmd.personalizedPlan.user.id = :userId AND pmd.prepTimeMinutes <= :maxPrepTime")
     List<PersonalizedMealDetail> findQuickMeals(@Param("userId") Long userId, @Param("maxPrepTime") Integer maxPrepTime);
+
+    /** Admin: tổng số bữa đã đánh dấu "đã ăn" (toàn hệ thống / từ thời điểm since). */
+    long countByWasEatenTrue();
+
+    long countByWasEatenTrueAndUpdatedAtAfter(java.time.ZonedDateTime since);
 }
