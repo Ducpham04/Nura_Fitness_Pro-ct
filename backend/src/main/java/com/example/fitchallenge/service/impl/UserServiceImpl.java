@@ -59,6 +59,7 @@ public class UserServiceImpl implements UserService {
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
     private final UserBodyProfileRepository userBodyProfileRepository;
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
+    private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
     @Override
     public JwtResponse register(RegisterRequestAdmin registerRequestAdmin) {
         // 1. Validate input
@@ -512,7 +513,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Tính currentStreak (số ngày liên tục hoàn thành challenge)
+        // Tính currentStreak (số ngày hoạt động liên tiếp: tập, ghi bữa, thử thách)
         int currentStreak = calculateCurrentStreak(userId);
 
         // Format joinDate
@@ -565,45 +566,12 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
+    /**
+     * Chuỗi duy trì = số ngày hoạt động liên tiếp (giờ VN) — ngày có buổi tập COMPLETED, bữa ghi hoặc
+     * thử thách hoàn thành, đếm theo ngày duy nhất (QA-25, DATA-12). Trước đây chỉ tính thử thách.
+     */
     private int calculateCurrentStreak(Long userId) {
-        List<UserChallenge> challenges = userChallengeRepository.findAll()
-                .stream()
-                .filter(uc -> uc.getUser().getId().equals(userId) && uc.getStatus() == UserChallenge.UserChallengeStatus.SUCCESS)
-                .filter(uc -> uc.getCompletedAt() != null)
-                .sorted((a, b) -> b.getCompletedAt().compareTo(a.getCompletedAt()))
-                .collect(Collectors.toList());
-
-        if (challenges.isEmpty()) {
-            return 0;
-        }
-
-        int streak = 0;
-        LocalDate lastDate = null;
-        LocalDate today = LocalDate.now();
-
-        for (UserChallenge challenge : challenges) {
-            LocalDate completedDate = challenge.getCompletedAt().toLocalDate();
-
-            if (lastDate == null) {
-                // Ngày đầu tiên
-                if (completedDate.equals(today) || completedDate.equals(today.minusDays(1))) {
-                    streak = 1;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            } else {
-                // Kiểm tra ngày liên tiếp
-                if (completedDate.equals(lastDate.minusDays(1))) {
-                    streak++;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            }
-        }
-
-        return streak;
+        return activityDaysService.summarize(userId).currentStreak();
     }
 
     private UserStatsDTO buildUserStatsDTO(Long userId, User user) {

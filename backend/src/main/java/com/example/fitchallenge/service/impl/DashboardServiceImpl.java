@@ -42,6 +42,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final BudgetTrackingRepository budgetTrackingRepository;
     private final PersonalizedPlanDetailRepository personalizedPlanDetailRepository;
     private final PersonalizedMealDetailRepository personalizedMealDetailRepository;
+    private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
 
     @Override
     @Transactional(readOnly = true)
@@ -430,6 +431,10 @@ public class DashboardServiceImpl implements DashboardService {
         int level = Math.max(1, xp / 100 + 1);
         int currentExp = xp % 100;
         int nextLevelExp = 100;
+        // Chuỗi duy trì + tổng ngày hoạt động tính từ log thật (tập COMPLETED, bữa ghi, thử thách) theo giờ VN
+        // — QA-25. Cột users.streak_count không còn được đọc (chỉ đường thử thách từng ghi vào).
+        com.example.fitchallenge.service.ActivityDaysService.ActivitySummary activity =
+                activityDaysService.summarize(user.getId());
 
         DashboardDTO.UserSummary userSummary = DashboardDTO.UserSummary.builder()
                 .id(user.getId())
@@ -438,7 +443,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .level(level)
                 .currentExp(currentExp)
                 .nextLevelExp(nextLevelExp)
-                .streakDays(user.getStreakCount() != null ? user.getStreakCount() : 0)
+                .streakDays(activity.currentStreak())
+                .totalActiveDays(activity.totalActiveDays())
                 .build();
 
         // ── 2. Nutrition — đọc từ personalized_meal_details (was_eaten=true) ──
@@ -783,7 +789,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
 
         // ── 11. Huy hiệu tuần này (chỉ trả huy hiệu ĐÃ đạt, số liệu thật) ──
-        int streakDays = user.getStreakCount() != null ? user.getStreakCount() : 0;
+        int streakDays = activity.currentStreak();
         List<DashboardDTO.Achievement> achievements = new ArrayList<>();
         if (streakDays >= 3) {
             achievements.add(DashboardDTO.Achievement.builder()

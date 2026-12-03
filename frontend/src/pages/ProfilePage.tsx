@@ -233,8 +233,11 @@ export default function ProfilePage() {
   const goalLabel = GOAL_LABELS[bodyProfile?.goal || ''] || bodyProfile?.goal || '—';
   const levelLabel = LEVEL_LABELS[bodyProfile?.experienceLevel || ''] || bodyProfile?.experienceLevel || '—';
   const isPro = usage?.packageCode === 'PRO' || usage?.packageCode === 'PLUS';
-  // Tổng ngày hoạt động: dùng số thật nếu BE có, không thì fallback streak
-  const totalActiveDays = (dashData?.userSummary as any)?.totalActiveDays ?? (dashData?.stats as any)?.totalActiveDays ?? streak;
+  // Tổng ngày hoạt động: số thật từ BE (ngày có tập xong / ghi bữa / thử thách, giờ VN — QA-25).
+  // Không lấy chuỗi duy trì thay vào khi thiếu: đó là số khác.
+  // Dashboard lỗi/chưa có → hiện "—" thay vì số 0 trông như số thật.
+  const totalActiveDays: number | string = dashData?.userSummary?.totalActiveDays ?? '—';
+  const streakShown: number | string = dashData?.userSummary ? streak : '—';
   // Thành viên từ: từ createdAt nếu có
   const createdAt = (user as any)?.createdAt as string | undefined;
   const memberSince = createdAt
@@ -319,7 +322,8 @@ export default function ProfilePage() {
         {/* XP bar */}
         <div className="mt-4">
           <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1">
-            <span className="font-semibold tracking-wide">EXP</span>
+            {/* EXP/điểm hiện chỉ cộng khi hoàn thành thử thách (QA-25, xem Q09 trong docs/auto/QUESTIONS.md) */}
+            <span className="font-semibold tracking-wide">EXP · cộng khi hoàn thành thử thách</span>
             <span>{exp} / {nextExp}</span>
           </div>
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -338,7 +342,7 @@ export default function ProfilePage() {
             <Flame className="h-5 w-5" />
           </span>
           <div>
-            <div className="font-grotesk font-bold text-xl text-slate-900 leading-none">{streak}</div>
+            <div className="font-grotesk font-bold text-xl text-slate-900 leading-none">{streakShown}</div>
             <div className="text-slate-500 text-[11px] mt-1">Chuỗi duy trì · ngày</div>
           </div>
         </div>
@@ -384,7 +388,7 @@ export default function ProfilePage() {
         </div>
         <p className="text-[15px] font-bold text-slate-800">{goalLabel}</p>
         <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
-          <span>Tiến độ EXP cấp độ</span>
+          <span>Tiến độ EXP cấp độ · từ thử thách</span>
           <span className="font-semibold text-teal-600">Lv.{level} → {level + 1}</span>
         </div>
         <div className="h-2 bg-slate-100 rounded-full overflow-hidden">

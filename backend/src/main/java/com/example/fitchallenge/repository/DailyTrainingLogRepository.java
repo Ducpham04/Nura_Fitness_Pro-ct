@@ -77,4 +77,14 @@ public interface DailyTrainingLogRepository extends JpaRepository<DailyTrainingL
     @Query("SELECT l.user.id, MAX(l.trainingDate) FROM DailyTrainingLog l " +
            "WHERE l.status = :status GROUP BY l.user.id")
     List<Object[]> lastDateByUserWithStatus(@Param("status") DailyTrainingLog.DailyTrainingStatus status);
+
+    /**
+     * Ngày tập và thời điểm hoàn thành của các bài COMPLETED chưa xoá — dùng tính chuỗi/ngày hoạt động (QA-25).
+     * Mỗi phần tử: [trainingDate (LocalDate), completedAt (ZonedDateTime, có thể null)].
+     */
+    @Query("SELECT l.trainingDate, l.completedAt FROM DailyTrainingLog l " +
+           "WHERE l.user.id = :userId AND l.status = :status " +
+           "AND (l.isDeleted IS NULL OR l.isDeleted = false)")
+    List<Object[]> findActivityDates(@Param("userId") Long userId,
+                                     @Param("status") DailyTrainingLog.DailyTrainingStatus status);
 }

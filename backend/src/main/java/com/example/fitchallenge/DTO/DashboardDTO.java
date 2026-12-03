@@ -364,6 +364,8 @@ public class DashboardDTO {
         private Integer currentExp;
         private Integer nextLevelExp;
         private Integer streakDays;
+        /** Số ngày (giờ VN) có tập COMPLETED, bữa ghi hoặc thử thách hoàn thành — QA-25. */
+        private Integer totalActiveDays;
     }
 
     @Data

@@ -97,6 +97,8 @@ export interface DashboardData {
     currentExp: number;
     nextLevelExp: number;
     streakDays: number;
+    /** Số ngày (giờ VN) có tập xong, ghi bữa hoặc hoàn thành thử thách — QA-25 */
+    totalActiveDays?: number;
   };
   stats: {
     caloriesConsumed: number;
