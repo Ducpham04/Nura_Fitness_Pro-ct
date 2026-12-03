@@ -186,6 +186,9 @@ export default function Onboarding() {
         bodyFat: 0, muscleMass: 0, age: parseInt(form.age),
         gender: mapGender(form.gender), experienceLevel: mapLevel(form.activityLevel),
         goal: form.goal, injuryNotes: 'none',
+        // Backend tính TDEE/mục tiêu kcal (Home) từ activityLevel của BODY profile — thiếu
+        // trường này thì mặc định "sedentary" dù user chọn mức khác.
+        activityLevel: form.activityLevel,
       });
       await userService.postHealthProfile({
         heightCm: parseFloat(form.height), weightKg: parseFloat(form.weight),
@@ -240,6 +243,7 @@ export default function Onboarding() {
           <button
             onClick={() => setStep(s => s - 1)}
             disabled={step === 0 || isSubmitting}
+            aria-label="Quay lại bước trước"
             className={`flex h-9 w-9 items-center justify-center rounded-full border transition-all ${
               step === 0
                 ? 'opacity-0 pointer-events-none border-transparent'
@@ -398,7 +402,10 @@ export default function Onboarding() {
 
         </div>
 
-        {/* CTA button */}
+        {/* CTA button — dính đáy màn hình: trên điện thoại 812px nội dung bước 1-2 cao hơn
+            màn hình nên nút bị đẩy xuống dưới mép (bước 2 chỉ ló 8px), người dùng phải tự cuộn. */}
+        <div className="sticky bottom-0 z-10 -mx-4 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),12px)]"
+          style={{ background: 'linear-gradient(to top, #0c0d11 70%, rgba(12,13,17,0))' }}>
         <button onClick={handleNext} disabled={!ok || isSubmitting}
           className={`w-full flex items-center justify-center gap-2 py-3.5 rounded-full text-[15px] font-grotesk font-bold transition-all ${ok && !isSubmitting ? 'btn-lime' : ''}`}
           style={!ok || isSubmitting ? { background: '#13151a', color: '#374151', cursor: 'not-allowed' } : {}}>
@@ -410,6 +417,7 @@ export default function Onboarding() {
             <>Tiếp tục<ArrowRight className="w-4 h-4" /></>
           )}
         </button>
+        </div>
 
       </div>
     </div>

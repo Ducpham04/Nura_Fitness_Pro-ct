@@ -13,6 +13,11 @@ const GOAL_LABELS: Record<string, string> = {
   endurance: 'Sức bền',
   strength: 'Sức mạnh',
   prepare_event: 'Chuẩn bị sự kiện',
+  // Tên của danh sách dự phòng ở onboarding (khi bảng goals trống)
+  'weight loss': 'Giảm mỡ',
+  'muscle gain': 'Tăng cơ',
+  'general fitness': 'Thể lực chung',
+  flexibility: 'Dẻo dai',
 };
 
 export function goalLabel(raw?: string | null, fallback = '—'): string {
