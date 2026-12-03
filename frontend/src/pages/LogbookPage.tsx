@@ -51,24 +51,27 @@ export default function LogbookPage() {
     if (!user?.id) return;
     setLoading(true);
     try {
-      // Lấy active training để get plan ID
+      // Lịch sử = log của MỌI plan user từng tập (không chỉ plan active — trước đây còn lấy
+      // nhầm plan cũ nhất), mới nhất trước.
       const trainings = await trainingService.getUserTraining(user.id);
       const list = Array.isArray(trainings) ? trainings : [];
-      const active = list.find((t: any) =>
-        t.status === 'ACTIVE' || t.status === 'active' || t.status === 'IN_PROGRESS'
-      ) || list[0];
+      const planIds = Array.from(new Set(
+        list.map((t: any) => Number(t.trainingPlanId)).filter((id: number) => Number.isFinite(id) && id > 0)
+      ));
+      if (!planIds.length) { setLogs([]); return; }
 
-      if (!active?.trainingPlanId && !active?.id) { setLoading(false); return; }
-      const planId = active.trainingPlanId || active.id;
-
-      const res = await trainingService.getDailyLogsByPlan(planId, user.id);
-      const raw = Array.isArray(res) ? res : (res as any)?.data || [];
+      const results = await Promise.all(planIds.map(id =>
+        trainingService.getDailyLogsByPlan(id, user.id).catch(() => [])));
+      const raw = results.flatMap(res => Array.isArray(res) ? res : (res as any)?.data || []);
 
       const mapped: LogItem[] = raw
-        .filter((l: any) => l.status && l.status !== 'PLANNED')
+        // Chỉ log THẬT (có dtlId) đã tập/bỏ qua. Bản ghi "not_started" là chỗ giữ do backend sinh
+        // cho các ngày chưa tập (ngày luôn = hôm nay) → trước đây cả lịch bị dồn vào "Hôm nay".
+        .filter((l: any) => l.dtlId && l.trainingDate
+          && ['completed', 'skipped', 'in_progress'].includes(String(l.status || '').toLowerCase()))
         .map((l: any) => ({
-          id: l.dtlId || Math.random(),
-          date: l.trainingDate || new Date().toISOString().split('T')[0],
+          id: l.dtlId,
+          date: String(l.trainingDate).slice(0, 10),
           exerciseName: l.challengeName || l.challengeTitle || l.exerciseName || 'Bài tập',
           exerciseType: l.exerciseType,
           sets: l.setsCompleted || l.targetSets,
@@ -95,12 +98,12 @@ export default function LogbookPage() {
 
   const completedLogs = logs.filter(l => l.status === 'completed');
   const totalKcal = completedLogs.reduce((s, l) => s + (l.caloriesBurned || 0), 0);
-  const thisWeekLogs = completedLogs.filter(l => {
-    const d = new Date(l.date);
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    return d >= weekAgo;
-  });
+  // "Buổi" = ngày có tập (mỗi buổi gồm nhiều bài); trước đây đếm số bài.
+  const sessionDates = new Set(completedLogs.map(l => l.date));
+  const weekAgo = new Date();
+  weekAgo.setHours(0, 0, 0, 0);
+  weekAgo.setDate(weekAgo.getDate() - 6);
+  const thisWeekSessions = Array.from(sessionDates).filter(d => new Date(d) >= weekAgo).length;
   const grouped = groupByDate(filtered);
 
   return (
@@ -114,7 +117,7 @@ export default function LogbookPage() {
           </div>
           <h1 className="font-grotesk font-bold italic uppercase text-xl sm:text-2xl text-white leading-none tracking-tight">Lịch sử tập luyện</h1>
           <p className="text-neutral-500 text-xs mt-0.5">
-            {completedLogs.length} buổi đã hoàn thành
+            {sessionDates.size} buổi · {completedLogs.length} bài đã hoàn thành
           </p>
         </div>
         <button
@@ -129,8 +132,8 @@ export default function LogbookPage() {
       {/* Stats row */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { label: 'Tuần này', value: thisWeekLogs.length, sub: 'buổi', icon: TrendingUp, color: 'text-lime' },
-          { label: 'Tổng buổi', value: completedLogs.length, sub: 'hoàn thành', icon: Check, color: 'text-blue-400' },
+          { label: 'Tuần này', value: thisWeekSessions, sub: 'buổi', icon: TrendingUp, color: 'text-lime' },
+          { label: 'Tổng buổi', value: sessionDates.size, sub: `${completedLogs.length} bài`, icon: Check, color: 'text-blue-400' },
           { label: 'Calories đốt', value: totalKcal > 1000 ? `${(totalKcal/1000).toFixed(1)}k` : totalKcal, sub: 'kcal', icon: Flame, color: 'text-orange-400' },
         ].map(({ label, value, sub, icon: Icon, color }) => (
           <div key={label} className="rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4 text-center">
