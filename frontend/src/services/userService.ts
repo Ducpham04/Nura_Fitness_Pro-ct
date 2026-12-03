@@ -262,15 +262,34 @@ class UserService {
 
   postBodyProfile = async (bodyProfile: UserBodyProfile): Promise<UserBodyProfile | null> => {
     const response = await apiClient.post<UserBodyProfile>(API_ENDPOINTS.USER.BODY_PROFILE, bodyProfile);
+    this.bodyProfileCache = null;
     return response.success ? response.data || null : null;
   };
 
+  // Nhiều component cùng trang (Home, layout, hồ sơ, coach…) gọi getBodyProfile cùng lúc →
+  // trước đây 3–5 request giống hệt nhau mỗi lần tải trang. Gộp request đang bay + cache 3 giây
+  // (theo token, để đổi tài khoản không dùng nhầm); mọi thao tác ghi đều xoá cache.
+  private bodyProfileCache: { key: string; at: number; promise: Promise<UserBodyProfile | null> } | null = null;
+
+  clearBodyProfileCache = () => { this.bodyProfileCache = null; };
+
   getBodyProfile = async (): Promise<UserBodyProfile | null> => {
-    const response = await apiClient.get<any>(API_ENDPOINTS.USER.BODY_PROFILE);
-    if (!response.success) return null;
-    const body = response.data as any;
-    // Backend bọc trong NotificationResponse { success, message, data } → lấy inner data
-    return (body?.data ?? body) || null;
+    const key = localStorage.getItem('token') || localStorage.getItem('authToken') || '';
+    const now = Date.now();
+    if (this.bodyProfileCache && this.bodyProfileCache.key === key && now - this.bodyProfileCache.at < 3000) {
+      return this.bodyProfileCache.promise;
+    }
+    const promise = (async () => {
+      const response = await apiClient.get<any>(API_ENDPOINTS.USER.BODY_PROFILE);
+      if (!response.success) return null;
+      const body = response.data as any;
+      // Backend bọc trong NotificationResponse { success, message, data } → lấy inner data
+      return (body?.data ?? body) || null;
+    })();
+    this.bodyProfileCache = { key, at: now, promise };
+    promise.then(v => { if (v === null && this.bodyProfileCache?.promise === promise) this.bodyProfileCache = null; })
+      .catch(() => { if (this.bodyProfileCache?.promise === promise) this.bodyProfileCache = null; });
+    return promise;
   };
 
   postHealthProfile = async (healthProfile: any): Promise<any | null> => {
@@ -291,6 +310,7 @@ class UserService {
   updateBudgetLimit = async (_userId: number, limit: number): Promise<boolean> => {
     // Persist budget limit in the user's body profile
     const response = await apiClient.post<any>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
+    this.bodyProfileCache = null;
     return response.success;
   };
 
@@ -587,3 +607,7 @@ class UserService {
 }
 
 export const userService = new UserService();
+// Cân nặng đổi qua body-metric (BodyCheckInModal) → hồ sơ đổi theo; xoá cache để màn hình tải lại số mới.
+if (typeof window !== 'undefined') {
+  window.addEventListener('body-metric-updated', () => userService.clearBodyProfileCache());
+}
