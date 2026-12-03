@@ -28,6 +28,8 @@ public class DailyTrainingLogResponse {
     private Long exerciseId;
     private String challengeName;
     private String challengeTitle;
+    /** Tên tiếng Việt của bài tập (exercises.exercise_name_vi); null nếu chưa có — FE dùng challengeName. */
+    private String exerciseNameVi;
     private String challengeDescription;
     private String difficulty; // EASY, MEDIUM, HARD
     private String videoUrl;
@@ -124,6 +126,14 @@ public class DailyTrainingLogResponse {
     
     public void setChallengeId(Long challengeId) {
         this.challengeId = challengeId;
+    }
+
+    public String getExerciseNameVi() {
+        return exerciseNameVi;
+    }
+
+    public void setExerciseNameVi(String exerciseNameVi) {
+        this.exerciseNameVi = exerciseNameVi;
     }
 
     public Long getExerciseId() {

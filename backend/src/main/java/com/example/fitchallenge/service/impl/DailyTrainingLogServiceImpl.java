@@ -418,7 +418,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         String type = currentExercise != null && currentExercise.getExerciseType() != null
                 ? currentExercise.getExerciseType().toUpperCase()
                 : "";
-        String exerciseName = next.getExerciseName() != null ? next.getExerciseName() : "bài tập tiếp theo";
+        String exerciseName = displayName(currentExercise,
+                next.getExerciseName() != null ? next.getExerciseName() : "bài tập tiếp theo");
 
         if (java.util.Set.of("SQUAT", "DEADLIFT", "BURPEE", "JUMP", "HIIT").contains(type)) {
             Optional<Exercise> stretch = exerciseRepository.findByExerciseTypeIgnoreCase("STRETCH").stream().findFirst();
@@ -436,7 +437,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                 next.setDifficulty(safer.getDifficultyLevel() != null ? safer.getDifficultyLevel().name() : "EASY");
                 next.setTargetMuscle(safer.getPrimaryMuscle() != null ? safer.getPrimaryMuscle() : "Mobility");
                 personalizedPlanDetailRepository.save(next);
-                return "AI đã đổi \"" + oldName + "\" → \"" + safer.getExerciseName() + "\" (2 hiệp × 8 reps) để bạn hồi phục tốt hơn.";
+                return "AI đã đổi \"" + oldName + "\" → \"" + displayName(safer, safer.getExerciseName()) + "\" (2 hiệp × 8 reps) để bạn hồi phục tốt hơn.";
             }
         }
 
@@ -471,6 +472,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(log.getExercise().getId());
             response.setChallengeName(log.getExercise().getExerciseName());
             response.setChallengeTitle(log.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(log.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(log.getExercise().getDescription());
             response.setDifficulty(log.getExercise().getDifficultyLevel() != null ? log.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(log.getExercise().getVideoUrl());
@@ -524,6 +526,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(log.getExercise().getId());
             response.setChallengeName(log.getExercise().getExerciseName());
             response.setChallengeTitle(log.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(log.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(log.getExercise().getDescription());
             response.setDifficulty(log.getExercise().getDifficultyLevel() != null ? log.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(log.getExercise().getVideoUrl());
@@ -584,6 +587,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(template.getExercise().getId());
             response.setChallengeName(template.getExercise().getExerciseName());
             response.setChallengeTitle(template.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(template.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(template.getExercise().getDescription());
             response.setDifficulty(template.getExercise().getDifficultyLevel() != null ? template.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(template.getExercise().getVideoUrl());
@@ -598,5 +602,20 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setStatus("not_started");
         
         return response;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    /** Tên hiển thị cho người dùng: ưu tiên tên tiếng Việt (QA-24), không có thì tên gốc. */
+    private static String displayName(Exercise exercise, String fallback) {
+        if (exercise != null) {
+            String vi = blankToNull(exercise.getExerciseNameVi());
+            if (vi != null) return vi;
+            if (fallback != null) return fallback;
+            return exercise.getExerciseName();
+        }
+        return fallback;
     }
 }

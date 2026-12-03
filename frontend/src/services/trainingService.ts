@@ -102,6 +102,8 @@ export interface DailyTrainingLog {
   dayNumber: number;
   exerciseId: number;
   exerciseName?: string;
+  /** QA-24: tên tiếng Việt của bài tập (null nếu chưa có) */
+  exerciseNameVi?: string | null;
   challengeTitle?: string;
   challengeName?: string;
   exerciseType?: string;

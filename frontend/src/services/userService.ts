@@ -220,6 +220,8 @@ interface TrainingLogItem {
   status: string;
   exerciseId?: number;
   exerciseName?: string;
+  /** QA-24: tên tiếng Việt của bài tập (null nếu chưa có) */
+  exerciseNameVi?: string | null;
   exerciseType?: string;
   challengeName?: string;
   challengeTitle?: string;
@@ -495,7 +497,7 @@ class UserService {
               if (todayLogs.length > 0) {
                 return todayLogs.map((log: TrainingLogItem) => ({
                   id: log.dtlId,
-                  name: log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
+                  name: log.exerciseNameVi || log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
                   sets: log.setsCompleted
                     ? `${log.setsCompleted}x${log.repsCompleted || 0}`
                     : log.targetSets && log.targetReps

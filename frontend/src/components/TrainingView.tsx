@@ -37,6 +37,7 @@ import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
 import { useDashboard } from '../hooks/useDashboard';
 import { Sparkles } from 'lucide-react';
+import { exerciseTypeLabel } from '../utils/exerciseLabels';
 
 interface TrainingExercise {
   id: number;
@@ -145,15 +146,6 @@ const difficultyTone = (difficulty?: string) => {
   return 'text-emerald-600 bg-emerald-50 border-emerald-200';
 };
 
-/** Convert SNAKE_CASE enum values to Title Case for display. */
-const formatEnumLabel = (value?: string | null): string => {
-  if (!value) return '';
-  return value
-    .toLowerCase()
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, c => c.toUpperCase());
-};
-
 /** Dịch tên nhóm cơ sang tiếng Việt */
 const translateMuscle = (muscle: string): string => {
   const map: Record<string, string> = {
@@ -183,7 +175,7 @@ const translateMovement = (pattern?: string): { label: string; desc: string } =>
     'LOWER_ACCESSORY': { label: 'Hỗ trợ chi dưới', desc: 'Tăng cường cơ vùng chân' },
   };
   const key = (pattern || '').toUpperCase();
-  return map[key] || { label: formatEnumLabel(pattern), desc: '' };
+  return map[key] || { label: exerciseTypeLabel(pattern), desc: '' };
 };
 
 /** Tên plan hiển thị thân thiện — ẩn tên kỹ thuật/khóa định danh "... - User {id}". */
@@ -2440,7 +2432,7 @@ function TrainingView() {
                               </span>
                             ))}
                             {ex.exerciseType && (
-                              <span className="text-[10px] font-medium text-slate-700">{formatEnumLabel(ex.exerciseType)}</span>
+                              <span className="text-[10px] font-medium text-slate-700">{exerciseTypeLabel(ex.exerciseType)}</span>
                             )}
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-700">

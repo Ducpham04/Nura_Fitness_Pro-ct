@@ -8,6 +8,7 @@ import { trainingService } from '../services/trainingService';
 import { Link, useSearchParams } from 'react-router-dom';
 import MealEntriesList from '../components/MealEntriesList';
 import { addDaysYmd, localYmd } from '../utils/localDate';
+import { exerciseTypeLabel } from '../utils/exerciseLabels';
 
 /** QA-23b: Nhật ký dinh dưỡng xem 14 ngày gần nhất (API cho tối đa 31 ngày mỗi lần). */
 const NUTRITION_DAYS = 14;
@@ -119,7 +120,8 @@ export default function LogbookPage() {
         .map((l: any, idx: number) => ({
           id: l.dtlId ?? -(idx + 1),
           date: l.trainingDate || new Date().toISOString().split('T')[0],
-          exerciseName: l.challengeName || l.challengeTitle || l.exerciseName || 'Bài tập',
+          // QA-24: ưu tiên tên tiếng Việt của bài tập, chưa có thì dùng tên gốc
+          exerciseName: l.exerciseNameVi || l.challengeName || l.challengeTitle || l.exerciseName || 'Bài tập',
           exerciseType: l.exerciseType,
           sets: l.setsCompleted || l.targetSets,
           reps: l.repsCompleted || l.targetReps,
@@ -330,8 +332,8 @@ export default function LogbookPage() {
                           </span>
                         )}
                         {log.exerciseType && (
-                          <span className="text-[10px] text-neutral-700 capitalize">
-                            {log.exerciseType.toLowerCase().replace('_', ' ')}
+                          <span className="text-[10px] text-neutral-700">
+                            {exerciseTypeLabel(log.exerciseType)}
                           </span>
                         )}
                       </div>

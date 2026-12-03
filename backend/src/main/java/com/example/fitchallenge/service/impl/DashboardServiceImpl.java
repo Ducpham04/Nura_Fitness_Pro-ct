@@ -572,7 +572,9 @@ public class DashboardServiceImpl implements DashboardService {
                         boolean done = ex != null && completedExerciseIds.contains(ex.getId());
                         return DashboardDTO.WorkoutPreview.builder()
                                 .id(ppd.getId())
-                                .title(ppd.getExerciseName())
+                                // QA-24: ưu tiên tên tiếng Việt của bài tập
+                                .title(ex != null && ex.getExerciseNameVi() != null && !ex.getExerciseNameVi().isBlank()
+                                        ? ex.getExerciseNameVi() : ppd.getExerciseName())
                                 .sets(ppd.getSets() + "×" + ppd.getReps())
                                 .isCompleted(done)
                                 .imageUrl(ex != null ? ex.getImageUrl() : null)
@@ -692,7 +694,9 @@ public class DashboardServiceImpl implements DashboardService {
                 .limit(5)
                 .map(l -> DashboardDTO.RecentActivity.builder()
                         .type("workout")
-                        .title(l.getExercise() != null ? l.getExercise().getExerciseName() : "Bài tập")
+                        .title(l.getExercise() == null ? "Bài tập"
+                                : (l.getExercise().getExerciseNameVi() != null && !l.getExercise().getExerciseNameVi().isBlank()
+                                        ? l.getExercise().getExerciseNameVi() : l.getExercise().getExerciseName()))
                         .value((l.getSetsCompleted() != null ? l.getSetsCompleted() : 0)
                                 + "×" + (l.getRepsCompleted() != null ? l.getRepsCompleted() : 0))
                         .date(today.toString())
