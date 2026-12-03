@@ -861,8 +861,8 @@ public class DashboardServiceImpl implements DashboardService {
     public DashboardDTO.AiStatsResponse getAiStats() {
         LocalDate today = LocalDate.now();
         LocalDate monthStart = today.withDayOfMonth(1);
-        ZonedDateTime todayStartZdt = today.atStartOfDay(java.time.ZoneOffset.UTC);
-        ZonedDateTime monthStartZdt = monthStart.atStartOfDay(java.time.ZoneOffset.UTC);
+        ZonedDateTime todayStartZdt = today.atStartOfDay(java.time.ZoneId.systemDefault());
+        ZonedDateTime monthStartZdt = monthStart.atStartOfDay(java.time.ZoneId.systemDefault());
         UserChallenge.UserChallengeStatus pending = UserChallenge.UserChallengeStatus.PENDING;
 
         // ── 1. Meal plan counts (COUNT queries — không load toàn bảng) ──────

@@ -166,7 +166,7 @@ public class AiUsageServiceImpl implements AiUsageService {
     @Transactional(readOnly = true)
     public java.util.List<Map<String, Object>> getAiUsageReport() {
         ZonedDateTime monthStart = ZonedDateTime.now()
-                .withDayOfMonth(1).toLocalDate().atStartOfDay(java.time.ZoneOffset.UTC);
+                .withDayOfMonth(1).toLocalDate().atStartOfDay(java.time.ZoneId.systemDefault());
 
         Map<Long, Long> tokMonth = new java.util.HashMap<>();
         aiTokenLogRepository.sumByUserSince(monthStart)
