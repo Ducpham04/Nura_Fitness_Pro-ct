@@ -36,11 +36,19 @@ public class UserTrainingServiceImpl implements UserTrainingService {
     private final PersonalizedPlanDetailRepository personalizedPlanDetailRepository;
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     @Override
     public NotificationResponse getUserTrainingDetails(Long userId) {
 
         List<UserTraining> userTraining = userTrainingRepository
                 .findUserTrainingDetailsByUserId(userId) ;
+        // Tính lại tiến độ plan đang chạy (cũng backfill cho plan cũ chưa từng được tính).
+        userTraining.stream()
+                .filter(ut -> "active".equalsIgnoreCase(ut.getStatus()))
+                .forEach(ut -> {
+                    try { trainingProgressService.recalculate(ut); }
+                    catch (Exception e) { log.warn("Không tính lại được tiến độ ut={}: {}", ut.getUtId(), e.getMessage()); }
+                });
 
 
         List<UserTrainingDTO> dto = userTraining.stream()

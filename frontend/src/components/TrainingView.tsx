@@ -1180,17 +1180,8 @@ function TrainingView() {
     const reps = ex.targetReps || parseInt(ex.sets?.split('x')[1] || '0') || 0;
     return sum + sets * reps;
   }, 0);
-  // Backend hiện không cập nhật completion_percentage (luôn 0) → khi = 0, tự tính:
-  // số bài đã xong (theo ngày có log) / tổng số bài trong toàn bộ thời lượng plan.
-  const totalPlanSlots = Array.from({ length: totalScheduleDays }, (_, i) => i + 1)
-    .reduce((sum, d) => sum + scheduleExercises.filter(ex => (ex.dayNumber || 1) === toContentDay(d)).length, 0);
-  const completedPlanSlots = completedByDate
-    ? Array.from(completedByDate.values()).reduce((sum, ids) => sum + ids.size, 0)
-    : completedCount;
-  const computedCompletion = totalPlanSlots > 0
-    ? Math.min(100, (completedPlanSlots / totalPlanSlots) * 100)
-    : progressPercent;
-  const planCompletion = Math.round(activePlan?.completionPercentage || computedCompletion);
+  // % hoàn thành plan do backend tính (TrainingProgressService, cập nhật mỗi lần lưu log).
+  const planCompletion = Math.round(activePlan?.completionPercentage ?? progressPercent);
   const remainingPlanPercent = Math.max(0, 100 - planCompletion);
   const remainingExercises = Math.max(0, scheduleExercises.length - completedCount);
   const mainPlanMuscle = topPlanMuscles[0]?.[0] || 'Toàn thân';

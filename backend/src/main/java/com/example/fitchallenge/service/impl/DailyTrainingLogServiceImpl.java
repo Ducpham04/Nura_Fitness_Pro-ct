@@ -37,6 +37,7 @@ import java.util.stream.Collectors;
 public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
 
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     private final UserRepository userRepository;
     private final TrainingPlanRepository trainingPlanRepository;
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
@@ -345,6 +346,11 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             }
 
             DailyTrainingLog savedLog = dailyTrainingLogRepository.save(trainingLog);
+            try {
+                trainingProgressService.recalculateForPlan(userId, trainingPlanId);
+            } catch (Exception e) {
+                log.warn("Không tính lại được tiến độ plan user={} tp={}: {}", userId, trainingPlanId, e.getMessage());
+            }
             String adaptationNote = adaptNextWorkoutIfFatigued(userId, dayNumber, savedLog);
 
             log.debug("✅ [DailyTrainingLogService] Saved DailyTrainingLog: {}", "userId=" + userId +

@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
 public class DashboardServiceImpl implements DashboardService {
 
     private final UserRepository userRepository;
+    private final com.example.fitchallenge.service.TrainingProgressService trainingProgressService;
     private final com.example.fitchallenge.repository.AiTokenLogRepository aiTokenLogRepository;
     private final UserChallengeRepository userChallengeRepository;
     private final ChallengeRepository challengeRepository;
@@ -538,8 +539,13 @@ public class DashboardServiceImpl implements DashboardService {
             UserTraining ut = activeTraining.get();
 
             // % hoàn thành plan
-            activePlanProgress = ut.getCompletionPercentage() != null
-                    ? ut.getCompletionPercentage().intValue() : 0;
+            double progress;
+            try {
+                progress = trainingProgressService.compute(ut); // readOnly tx → không ghi DB
+            } catch (Exception e) {
+                progress = ut.getCompletionPercentage() != null ? ut.getCompletionPercentage() : 0.0;
+            }
+            activePlanProgress = (int) Math.round(progress);
 
             // Tính ngày hiện tại trong plan
             int currentDay = ut.getCurrentDay() != null ? ut.getCurrentDay() : 1;
