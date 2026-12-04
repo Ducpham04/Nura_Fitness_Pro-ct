@@ -1,0 +1,63 @@
+// QA lượt 6: chạy luồng chính như người dùng thật. node flow.cjs <outdir> <mobile|desktop>
+const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path');
+const BASE = 'http://localhost:5173';
+const OUT = process.argv[2]; const VP = process.argv[3] || 'mobile'; fs.mkdirSync(OUT, { recursive: true });
+const SIZE = VP === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 900 };
+const log = []; const note = (s) => { log.push(s); console.log(s); };
+(async () => {
+  const browser = await chromium.launch();
+  const mobile = VP === 'mobile';
+  const ctx = await browser.newContext({ viewport: SIZE, locale: 'vi-VN', hasTouch: mobile, isMobile: mobile });
+  const page = await ctx.newPage(); page.setDefaultTimeout(15000);
+  const apiErr = [];
+  page.on('response', async (r) => { if (r.url().includes('/api/') && r.status() >= 400) apiErr.push(`${r.status()} ${r.request().method()} ${r.url().replace(BASE, '')}`); });
+  page.on('pageerror', (e) => apiErr.push('PAGEERROR ' + e.message.slice(0, 200)));
+  let n = 0;
+  const dump = async (name) => {
+    n++; const f = `${VP}_${String(n).padStart(2, '0')}_${name}`;
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(OUT, f + '.png'), fullPage: true });
+    const txt = await page.locator('body').innerText().catch(() => '');
+    const hs = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    fs.writeFileSync(path.join(OUT, f + '.txt'), `URL ${page.url()}\nHSCROLL ${hs}\nAPIERR ${apiErr.join(' | ')}\n----\n${txt}`);
+    note(`[${f}] url=${page.url().replace(BASE, '')} hscroll=${hs} apiErr=${apiErr.length}`);
+    apiErr.length = 0;
+  };
+  const email = `qa6-${VP}-${Date.now()}@viway.test`; const pw = 'QaTest12345!';
+  await page.goto(BASE + '/register'); await dump('register');
+  // điền form đăng ký
+  const inputs = page.locator('form input:visible');
+  note('register inputs: ' + (await inputs.evaluateAll((els) => els.map((e) => `${e.type}:${e.placeholder}`)).catch(() => [])).join(', '));
+  await page.getByPlaceholder(/Nguyễn|họ|tên/i).first().fill('Trần Thị QA').catch((e) => note('no name ' + e.message));
+  await page.getByPlaceholder('your@email.com').fill(email);
+  const pws = page.locator('input[type="password"]:visible');
+  for (let i = 0; i < await pws.count(); i++) await pws.nth(i).fill(pw);
+  const terms = page.locator('input[type="checkbox"]:visible'); if (await terms.count()) await terms.first().check().catch(() => {});
+  await page.getByRole('button', { name: /Đăng ký|Tạo tài khoản/ }).last().click();
+  await page.waitForURL(/onboarding/, { timeout: 15000 }).catch(() => note('KHÔNG tới onboarding sau đăng ký'));
+  await dump('onboarding1');
+  await page.getByRole('button', { name: /Nữ/ }).first().click();
+  await page.getByRole('button', { name: /Tiếp tục/ }).click(); await dump('onboarding2');
+  await page.getByRole('button', { name: /Giảm mỡ/ }).first().click();
+  await page.getByRole('button', { name: /Tiếp tục/ }).click(); await dump('onboarding3');
+  await page.getByRole('button', { name: /Vận động nhẹ/ }).click().catch(() => note('không có "Vận động nhẹ"'));
+  await page.getByRole('button', { name: /Tạo kế hoạch cho tôi/ }).click();
+  await page.waitForURL(/assessment/).catch(() => note('không tới assessment'));
+  await dump('assessment');
+  await page.getByRole('button', { name: /Bắt đầu sử dụng/ }).click();
+  await page.waitForURL(/welcome/).catch(() => note('không tới welcome'));
+  await dump('welcome');
+  await page.goto(BASE + '/dashboard'); await page.waitForTimeout(2500); await dump('dashboard');
+  // đóng wizard nếu có
+  await page.keyboard.press('Escape'); await page.waitForTimeout(500); await dump('dashboard_closed');
+  await page.goto(BASE + '/dashboard/workout'); await page.waitForTimeout(2000); await dump('workout');
+  await page.goto(BASE + '/dashboard/diet'); await page.waitForTimeout(2000); await dump('diet');
+  await page.goto(BASE + '/dashboard/logbook'); await page.waitForTimeout(2000); await dump('logbook');
+  await page.goto(BASE + '/dashboard/challenges'); await page.waitForTimeout(2000); await dump('challenges');
+  await page.goto(BASE + '/dashboard/profile'); await page.waitForTimeout(2000); await dump('profile');
+  await page.goto(BASE + '/dashboard/coach'); await page.waitForTimeout(2000); await dump('coach');
+  fs.writeFileSync(path.join(OUT, `${VP}_account.txt`), email + '\n' + pw);
+  const st = await ctx.storageState(); fs.writeFileSync(path.join(OUT, `${VP}_state.json`), JSON.stringify(st));
+  fs.writeFileSync(path.join(OUT, `${VP}_log.txt`), log.join('\n'));
+  await browser.close();
+})().catch((e) => { console.error('LỖI', e.message); fs.writeFileSync(path.join(OUT, `${VP}_log.txt`), log.join('\n') + '\nLỖI ' + e.message); process.exit(1); });

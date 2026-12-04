@@ -1,0 +1,200 @@
+URL http://localhost:5173/dashboard/diet
+HSCROLL 0
+APIERR 
+API 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+Bữa hôm nay
+Tủ lạnh
+DINH DƯỠNG
+KẾ HOẠCH DINH DƯỠNG
+
+Lên thực đơn thông minh theo ngân sách và tủ lạnh.
+
+TẠO KẾ HOẠCH AI
+⚡
+25
+lượt
+Ghi bữa nhanh
+
+Chọn món quen hoặc nhập kcal — không cần AI.
+
+BỮA
+Sáng
+Trưa
+Tối
+Phụ
+Món có sẵn
+Nhập kcal
+Tìm món
+
+MÓN NƯỚC, BÁNH, XÔI
+
+Phở bò
+1 tô vừa
+480 kcal
+Bún bò Huế
+1 tô vừa
+530 kcal
+Hủ tiếu Nam Vang
+1 tô vừa
+450 kcal
+Bún riêu cua
+1 tô vừa
+450 kcal
+Mì Quảng
+1 tô vừa
+520 kcal
+Bún chả
+1 suất
+600 kcal
+Bánh mì thịt
+1 ổ
+450 kcal
+Bánh mì ốp la (2 trứng)
+1 phần
+400 kcal
+Xôi gà
+1 gói
+500 kcal
+Bánh cuốn
+1 đĩa
+380 kcal
+Cháo gà
+1 tô
+300 kcal
+Mì gói + 1 trứng
+1 gói + 1 trứng
+420 kcal
+Bánh bao nhân thịt
+1 cái
+330 kcal
+
+CƠM
+
+Cơm tấm sườn
+1 đĩa
+650 kcal
+Cơm gà xối mỡ
+1 đĩa
+700 kcal
+Cơm chiên dương châu
+1 đĩa
+600 kcal
+Cơm trắng
+1 chén (~150 g cơm chín)
+195 kcal
+
+MÓN MẶN, RAU, CANH
+
+Ức gà áp chảo
+100 g chín
+165 kcal
+Trứng gà luộc
+1 quả
+72 kcal
+Cá kho
+1 khúc
+190 kcal
+Thịt kho trứng
+2 miếng thịt + 1 trứng
+380 kcal
+Đậu hũ sốt cà chua
+1 đĩa nhỏ
+180 kcal
+Rau muống xào tỏi
+1 đĩa
+120 kcal
+Canh chua cá
+1 bát
+150 kcal
+Gỏi cuốn tôm thịt
+2 cuốn + nước chấm
+220 kcal
+
+ĐỒ UỐNG
+
+Cà phê sữa đá
+1 ly
+130 kcal
+Cà phê đen đá có đường
+1 ly
+45 kcal
+Trà sữa trân châu (100% đường)
+1 ly 500 ml
+450 kcal
+Sữa tươi có đường
+1 hộp 180 ml
+135 kcal
+Nước mía
+1 ly 400 ml
+180 kcal
+Sinh tố bơ
+1 ly
+330 kcal
+Whey protein pha nước
+1 muỗng (~30 g bột)
+120 kcal
+
+ĂN VẶT, TRÁI CÂY
+
+Chuối
+1 quả vừa
+89 kcal
+Sữa chua có đường
+1 hộp 100 g
+100 kcal
+Số khẩu phần
+
+Khẩu phần (1 tô vừa)
+
+× 0,5
+× 1
+× 1,5
+× 2
+
+480 kcal · Đạm 28 g · Carb 60 g · Béo 13 g
+
+Số liệu là ước tính theo khẩu phần phổ biến, chưa đối chiếu Bảng thành phần thực phẩm Việt Nam.
+
+LƯU BỮA ĂN
+Bữa đã ghi
+
+Hôm qua và hôm nay chưa ghi bữa nào.
+
+Xem các ngày trước ở Nhật ký → Dinh dưỡng.
+
+Ghi món ăn ngoài thực đơn
+
+Ăn khác kế hoạch? Ghi nhanh tại đây.
+
+Bắt đầu với thực đơn 7 ngày
+
+AI sẽ ghép món theo ngân sách, hồ sơ sức khỏe và nguyên liệu bạn đang có. Sau khi tạo xong, mỗi ngày chỉ cần đánh dấu bữa đã ăn.
+
+TẠO KẾ HOẠCH AI
+
+SAU KHI CÓ KẾ HOẠCH
+
+1
+
+Xem bữa hôm nay
+
+2
+
+Bấm check khi đã ăn
+
+3
+
+Đổi món nếu không phù hợp
+
+💬
+Góp ý

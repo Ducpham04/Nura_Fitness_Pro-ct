@@ -1,0 +1,60 @@
+URL http://localhost:5173/dashboard/diet
+HSCROLL 0
+APIERR 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+Bữa hôm nay
+Tủ lạnh
+DINH DƯỠNG
+KẾ HOẠCH DINH DƯỠNG
+
+Lên thực đơn thông minh theo ngân sách và tủ lạnh.
+
+TẠO KẾ HOẠCH AI
+⚡
+25
+lượt
+Ghi bữa nhanh
+
+Chọn món quen hoặc nhập kcal — không cần AI.
+
+Bữa đã ghi
+
+Hôm qua và hôm nay chưa ghi bữa nào.
+
+Xem các ngày trước ở Nhật ký → Dinh dưỡng.
+
+Ghi món ăn ngoài thực đơn
+
+Ăn khác kế hoạch? Ghi nhanh tại đây.
+
+Bắt đầu với thực đơn 7 ngày
+
+AI sẽ ghép món theo ngân sách, hồ sơ sức khỏe và nguyên liệu bạn đang có. Sau khi tạo xong, mỗi ngày chỉ cần đánh dấu bữa đã ăn.
+
+TẠO KẾ HOẠCH AI
+
+SAU KHI CÓ KẾ HOẠCH
+
+1
+
+Xem bữa hôm nay
+
+2
+
+Bấm check khi đã ăn
+
+3
+
+Đổi món nếu không phù hợp
+
+💬
+Góp ý

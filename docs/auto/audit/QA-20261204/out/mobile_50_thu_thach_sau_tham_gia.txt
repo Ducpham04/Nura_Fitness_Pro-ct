@@ -1,0 +1,54 @@
+URL http://localhost:5173/dashboard/challenges
+HSCROLL 0
+APIERR 400 POST /api/challenges/5/join
+API 400 POST /api/challenges/5/join :: {"success":false,"message":"Tính năng tham gia thử thách chỉ dành cho gói PLUS và PRO. Nâng cấp để tham gia!","data":null}
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+Tất cả thử thách
+06
+NGÀY
+22
+GIỜ
+21
+PHÚT
+55
+GIÂY
+50 BURPEE MỖI NGÀY
+Trung cấp
+21 ngày
+Đang diễn ra
+Chi tiết thử thách
+
+Thử thách 21 ngày: mỗi ngày 50 burpee. Đốt mỡ toàn thân, tăng thể lực vượt trội.
+
+Phần thưởng
+1000 điểm
+Người tham gia
+0
+Yêu cầu
+Bài tập
+Challenge event
+Số lần tối thiểu
+0
+Điểm đạt
+85%
+Kết thúc
+11/12/2026
+Tiến độ của bạn
+
+Tham gia thử thách để bắt đầu thi đua giành thưởng.
+
+Tham gia ngay
+Tính năng tham gia thử thách chỉ dành cho gói PLUS và PRO. Nâng cấp để tham gia!
+Mẹo ăn điểm
+Ưu tiên đúng form hơn tốc độ để được điểm cao
+Quay ở nơi đủ sáng để AI phân tích chính xác
+Khởi động kỹ để tránh chấn thương
+💬
+Góp ý

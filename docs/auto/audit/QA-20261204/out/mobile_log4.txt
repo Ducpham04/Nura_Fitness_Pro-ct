@@ -1,0 +1,6 @@
+[mobile_61_chon_pho] url=/dashboard/diet hscroll=0 apiErr=
+[mobile_62_sau_ghi_2_bua] url=/dashboard/diet hscroll=0 apiErr=
+[mobile_63_dinh_duong_sau_tai_lai] url=/dashboard/diet hscroll=0 apiErr=
+[mobile_64_tong_quan_sau_an] url=/dashboard hscroll=0 apiErr=500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log
+[mobile_65_nhat_ky_sau_an] url=/dashboard/logbook hscroll=0 apiErr=
+[mobile_66_ho_so_sau_an] url=/dashboard/profile hscroll=0 apiErr=
