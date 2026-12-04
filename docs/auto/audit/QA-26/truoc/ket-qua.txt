@@ -1,0 +1,20 @@
+FAIL mobile lịch tập: không còn chữ tiếng Anh (độ khó/nhóm cơ/Recovery) — EASY/MEDIUM/HARD, Deltoid, Rear Deltoid, Rotator Cuff, Trapezius, Upper Trapezius
+FAIL mobile lịch tập: nhãn độ khó tiếng Việt (Dễ/Vừa/Khó)
+FAIL mobile tiêu đề không bị cắt — {"text":"Kế hoạch tập cá nhân hóa","clipped":true,"right":138.671875,"vw":390}
+OK   mobile có ô "Kcal dự kiến", không còn "Kcal hôm nay"
+OK   mobile thẻ "Hôm nay" có Kcal đốt (0, chưa tập) / mục tiêu buổi hôm nay — 0/ 56
+OK   mobile lịch tập: không tràn ngang
+FAIL mobile ngày khác: không còn chữ tiếng Anh — EASY/MEDIUM/HARD, Inner Thigh
+INFO mobile ngày khác: Kcal dự kiến của ngày đang xem = 44, thẻ Hôm nay = 0/ 44
+FAIL mobile ngày khác: thẻ "Hôm nay" giữ nguyên số kcal đốt / mục tiêu — 0/ 56 → 0/ 44
+OK   mobile ngày khác: không tràn ngang
+FAIL desktop lịch tập: không còn chữ tiếng Anh (độ khó/nhóm cơ/Recovery) — EASY/MEDIUM/HARD, Deltoid, Rear Deltoid, Rotator Cuff, Trapezius, Upper Trapezius
+FAIL desktop lịch tập: nhãn độ khó tiếng Việt (Dễ/Vừa/Khó)
+OK   desktop tiêu đề không bị cắt — {"text":"Kế hoạch tập cá nhân hóa","clipped":false,"right":612.828125,"vw":1440}
+OK   desktop có ô "Kcal dự kiến", không còn "Kcal hôm nay"
+OK   desktop thẻ "Hôm nay" có Kcal đốt (0, chưa tập) / mục tiêu buổi hôm nay — 0/ 56
+OK   desktop lịch tập: không tràn ngang
+FAIL desktop ngày khác: không còn chữ tiếng Anh — EASY/MEDIUM/HARD, Inner Thigh
+INFO desktop ngày khác: Kcal dự kiến của ngày đang xem = 44, thẻ Hôm nay = 0/ 44
+FAIL desktop ngày khác: thẻ "Hôm nay" giữ nguyên số kcal đốt / mục tiêu — 0/ 56 → 0/ 44
+OK   desktop ngày khác: không tràn ngang

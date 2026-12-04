@@ -85,7 +85,7 @@ const mapPersonalizedExercise = (
     // Bài giữ tư thế: reps là số GIÂY — hiển thị "3x30 giây" (giữ 'x' ASCII để
     // các chỗ fallback parse split('x') vẫn hoạt động).
     sets: exercise.timeBased ? `${targetSets}x${targetReps} giây` : `${targetSets}x${targetReps}`,
-    muscle: exercise.targetMuscle || exercise.exercise?.primaryMuscle || exercise.difficulty || 'Training',
+    muscle: exercise.targetMuscle || exercise.exercise?.primaryMuscle || '',
     videoUrl: exercise.videoUrl || exercise.exercise?.videoUrl,
     done: completedExerciseKeys.has(`${exercise.dayNumber}:${exercise.exerciseId}`),
     trainingPlanId,
@@ -141,24 +141,76 @@ const sparklinePoints = (values: number[], width = 260, height = 88, pad = 10) =
 
 const difficultyTone = (difficulty?: string) => {
   const value = (difficulty || '').toLowerCase();
-  if (value.includes('hard') || value.includes('advanced')) return 'text-orange-600 bg-orange-50 border-orange-200';
-  if (value.includes('medium') || value.includes('intermediate')) return 'text-blue-600 bg-blue-50 border-blue-200';
+  if (value.includes('hard') || value.includes('advanced') || value === 'khó') return 'text-orange-600 bg-orange-50 border-orange-200';
+  if (value.includes('medium') || value.includes('intermediate') || value === 'vừa') return 'text-blue-600 bg-blue-50 border-blue-200';
   return 'text-emerald-600 bg-emerald-50 border-emerald-200';
 };
 
-/** Dịch tên nhóm cơ sang tiếng Việt */
+/** QA-26: độ khó EASY/MEDIUM/HARD (hoặc beginner/intermediate/advanced) → nhãn tiếng Việt */
+const difficultyLabel = (difficulty?: string): string => {
+  const value = (difficulty || '').trim().toLowerCase();
+  if (!value) return '';
+  if (value.includes('hard') || value.includes('advanced') || value === 'khó') return 'Khó';
+  if (value.includes('medium') || value.includes('intermediate') || value === 'vừa') return 'Vừa';
+  if (value.includes('easy') || value.includes('beginner') || value === 'dễ') return 'Dễ';
+  return difficulty || '';
+};
+
+/** Dịch tên nhóm cơ sang tiếng Việt (QA-26: đủ mọi nhóm cơ có trong bảng exercises) */
+const MUSCLE_VI: Record<string, string> = {
+  'chest': 'Ngực', 'upper chest': 'Ngực trên', 'lower chest': 'Ngực dưới', 'inner chest': 'Ngực trong',
+  'back': 'Lưng', 'upper back': 'Lưng trên', 'middle back': 'Lưng giữa', 'lower back': 'Lưng dưới',
+  'latissimus dorsi': 'Cơ lưng rộng', 'lats': 'Cơ lưng rộng', 'rhomboid': 'Cơ trám (lưng giữa)', 'rhomboids': 'Cơ trám (lưng giữa)',
+  'erector spinae': 'Cơ dựng sống', 'spine': 'Cột sống', 'thoracic spine': 'Cột sống ngực',
+  'trapezius': 'Cơ thang', 'upper trapezius': 'Cơ thang trên', 'traps': 'Cơ thang',
+  'shoulders': 'Vai', 'deltoid': 'Vai', 'delts': 'Vai', 'front deltoid': 'Vai trước',
+  'side deltoid': 'Vai giữa', 'lateral deltoid': 'Vai giữa', 'rear deltoid': 'Vai sau', 'rear delts': 'Vai sau',
+  'rotator cuff': 'Cơ xoay vai', 'serratus': 'Cơ răng cưa',
+  'biceps': 'Tay trước (Biceps)', 'brachialis': 'Cơ cánh tay', 'triceps': 'Tay sau (Triceps)',
+  'forearms': 'Cẳng tay', 'arms': 'Tay',
+  'core': 'Cơ bụng/lõi', 'abs': 'Cơ bụng', 'rectus abdominis': 'Cơ bụng thẳng',
+  'transverse abdominis': 'Cơ bụng ngang', 'obliques': 'Cơ chéo bụng',
+  'legs': 'Chân', 'quadriceps': 'Đùi trước', 'hamstrings': 'Đùi sau', 'glutes': 'Mông',
+  'inner thigh': 'Đùi trong', 'adductors': 'Cơ khép đùi', 'hip abductors': 'Cơ dạng hông', 'abductors': 'Cơ dạng hông',
+  'hip flexors': 'Cơ gấp hông', 'hip rotators': 'Cơ xoay hông', 'hips': 'Hông',
+  'calves': 'Bắp chân', 'soleus': 'Cơ dép (bắp chân)', 'peroneal': 'Cơ mác (bắp chân ngoài)', 'ankle': 'Cổ chân',
+  'neck': 'Cổ', 'full body': 'Toàn thân', 'upper body': 'Thân trên', 'lower body': 'Thân dưới',
+  'cardio': 'Tim mạch', 'mobility': 'Linh hoạt khớp', 'training': 'Tập luyện',
+};
 const translateMuscle = (muscle: string): string => {
-  const map: Record<string, string> = {
-    'chest': 'Ngực', 'back': 'Lưng', 'shoulders': 'Vai', 'biceps': 'Tay trước (Biceps)',
-    'triceps': 'Tay sau (Triceps)', 'core': 'Cơ bụng/lõi', 'quadriceps': 'Đùi trước',
-    'hamstrings': 'Đùi sau', 'glutes': 'Mông', 'calves': 'Bắp chân',
-    'full body': 'Toàn thân', 'obliques': 'Cơ chéo bụng', 'hip flexors': 'Cơ gấp hông',
-    'lower back': 'Lưng dưới', 'upper back': 'Lưng trên', 'forearms': 'Cẳng tay',
-    'rear delts': 'Vai sau', 'front deltoid': 'Vai trước', 'deltoid': 'Vai',
-    'adductors': 'Cơ khép đùi', 'hip abductors': 'Cơ dạng hông', 'latissimus dorsi': 'Cơ lưng rộng',
-    'thoracic spine': 'Cột sống ngực', 'mobility': 'Linh hoạt khớp',
-  };
-  return map[muscle.toLowerCase()] || muscle;
+  // Có thể là "Chest, Triceps" hoặc "FULL_BODY" — dịch từng phần.
+  return muscle
+    .split(',')
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(part => MUSCLE_VI[part.toLowerCase().replace(/_/g, ' ')] || part)
+    .join(', ');
+};
+
+/** QA-26: tạ gợi ý từ BE dạng "~15kg dumbbell" → "~15 kg tạ đơn" */
+const EQUIPMENT_VI: Record<string, string> = {
+  dumbbell: 'tạ đơn', barbell: 'tạ đòn', cable: 'máy cáp', machine: 'máy tập', kettlebell: 'tạ ấm',
+};
+const formatRecommendedWeight = (raw?: string): string => {
+  if (!raw) return '';
+  return raw
+    .replace(/(\d+(?:[.,]\d+)?)\s*kg/gi, (_m, n: string) => `${n.replace('.', ',')} kg`)
+    .replace(/\b(dumbbell|barbell|cable|machine|kettlebell)s?\b/gi, (m) => EQUIPMENT_VI[m.toLowerCase().replace(/s$/, '')] || m);
+};
+
+/** Nhóm cơ phụ đã dịch, bỏ trùng với nhóm cơ chính (VD Deltoid + Shoulders cùng là "Vai"). */
+const secondaryMuscleLabels = (primary: string | undefined, secondary: string[] | undefined, limit: number): string[] => {
+  // Nhóm cơ chính có thể là "Chest, Triceps" → bỏ trùng theo từng phần đã dịch
+  const seen = new Set<string>(primary ? translateMuscle(primary).split(', ') : []);
+  const out: string[] = [];
+  for (const m of secondary || []) {
+    const label = translateMuscle(m);
+    if (!label || seen.has(label)) continue;
+    seen.add(label);
+    out.push(label);
+    if (out.length >= limit) break;
+  }
+  return out;
 };
 
 /** Dịch movement pattern sang tiếng Việt */
@@ -1052,7 +1104,11 @@ function TrainingView() {
     const exerciseName = i18n.language === 'vi' ? (activeExercise as any).nameVi || activeExercise.name : activeExercise.name;
     const parsed       = parseNotes(activeExercise.notes);
     const movement     = translateMovement(activeExercise.exerciseType);
-    const allMuscles   = [activeExercise.muscle, ...(activeExercise.secondaryMuscles || [])].filter(Boolean);
+    // QA-26: nhãn tiếng Việt, bỏ trùng (Deltoid + Shoulders đều là "Vai")
+    const allMuscles   = [
+      ...(activeExercise.muscle ? [translateMuscle(activeExercise.muscle)] : []),
+      ...secondaryMuscleLabels(activeExercise.muscle, activeExercise.secondaryMuscles, 6),
+    ];
     const activeDayExercises = scheduleExercises.filter(ex => (ex.dayNumber || 1) === (activeExercise.dayNumber || 1));
     const completedInDay = activeDayExercises.filter(ex => ex.done).length + (allSetsDone && !activeExercise.done ? 1 : 0);
     const exerciseNumber = Math.max(1, activeDayExercises.findIndex(ex => ex.id === activeExercise.id) + 1);
@@ -1284,7 +1340,7 @@ function TrainingView() {
                   <div className="min-w-0">
                     <h3 className="font-grotesk text-2xl font-bold leading-tight text-balance">{exerciseName}</h3>
                     <p className="mt-1 text-sm font-medium text-white/82">
-                      {allMuscles.slice(0, 3).map(translateMuscle).join(' · ') || movement.label}
+                      {allMuscles.slice(0, 3).join(' · ') || movement.label}
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
@@ -1443,12 +1499,12 @@ function TrainingView() {
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {allMuscles.slice(0, 4).map(m => (
                     <span key={m} className="rounded-full bg-white px-2 py-1 text-[10px] font-semibold text-teal-800 ring-1 ring-teal-100 dark:bg-[#0d1118] dark:text-teal-200 dark:ring-teal-400/20">
-                      {translateMuscle(m)}
+                      {m}
                     </span>
                   ))}
                   {activeExercise.recommendedWeight && (
                     <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-semibold text-orange-700 ring-1 ring-orange-100">
-                      {activeExercise.recommendedWeight}
+                      {formatRecommendedWeight(activeExercise.recommendedWeight)}
                     </span>
                   )}
                 </div>
@@ -1785,7 +1841,8 @@ function TrainingView() {
     : `${visibleExercises.length} bài · khoảng ${selectedDayMinutes || visibleExercises.length * 6} phút`;
   const planMuscleStats = Array.from(
     scheduleExercises.reduce((map, ex) => {
-      const muscle = translateMuscle(ex.muscle || 'Toàn thân');
+      // QA-26: bài không rõ nhóm cơ gom vào "Khác", không đoán là "Toàn thân"
+      const muscle = ex.muscle ? translateMuscle(ex.muscle) : 'Khác';
       map.set(muscle, (map.get(muscle) || 0) + 1);
       return map;
     }, new Map<string, number>())
@@ -1834,10 +1891,17 @@ function TrainingView() {
       ?? 0
   ));
   const caloriesGoalToday = Math.round(Number(dashboardData?.stats?.caloriesGoal ?? 0));
-  const caloriesBurnedToday = Math.round(Number(dashboardData?.stats?.caloriesBurned ?? totalCalories ?? 0));
-  // Mục tiêu đốt kcal hôm nay = tổng calo dự kiến của buổi tập ngày đang xem.
+  // QA-26: thẻ "Hôm nay" luôn là số của HÔM NAY — không lấy calo dự kiến của ngày đang bấm xem,
+  // và không lấy calo dự kiến làm số "đã đốt" khi chưa có dữ liệu.
+  const caloriesBurnedToday = Math.round(Number(dashboardData?.stats?.caloriesBurned ?? 0));
+  // Mục tiêu đốt kcal hôm nay = tổng calo dự kiến của buổi tập HÔM NAY (không phải ngày đang xem).
   // Thực tế = số kcal đã đốt (KHÔNG fallback về mục tiêu, để so chênh lệch cho đúng).
-  const burnTargetToday = Math.round(Number(totalCalories || 0));
+  const todayPlannedCalories = todayDayNumber == null
+    ? 0
+    : scheduleExercises
+        .filter(ex => (ex.dayNumber || 1) === toContentDay(todayDayNumber))
+        .reduce((sum, ex) => sum + (ex.estimatedCalories || 0), 0);
+  const burnTargetToday = Math.round(Number(todayPlannedCalories || 0));
   const burnActualToday = Math.round(Number(dashboardData?.stats?.caloriesBurned ?? 0));
   const burnDelta = burnActualToday - burnTargetToday;
   const burnPct = burnTargetToday > 0 ? Math.min(100, Math.round((burnActualToday / burnTargetToday) * 100)) : 0;
@@ -1983,10 +2047,14 @@ function TrainingView() {
 
       {/* ── Training report hero ── */}
       <div className="overflow-hidden rounded-[18px] border border-teal-100 bg-[linear-gradient(135deg,#ffffff_0%,#f5fffb_52%,#fff7ed_100%)] dark:border-teal-400/20 dark:bg-[linear-gradient(135deg,#111827_0%,#0f1f24_52%,#17140f_100%)]">
-        <div className="flex items-center justify-between gap-3 border-b border-teal-100/80 px-5 py-4">
-          <div className="min-w-0">
+        {/* QA-26: ở 390 px nút (lượt AI, Tạo lại, Tải lại) xuống dòng thay vì cắt tiêu đề thành "Kế hoạc…" */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-teal-100/80 px-5 py-4">
+          <div className="min-w-0 flex-1 basis-56">
             <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-teal-700">Báo cáo luyện tập</p>
-            <h2 className="mt-1 truncate font-grotesk text-xl font-bold text-slate-950">
+            <h2
+              title={activePlan?.name ? displayPlanName(activePlan.name) : undefined}
+              className="mt-1 line-clamp-2 break-words font-grotesk text-xl font-bold text-slate-950"
+            >
               {activePlan?.name ? displayPlanName(activePlan.name) : 'Kế hoạch tập cá nhân'}
             </h2>
           </div>
@@ -2002,7 +2070,7 @@ function TrainingView() {
                   }
                 }}
                 title="Tạo lại kế hoạch bằng AI"
-                className="flex h-9 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-100"
+                className="flex h-11 items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 text-xs font-bold text-teal-800 transition-colors hover:border-teal-300 hover:bg-teal-100"
               >
                 <Sparkles className="h-3.5 w-3.5" /> Tạo lại
               </button>
@@ -2010,7 +2078,8 @@ function TrainingView() {
             <button
               onClick={loadTrainingSchedule}
               title="Tải lại lịch tập"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-teal-800 transition-colors hover:border-teal-200 hover:bg-teal-50"
+              aria-label="Tải lại lịch tập"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-teal-800 transition-colors hover:border-teal-200 hover:bg-teal-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -2074,7 +2143,7 @@ function TrainingView() {
                 )}
                 <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(15,118,110,0.82)_0%,rgba(15,118,110,0.45)_60%,rgba(15,118,110,0.12)_100%)]" />
                 <div className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-slate-900 shadow-sm">
-                  {selectedDayIsRest ? 'Recovery' : `Ngày ${selectedDay}`}
+                  {selectedDayIsRest ? 'Nghỉ phục hồi' : `Ngày ${selectedDay}`}
                 </div>
                 <div className="absolute bottom-3 left-3 max-w-[72%]">
                   <p className="font-grotesk text-lg font-bold leading-tight text-white drop-shadow-sm">
@@ -2385,8 +2454,8 @@ function TrainingView() {
                               {ex.name}
                             </span>
                             {ex.difficulty && (
-                              <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${difficultyTone(ex.difficulty)}`}>
-                                {ex.difficulty}
+                              <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${difficultyTone(ex.difficulty)}`}>
+                                {difficultyLabel(ex.difficulty)}
                               </span>
                             )}
                           </div>
@@ -2396,9 +2465,9 @@ function TrainingView() {
                                 <Dumbbell className="h-2.5 w-2.5" /> {translateMuscle(ex.muscle)}
                               </span>
                             )}
-                            {ex.secondaryMuscles?.slice(0, 2).map(m => (
+                            {secondaryMuscleLabels(ex.muscle, ex.secondaryMuscles, 2).map(m => (
                               <span key={m} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-                                {translateMuscle(m)}
+                                {m}
                               </span>
                             ))}
                             {ex.exerciseType && (
@@ -2414,7 +2483,7 @@ function TrainingView() {
                             {ex.recommendedWeight && (
                               <>
                                 <span>·</span>
-                                <span className="inline-flex items-center gap-1 font-semibold text-teal-800"><Dumbbell className="h-2.5 w-2.5" /> {ex.recommendedWeight}</span>
+                                <span className="inline-flex items-center gap-1 font-semibold text-teal-800"><Dumbbell className="h-2.5 w-2.5" /> {formatRecommendedWeight(ex.recommendedWeight)}</span>
                               </>
                             )}
                           </div>
