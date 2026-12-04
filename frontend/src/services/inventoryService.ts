@@ -97,6 +97,8 @@ class InventoryService {
     return response;
   }
 
+  // Giữ tham số để không đổi chữ ký API; backend chưa hỗ trợ số ngày.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async generateShoppingList(userId: number, _daysAhead: number = 7): Promise<ApiResponse<any>> {
     // Fallback to stats or generic list since UserInventoryController lacks direct shopping-list endpoint
     const response = await apiClient.get<any>(`/inventory/${userId}/stats`);

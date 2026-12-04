@@ -36,8 +36,8 @@ function PageSpinner() {
   return (
     <div className="min-h-screen bg-[#0a0a0c] flex items-center justify-center">
       <div className="relative w-10 h-10">
-        <div className="absolute inset-0 border-2 border-[#CCFF00]/10 rounded-full" />
-        <div className="absolute inset-0 border-2 border-[#CCFF00] rounded-full border-t-transparent animate-spin" />
+        <div className="absolute inset-0 border-2 border-[#D4FF00]/10 rounded-full" />
+        <div className="absolute inset-0 border-2 border-[#D4FF00] rounded-full border-t-transparent animate-spin" />
       </div>
     </div>
   );

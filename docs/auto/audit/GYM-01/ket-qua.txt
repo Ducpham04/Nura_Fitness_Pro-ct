@@ -1,0 +1,36 @@
+OK   mobile tạo được lịch tập khi AI tắt
+OK   mobile có ghi chú "lịch tập cơ bản"
+OK   mobile có ô nhập kg
+OK   mobile ô kg mở bàn phím số (inputmode=decimal)
+OK   mobile ô kg cao ≥ 44px — 48px
+OK   mobile nút "Giảm 2,5 kg" ≥ 44×44 — 50×48
+OK   mobile nút "Tăng 2,5 kg" ≥ 44×44 — 50×48
+OK   mobile kg 900 bị chặn
+OK   mobile đã bấm hoàn thành 12 hiệp — 12
+OK   mobile lưu log thành công (4/4 lần POST 200)
+OK   mobile body lưu có setDetails kèm kg — {"repsCompleted":30,"setsCompleted":3,"actualDurationMinutes":1,"caloriesBurned":15,"setDetails":[{"reps":10,"kg":20},{"reps":10,"kg":22.5},{"reps":10,"kg":25}]
+OK   mobile sau tải lại: thấy "Bài đã hoàn thành"
+OK   mobile sau tải lại: còn lại giảm 4 bài so với tổng — Còn lại 11 bài / tổng 15
+OK   mobile nhật ký hiện "20 kg × "
+OK   mobile nhật ký hiện "22,5 kg"
+OK   mobile nhật ký: mọi bài có kg ở cả 3 hiệp
+OK   mobile nhật ký đếm 1 buổi (không đếm từng bài là buổi)
+OK   mobile không tràn ngang (nhật ký)
+OK   desktop tạo được lịch tập khi AI tắt
+OK   desktop có ghi chú "lịch tập cơ bản"
+OK   desktop có ô nhập kg
+OK   desktop ô kg mở bàn phím số (inputmode=decimal)
+OK   desktop ô kg cao ≥ 44px — 48px
+OK   desktop nút "Giảm 2,5 kg" ≥ 44×44 — 50×48
+OK   desktop nút "Tăng 2,5 kg" ≥ 44×44 — 50×48
+OK   desktop kg 900 bị chặn
+OK   desktop đã bấm hoàn thành 12 hiệp — 12
+OK   desktop lưu log thành công (4/4 lần POST 200)
+OK   desktop body lưu có setDetails kèm kg — {"repsCompleted":30,"setsCompleted":3,"actualDurationMinutes":1,"caloriesBurned":15,"setDetails":[{"reps":10,"kg":20},{"reps":10,"kg":22.5},{"reps":10,"kg":25}]
+OK   desktop sau tải lại: thấy "Bài đã hoàn thành"
+OK   desktop sau tải lại: còn lại giảm 4 bài so với tổng — Còn lại 11 bài / tổng 15
+OK   desktop nhật ký hiện "20 kg × "
+OK   desktop nhật ký hiện "22,5 kg"
+OK   desktop nhật ký: mọi bài có kg ở cả 3 hiệp
+OK   desktop nhật ký đếm 1 buổi (không đếm từng bài là buổi)
+OK   desktop không tràn ngang (nhật ký)

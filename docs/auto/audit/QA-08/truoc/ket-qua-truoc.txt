@@ -1,0 +1,18 @@
+OK   mobile tài khoản mới: đã dùng 0 lượt AI — used=0
+FAIL mobile mở Tủ lạnh (rỗng): không gọi suggest-shopping — 2 lần
+OK   mobile mở Tủ lạnh (rỗng): không trừ lượt — used=0
+OK   mobile thêm "Trứng gà" vào tủ qua API — HTTP 200
+FAIL mobile mở Tủ lạnh (có 1 món): không tự gọi suggest-shopping — 4 lần
+OK   mobile không tràn ngang (Tủ lạnh)
+OK   mobile ghi bữa bằng chữ / gợi ý món / chat lỗi → không trừ lượt — log-food-natural 200/false, suggest-dishes 200/false, chat 200/false, used 0→0
+OK   mobile ghi bữa bằng chữ lỗi → không có bữa rác — 0 bữa
+OK   desktop tài khoản mới: đã dùng 0 lượt AI — used=0
+FAIL desktop mở Tủ lạnh (rỗng): không gọi suggest-shopping — 2 lần
+OK   desktop mở Tủ lạnh (rỗng): không trừ lượt — used=0
+OK   desktop thêm "Trứng gà" vào tủ qua API — HTTP 200
+FAIL desktop mở Tủ lạnh (có 1 món): không tự gọi suggest-shopping — 4 lần
+OK   desktop không tràn ngang (Tủ lạnh)
+OK   desktop ghi bữa bằng chữ / gợi ý món / chat lỗi → không trừ lượt — log-food-natural 200/false, suggest-dishes 200/false, chat 200/false, used 0→0
+OK   desktop ghi bữa bằng chữ lỗi → không có bữa rác — 0 bữa
+
+12/16 đạt

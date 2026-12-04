@@ -1,0 +1,30 @@
+OK   mobile lần đầu: không có dòng "Lần trước", ô kg trống
+OK   mobile bài 1 đã lưu (POST 200) — [200]
+OK   mobile làm lại: có dòng "Lần trước (Hôm nay)" — Lần trước (Hôm nay): hiệp 1: 20 kg × 9
+OK   mobile hiệp 1 tự điền 20 kg — 20
+OK   mobile hiệp 1 tự điền 9 lần (của lần trước, không phải mục tiêu 10) — 9
+OK   mobile dòng "Lần trước" ghi hiệp 1: 20 kg × 9
+OK   mobile nút "Dùng số này" cao ≥ 44px — 98×44
+OK   mobile không tràn ngang
+OK   mobile hiệp 2: số lần = hiệp 2 lần trước (10) — 10
+OK   mobile hiệp 2: kg giữ 20 (mức vừa tập)
+OK   mobile hiệp 2: dòng "Lần trước" ghi 22,5 kg
+OK   mobile "Dùng số này" điền 22,5 kg
+OK   mobile đang nghỉ có nút "+30 giây"
+OK   mobile nút "+30 giây" cao ≥ 44px
+OK   mobile +30 giây cộng thêm ~30 giây nghỉ — 105s → 135s
+OK   desktop lần đầu: không có dòng "Lần trước", ô kg trống
+OK   desktop bài 1 đã lưu (POST 200) — [200]
+OK   desktop làm lại: có dòng "Lần trước (Hôm nay)" — Lần trước (Hôm nay): hiệp 1: 20 kg × 9
+OK   desktop hiệp 1 tự điền 20 kg — 20
+OK   desktop hiệp 1 tự điền 9 lần (của lần trước, không phải mục tiêu 10) — 9
+OK   desktop dòng "Lần trước" ghi hiệp 1: 20 kg × 9
+OK   desktop nút "Dùng số này" cao ≥ 44px — 98×44
+OK   desktop không tràn ngang
+OK   desktop hiệp 2: số lần = hiệp 2 lần trước (10) — 10
+OK   desktop hiệp 2: kg giữ 20 (mức vừa tập)
+OK   desktop hiệp 2: dòng "Lần trước" ghi 22,5 kg
+OK   desktop "Dùng số này" điền 22,5 kg
+OK   desktop đang nghỉ có nút "+30 giây"
+OK   desktop nút "+30 giây" cao ≥ 44px
+OK   desktop +30 giây cộng thêm ~30 giây nghỉ — 105s → 135s

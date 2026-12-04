@@ -1,0 +1,9 @@
+Kiểm lại việc [x] từ lượt QA 3 (02/12 21:10) — chạy 03/12 ~08:50 giờ VN, backend thật (run-local.sh, Flyway V1…V31), không AI.
+QA-20 (BE)      kiểm qua QA-20b + flow4: POST /api/daily-nutrition/manual 201, Tổng quan KCAL NẠP 1.130 = 480 + 650 sau tải lại  → ĐẠT
+QA-20b (FE)     qa20b-check.cjs 38/38 OK (recheck/QA-20b/ket-qua.txt)                                                              → ĐẠT
+DEC-02 (BE)     dec02-check.sh 24 đạt, 0 lỗi (recheck/DEC-02-ket-qua.txt)                                                          → ĐẠT
+DEC-02b (FE)    dec02b-check.cjs 46/46 OK (recheck/DEC-02b/ket-qua.txt)                                                            → ĐẠT
+STD-04          xoá tài khoản cùng dữ liệu: như DEC-02/02b                                                                         → ĐẠT
+D00             flyway_schema_history tới V31 success; 3 cột serving_weight_g/recipe_steps/quantity_grams có; FlywayMigrationVersionTest xanh → ĐẠT
+DEC-04          dec04-check.cjs 34/34 OK (recheck/DEC-04/results.txt)                                                              → ĐẠT
+Không mở lại việc nào.

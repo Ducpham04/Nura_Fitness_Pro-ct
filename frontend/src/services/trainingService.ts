@@ -102,6 +102,8 @@ export interface DailyTrainingLog {
   dayNumber: number;
   exerciseId: number;
   exerciseName?: string;
+  /** QA-24: tên tiếng Việt của bài tập (null nếu chưa có) */
+  exerciseNameVi?: string | null;
   challengeTitle?: string;
   challengeName?: string;
   exerciseType?: string;
@@ -261,6 +263,8 @@ class TrainingService {
       fatigueLevel?: number;
       sleepHours?: number;
       perceivedDifficulty?: number;
+      /** GYM-01: từng hiệp đã tập (kg null = tạ cơ thể) */
+      setDetails?: { reps: number; kg: number | null }[];
     }
   }): Promise<ApiResponse<any>> {
     const exerciseId = options.exerciseId ?? options.challengeId;

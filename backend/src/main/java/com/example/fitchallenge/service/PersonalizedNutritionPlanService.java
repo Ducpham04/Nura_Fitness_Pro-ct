@@ -223,8 +223,20 @@ public class PersonalizedNutritionPlanService {
                     .protein(toBigDecimal(meal.getTotalProtein()))
                     .carbs(toBigDecimal(meal.getTotalCarbs()))
                     .fat(toBigDecimal(meal.getTotalFat()))
+                    .source(ManualNutritionLogService.SOURCE_PLAN)
                     .build();
             dailyNutritionLogRepository.save(log);
+        } else if (Boolean.FALSE.equals(wasEaten) && wasAlreadyEaten) {
+            // QA-23 / DATA-29 (giảm thiểu, chưa có cột meal_detail_id): bỏ tick thì xoá dòng PLAN mà lần tick
+            // đã tạo, để Nhật ký không còn bữa đã bỏ tick và tick lại không bị đếm 2 lần.
+            Long uid = meal.getPersonalizedPlan().getUser().getId();
+            LocalDate today = LocalDate.now();
+            List<DailyNutritionLog> recent = dailyNutritionLogRepository
+                    .findByUser_IdAndTrackingDateBetween(uid, today.minusDays(14), today.plusDays(1));
+            String mealName = meal.getDish() != null ? meal.getDish().getDishName() : null;
+            String mealType = meal.getMealType() != null ? meal.getMealType().name() : "OTHER";
+            ManualNutritionLogService.pickPlanRowToRemove(recent, mealName, mealType, toBigDecimal(meal.getTotalCalories()))
+                    .ifPresent(dailyNutritionLogRepository::delete);
         }
     }
 

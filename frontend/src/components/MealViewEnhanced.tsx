@@ -12,11 +12,14 @@ import {
 import { aiService } from '../services/aiService';
 import { useAuthContext } from '../context/AuthContext';
 import AIFoodScanner from './AIFoodScanner';
+import QuickMealLogPanel from './QuickMealLogPanel';
 import CyberpunkMealModal from './CyberpunkMealModal';
 import { AiUsageBadge } from './AiUsageBadge';
 import { AiUpgradeModal } from './AiUpgradeModal';
 import { useAiUsage } from '../hooks/useAiUsage';
+import { useOffPlanNutritionToday } from '../hooks/useOffPlanNutritionToday';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { API_CONFIG } from '../config/api';
 
 interface Props { budget: number; }
@@ -65,7 +68,9 @@ const mapMealDetailToMeal = (m: any, type: string): Meal => {
         }));
       }
     }
-  } catch {}
+  } catch {
+    // JSON lỗi thì dùng tên dự phòng bên dưới
+  }
   const fallback = ingredients.map(i => i.name).filter(Boolean).slice(0, 2).join(' + ') || 'Món ăn';
   return {
     id: m.pmdId, mealDetailId: m.pmdId,
@@ -125,12 +130,13 @@ const toNumber = (value: unknown) => {
 
 // ── MealCard ─────────────────────────────────────────────────────────────────
 const MealCard = ({
-  meal, onCheck, onSwap, isSwapping,
+  meal, onCheck, onSwap, isSwapping, isChecking,
 }: {
   meal: Meal;
   onCheck: () => void;
   onSwap: () => void;
   isSwapping: boolean;
+  isChecking: boolean;
 }) => (
   <div className={`rounded-[16px] border p-3 transition-all ${
     meal.isEaten ? 'border-teal-100 bg-teal-50' : 'border-slate-200 bg-slate-50 hover:border-slate-300'
@@ -186,13 +192,19 @@ const MealCard = ({
       {/* Check — chính */}
       <button
         onClick={onCheck}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] transition-all ${
+        disabled={isChecking}
+        aria-busy={isChecking}
+        aria-pressed={!!meal.isEaten}
+        aria-label={`Đã ăn: ${meal.name}`}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] transition-all disabled:cursor-wait disabled:opacity-60 ${
           meal.isEaten
             ? 'bg-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(13,148,136,0.6)]'
             : 'border border-slate-200 bg-white text-slate-400 hover:border-teal-300 hover:text-teal-600'
         }`}
       >
-        <Check className="w-4 h-4" strokeWidth={2.5} />
+        {isChecking
+          ? <Loader2 className="w-4 h-4 animate-spin" />
+          : <Check className="w-4 h-4" strokeWidth={2.5} />}
       </button>
     </div>
 
@@ -221,12 +233,13 @@ const MealCard = ({
 
 // ── MealTimeBlock ─────────────────────────────────────────────────────────────
 const MealTimeBlock = ({
-  label, time, icon: Icon, meals, mealPct, onCheck, onSwap, swappingMealId,
+  label, time, icon: Icon, meals, mealPct, onCheck, onSwap, swappingMealId, checkingMealIds,
 }: {
   label: string; time: string; icon: ComponentType<{ className?: string }>; meals: Meal[]; mealPct: number;
   onCheck: (meal: Meal) => void;
   onSwap: (meal: Meal) => void;
   swappingMealId: number | null;
+  checkingMealIds: ReadonlySet<number>;
 }) => {
   const eatenCount = meals.filter(m => m.isEaten).length;
   const totalKcal = meals.reduce((s, m) => s + m.calories, 0);
@@ -270,6 +283,7 @@ const MealTimeBlock = ({
               onCheck={() => onCheck(meal)}
               onSwap={() => onSwap(meal)}
               isSwapping={swappingMealId === meal.mealDetailId}
+              isChecking={meal.mealDetailId != null && checkingMealIds.has(meal.mealDetailId)}
             />
           ))}
         </div>
@@ -288,6 +302,10 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [shoppingOpen, setShoppingOpen] = useState(false);
   const [swappingMealId, setSwappingMealId] = useState<number | null>(null);
+  // Món đang chờ API "đã ăn" — khoá nút để không gửi 2 lần, và chỉ đổi UI khi server xác nhận
+  const [checkingMealIds, setCheckingMealIds] = useState<ReadonlySet<number>>(() => new Set());
+  const checkingRef = useRef<Set<number>>(new Set());
+  const mealToastRef = useRef<Map<number, string | number>>(new Map());
   const [cyberpunkModalOpen, setCyberpunkModalOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [activePlanLoaded, setActivePlanLoaded] = useState(false);
@@ -391,13 +409,18 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
 
   useEffect(() => { fetchActivePlan(selectedDay); }, [fetchActivePlan, selectedDay]);
 
+  // QA-20c: bữa hôm nay ghi ngoài thực đơn (ghi tay/quét AI/ghi bằng chữ) cộng vào ô Kcal khi xem hôm nay.
+  const offPlan = useOffPlanNutritionToday(user?.id);
+
   // Lần đầu có plan → tự mở đúng "hôm nay" (thay vì luôn mở Ngày 1), để số liệu
   // khớp với Dashboard. Chỉ nhảy một lần, sau đó user tự chọn ngày tuỳ ý.
   const jumpedToTodayRef = useRef(false);
   useEffect(() => {
-    if (!jumpedToTodayRef.current && planMeta?.startDate && todayPlanDay !== selectedDay) {
+    if (!jumpedToTodayRef.current && planMeta?.startDate) {
+      // Đánh dấu ngay cả khi đang đúng "hôm nay" (VD hôm nay là Ngày 1): nếu không, lần bấm
+      // sang ngày khác đầu tiên sẽ bị nhảy ngược về hôm nay.
       jumpedToTodayRef.current = true;
-      setSelectedDay(todayPlanDay);
+      if (todayPlanDay !== selectedDay) setSelectedDay(todayPlanDay);
     }
   }, [planMeta, todayPlanDay, selectedDay]);
 
@@ -459,22 +482,62 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
     }
   };
 
-  const handleMealCheck = async (meal: Meal) => {
-    if (!meal.mealDetailId) return;
-    const next = !meal.isEaten;
-    const res = await nutritionService.updateMealFeedback(meal.mealDetailId, { wasEaten: next, rating: next ? 5 : undefined });
-    if (!res.success) return;
-    // Dispatch event để dashboard refresh
-    window.dispatchEvent(new CustomEvent('meal-logged'));
-    setWeeklyPlan(prev => {
-      if (!prev) return prev;
-      const up = (ms: Meal[]) => ms.map(m => m.mealDetailId === meal.mealDetailId ? { ...m, isEaten: next } : m);
-      return {
-        ...prev,
-        days: prev.days.map(d => ({ ...d, breakfast: up(d.breakfast||[]), lunch: up(d.lunch||[]), dinner: up(d.dinner||[]), snacks: up(d.snacks||[]) })),
-      };
-    });
+  // STD-03: chỉ đánh dấu "đã ăn" sau khi server lưu xong; lỗi thì báo rõ + nút "Thử lại",
+  // không còn `return` im lặng khiến người dùng tưởng đã ghi bữa.
+  // `next` là trạng thái muốn lưu; "Thử lại" gửi lại đúng trạng thái đó (idempotent), không đảo lần nữa.
+  const saveMealEaten = async (meal: Meal, next: boolean): Promise<void> => {
+    const id = meal.mealDetailId;
+    if (!id || checkingRef.current.has(id)) return;
+    const setChecking = (on: boolean) => {
+      if (on) checkingRef.current.add(id); else checkingRef.current.delete(id);
+      setCheckingMealIds(new Set(checkingRef.current));
+    };
+    // Mỗi lần gửi mới thì đóng toast lỗi cũ của món này: tránh thông báo sai sự thật
+    // và tránh bấm "Thử lại" cũ đè lên lựa chọn mới hơn. Mỗi lần lỗi dùng id toast mới
+    // (dùng lại id vừa dismiss thì sonner có thể nuốt toast mới).
+    const oldToast = mealToastRef.current.get(id);
+    if (oldToast !== undefined) { toast.dismiss(oldToast); mealToastRef.current.delete(id); }
+    setChecking(true);
+    try {
+      const res = await nutritionService.updateMealFeedback(id, { wasEaten: next, rating: next ? 5 : undefined });
+      const body = res.data as { success?: boolean } | undefined;
+      if (!res.success || body?.success === false) {
+        const code = res.error?.code ?? '';
+        // Phiên hết hạn: apiClient đã tự đăng xuất, không cần báo lỗi lưu.
+        if (code === 'SESSION_EXPIRED') return;
+        const offline = code === 'NETWORK_ERROR';
+        // 4xx (trừ 408/429) là lỗi nghiệp vụ, thử lại cũng không được → không gắn nút "Thử lại".
+        const status = /^HTTP_(\d{3})$/.exec(code)?.[1];
+        const retryable = !status || !/^4/.test(status) || status === '408' || status === '429';
+        const toastId = toast.error(next ? 'Chưa lưu được bữa ăn' : 'Chưa bỏ đánh dấu được bữa ăn', {
+          duration: 8000,
+          description: offline
+            ? 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'
+            : retryable
+              ? `"${meal.name}" vẫn ${next ? 'chưa được ghi' : 'được tính là đã ăn'}. Vui lòng thử lại.`
+              : `"${meal.name}" vẫn ${next ? 'chưa được ghi' : 'được tính là đã ăn'}. Hãy tải lại thực đơn rồi thử lại.`,
+          action: retryable
+            ? { label: 'Thử lại', onClick: () => { void saveMealEaten(meal, next); } }
+            : undefined,
+        });
+        mealToastRef.current.set(id, toastId);
+        return;
+      }
+      // Dispatch event để dashboard refresh
+      window.dispatchEvent(new CustomEvent('meal-logged'));
+      setWeeklyPlan(prev => {
+        if (!prev) return prev;
+        const up = (ms: Meal[]) => ms.map(m => m.mealDetailId === id ? { ...m, isEaten: next } : m);
+        return {
+          ...prev,
+          days: prev.days.map(d => ({ ...d, breakfast: up(d.breakfast||[]), lunch: up(d.lunch||[]), dinner: up(d.dinner||[]), snacks: up(d.snacks||[]) })),
+        };
+      });
+    } finally {
+      setChecking(false);
+    }
   };
+  const handleMealCheck = (meal: Meal) => { void saveMealEaten(meal, !meal.isEaten); };
 
   const handleNaturalFoodLog = async () => {
     const text = naturalLogText.trim();
@@ -508,12 +571,11 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
     : [];
   const totalEatenToday = currentDayMeals.filter(m => m.isEaten).length;
   const totalMealsToday = currentDayMeals.length;
-  const currentKcal = currentDayMeals.filter(m => m.isEaten).reduce((s, m) => s + m.calories, 0);
+  const planEatenKcal = currentDayMeals.filter(m => m.isEaten).reduce((s, m) => s + m.calories, 0);
   const targetKcal = weeklyPlan?.dailyCalories || 2000;
   const currentSpent = currentDay?.totalPrice || 0;
   const dailyBudget = weeklyPlan?.dailyBudget || budget;
   const leftBudget = dailyBudget - currentSpent;
-  const needShoppingCount = weeklyPlan?.shoppingList?.length ?? 0;
   const naturalLogTotal = naturalLogResult?.total;
   const naturalLogCalories = toNumber(naturalLogTotal?.calories ?? naturalLogResult?.total_calories);
   const naturalLogProtein = toNumber(naturalLogTotal?.protein_g ?? naturalLogTotal?.protein);
@@ -640,6 +702,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           <AiUsageBadge usage={usage} actionCost={5} onUpgradeClick={() => setUpgradeModalOpen(true)} />
         </div>
       </div>
+      {user?.id != null && <QuickMealLogPanel userId={user.id} />}
       {naturalLogPanel}
       <div className="rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-8">
         <div className="grid gap-6 sm:grid-cols-[1fr_auto] sm:items-center">
@@ -675,7 +738,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           ))}
         </div>
       </div>
-      {cyberpunkModalOpen && <CyberpunkMealModal defaultBudget={budget} onClose={() => setCyberpunkModalOpen(false)} onSuccess={handleAiSuccess} />}
+      {cyberpunkModalOpen && <CyberpunkMealModal defaultBudget={budget} onClose={() => setCyberpunkModalOpen(false)} onSuccess={handleAiSuccess} onQuotaExceeded={() => { setCyberpunkModalOpen(false); setUpgradeModalOpen(true); }} />}
     </div>
   );
 
@@ -685,6 +748,16 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
   const isToday = selectedDate
     ? selectedDate.toDateString() === todayDate.toDateString()
     : selectedDay === todayPlanDay;
+
+  // QA-20c: hôm nay = bữa tick trong thực đơn + bữa ghi ngoài thực đơn (giống "KCAL NẠP" ở Tổng quan).
+  // Ngày khác trong thực đơn chỉ tính bữa tick (bữa ghi tay gắn với ngày thật, không theo "Ngày N").
+  const offPlanToday = isToday ? offPlan.totals : null;
+  const offPlanKcal = Math.round(offPlanToday?.calories ?? 0);
+  const currentKcal = Math.round(planEatenKcal + offPlanKcal);
+  const eatenPlanMeals = currentDayMeals.filter(m => m.isEaten);
+  const eatenMacro = (k: 'protein' | 'carbs' | 'fat') =>
+    eatenPlanMeals.reduce((s, m) => s + (Number(m[k]) || 0), 0) + (offPlanToday?.[k] ?? 0);
+  const fmtVi = (n: number) => Math.round(n).toLocaleString('vi-VN');
 
   return (
     <div className="max-w-3xl mx-auto space-y-4 py-4 animate-fade-in">
@@ -745,7 +818,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
             <div className="rounded-[16px] border border-white/20 bg-white/15 p-3 text-center backdrop-blur">
               <Flame className="mx-auto mb-1 h-4 w-4 text-orange-200" />
               <p className="text-[11px] font-semibold text-white/70">Kcal</p>
-              <p className="font-grotesk text-xl font-bold text-white">{currentKcal}<span className="text-sm text-white/60">/{targetKcal}</span></p>
+              <p className={`font-grotesk text-xl font-bold text-white transition-opacity ${isToday && offPlan.loading ? 'opacity-50' : ''}`} aria-busy={isToday && offPlan.loading}>{fmtVi(currentKcal)}<span className="text-sm text-white/60">/{fmtVi(targetKcal)}</span></p>
             </div>
             {(() => {
               const leftK = Math.round(leftBudget / 1000);
@@ -761,10 +834,22 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               );
             })()}
           </div>
+          {isToday && offPlanKcal > 0 && (
+            <p className="mt-2.5 text-[11px] leading-snug text-white/80">
+              Kcal gồm {fmtVi(offPlanKcal)} kcal từ {offPlan.totals.count} bữa ghi ngoài thực đơn hôm nay.
+            </p>
+          )}
+          {isToday && offPlan.error && (
+            <p className="mt-2.5 text-[11px] leading-snug text-white/80" role="status">
+              Chưa tải được bữa ghi ngoài thực đơn, số kcal/macro hôm nay có thể thiếu.{' '}
+              <button type="button" onClick={() => { void offPlan.reload(); }} disabled={offPlan.loading} aria-busy={offPlan.loading} className="font-bold underline underline-offset-2 min-h-[44px] sm:min-h-0 disabled:opacity-60">{offPlan.loading ? 'Đang tải…' : 'Thử lại'}</button>
+            </p>
+          )}
 
         </div>
       </div>
 
+      {user?.id != null && <QuickMealLogPanel userId={user.id} />}
       {naturalLogPanel}
 
       {/* ── Day selector — nổi bật ── */}
@@ -847,7 +932,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               <Flame className="w-3.5 h-3.5 text-orange-400" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Năng lượng</span>
             </div>
-            <span className="text-xs text-slate-900 font-bold">{currentKcal}<span className="text-slate-400 font-normal">/{targetKcal}</span></span>
+            <span className="text-xs text-slate-900 font-bold">{fmtVi(currentKcal)}<span className="text-slate-400 font-normal">/{fmtVi(targetKcal)}</span></span>
           </div>
           <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
             <div className="h-full bg-orange-400 rounded-full transition-all duration-700" style={{ width: `${pct(currentKcal, targetKcal)}%` }} />
@@ -855,9 +940,9 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
           {/* Macros mini */}
           <div className="grid grid-cols-3 gap-1">
             {[
-              { label: 'Đạm', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.protein,0), color: '#FF3B30', icon: Beef },
-              { label: 'Tinh bột', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.carbs,0), color: '#ccff00', icon: Wheat },
-              { label: 'Béo', val: [...(currentDay.breakfast||[]),...(currentDay.lunch||[]),...(currentDay.dinner||[]),...(currentDay.snacks||[])].filter(m=>m.isEaten).reduce((s,m)=>s+m.fat,0), color: '#007AFF', icon: Droplets },
+              { label: 'Đạm', val: eatenMacro('protein'), color: '#FF3B30', icon: Beef },
+              { label: 'Tinh bột', val: eatenMacro('carbs'), color: '#D4FF00', icon: Wheat },
+              { label: 'Béo', val: eatenMacro('fat'), color: '#007AFF', icon: Droplets },
             ].map(({ label, val, color, icon: Icon }) => (
               <div key={label} className="rounded-lg bg-slate-50 p-1.5 text-center">
                 <Icon className="w-2.5 h-2.5 mx-auto mb-0.5" style={{ color }} />
@@ -917,6 +1002,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
                 onCheck={handleMealCheck}
                 onSwap={handleSwapDish}
                 swappingMealId={swappingMealId}
+                checkingMealIds={checkingMealIds}
               />
             );
           })}
@@ -980,7 +1066,7 @@ function MealViewEnhanced({ budget = 80000 }: Props) {
               <button onClick={() => setScannerOpen(false)} className="text-slate-500 hover:text-slate-900"><X className="w-5 h-5" /></button>
             </div>
             <AIFoodScanner
-              onAnalysisComplete={() => setScannerOpen(false)}
+              onMealLogged={() => setScannerOpen(false)}
               onQuotaExceeded={() => { setScannerOpen(false); setUpgradeModalOpen(true); }}
             />
           </div>

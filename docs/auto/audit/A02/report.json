@@ -1,0 +1,944 @@
+[
+  {
+    "page": "landing",
+    "viewport": "desktop",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=80"
+    ]
+  },
+  {
+    "page": "login",
+    "viewport": "desktop",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=80"
+    ]
+  },
+  {
+    "page": "register",
+    "viewport": "desktop",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co",
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80",
+      "https://images.unsplash.com/photo-1490645935967-10de6ba17061?auto=format&fit=crop&w=1200&q=80"
+    ]
+  },
+  {
+    "page": "forgot-password",
+    "viewport": "desktop",
+    "url": "/forgot-password",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "reset-password",
+    "viewport": "desktop",
+    "url": "/reset-password",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "privacy",
+    "viewport": "desktop",
+    "url": "/privacy",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "terms",
+    "viewport": "desktop",
+    "url": "/terms",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "payment-result",
+    "viewport": "desktop",
+    "url": "/payment/result",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-1-co-the",
+    "viewport": "desktop",
+    "url": "/onboarding",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "apiErrors": [
+      "400 GET /api/goals"
+    ],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button disabled=\"\" class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all opacity-0 pointer"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-2-muc-tieu",
+    "viewport": "desktop",
+    "url": "/onboarding",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all glass border-white/10 text-ne"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-3-van-dong",
+    "viewport": "desktop",
+    "url": "/onboarding",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all glass border-white/10 text-ne"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "assessment",
+    "viewport": "desktop",
+    "url": "/assessment",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "welcome",
+    "viewport": "desktop",
+    "url": "/welcome",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-home-modal-chao-mung",
+    "viewport": "desktop",
+    "url": "/dashboard",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-home",
+    "viewport": "desktop",
+    "url": "/dashboard",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-workout",
+    "viewport": "desktop",
+    "url": "/dashboard/workout",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-diet",
+    "viewport": "desktop",
+    "url": "/dashboard/diet",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-challenges",
+    "viewport": "desktop",
+    "url": "/dashboard/challenges",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=900&q=80"
+    ]
+  },
+  {
+    "page": "dashboard-coach",
+    "viewport": "desktop",
+    "url": "/dashboard/coach",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button disabled=\"\" class=\"absolute right-2.5 top-1/2 -translate-y-1/2 bg-teal-700 p-2.5 rounded-xl hover:bg-teal-800 ac"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-logbook",
+    "viewport": "desktop",
+    "url": "/dashboard/logbook",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"w-9 h-9 rounded-xl border border-white/[0.08] bg-white/[0.03] text-neutral-400 hover:text-white flex item"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-profile",
+    "viewport": "desktop",
+    "url": "/dashboard/profile",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-profile-edit",
+    "viewport": "desktop",
+    "url": "/dashboard/profile/edit",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "apiErrors": [
+      "400 GET /api/goals"
+    ],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"w-9 h-9 rounded-xl border border-white/[0.08] bg-white/[0.03] flex items-center justify-center text-neutr"
+    ],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "admin",
+    "viewport": "desktop",
+    "url": "/admin",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "landing",
+    "viewport": "mobile",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"text-white lg:hidden\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" "
+    ],
+    "smallTapTargets": {
+      "count": 8,
+      "examples": [
+        "button ",
+        "button BẮT ĐẦU MIỄN PHÍ",
+        "button SẮP RA MẮT",
+        "button SẮP RA MẮT",
+        "a QUYỀN RIÊNG TƯ"
+      ]
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80"
+    ]
+  },
+  {
+    "page": "login",
+    "viewport": "mobile",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"text-white lg:hidden\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" ",
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co"
+    ],
+    "smallTapTargets": {
+      "count": 11,
+      "examples": [
+        "button ",
+        "button BẮT ĐẦU MIỄN PHÍ",
+        "button SẮP RA MẮT",
+        "button SẮP RA MẮT",
+        "a QUYỀN RIÊNG TƯ"
+      ]
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80"
+    ]
+  },
+  {
+    "page": "register",
+    "viewport": "mobile",
+    "url": "/",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"text-white lg:hidden\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" ",
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co",
+      "<button type=\"button\" class=\"absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-co"
+    ],
+    "smallTapTargets": {
+      "count": 13,
+      "examples": [
+        "button ",
+        "button BẮT ĐẦU MIỄN PHÍ",
+        "button SẮP RA MẮT",
+        "button SẮP RA MẮT",
+        "a QUYỀN RIÊNG TƯ"
+      ]
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=1600&q=80"
+    ]
+  },
+  {
+    "page": "forgot-password",
+    "viewport": "mobile",
+    "url": "/forgot-password",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 2,
+      "examples": [
+        "a viway",
+        "a Quay lại đăng nhập"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "reset-password",
+    "viewport": "mobile",
+    "url": "/reset-password",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 1,
+      "examples": [
+        "a viway"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "privacy",
+    "viewport": "mobile",
+    "url": "/privacy",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 3,
+      "examples": [
+        "a viway",
+        "a Quay lại",
+        "a Quay lại trang chủ"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "terms",
+    "viewport": "mobile",
+    "url": "/terms",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 3,
+      "examples": [
+        "a viway",
+        "a Quay lại",
+        "a Quay lại trang chủ"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "payment-result",
+    "viewport": "mobile",
+    "url": "/payment/result",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-1-co-the",
+    "viewport": "mobile",
+    "url": "/onboarding",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "apiErrors": [
+      "400 GET /api/goals"
+    ],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button disabled=\"\" class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all opacity-0 pointer"
+    ],
+    "smallTapTargets": {
+      "count": 1,
+      "examples": [
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-2-muc-tieu",
+    "viewport": "mobile",
+    "url": "/onboarding",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all glass border-white/10 text-ne"
+    ],
+    "smallTapTargets": {
+      "count": 1,
+      "examples": [
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "onboarding-3-van-dong",
+    "viewport": "mobile",
+    "url": "/onboarding",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"flex h-9 w-9 items-center justify-center rounded-full border transition-all glass border-white/10 text-ne"
+    ],
+    "smallTapTargets": {
+      "count": 1,
+      "examples": [
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "assessment",
+    "viewport": "mobile",
+    "url": "/assessment",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "welcome",
+    "viewport": "mobile",
+    "url": "/welcome",
+    "consoleErrors": [],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 0,
+      "examples": []
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-home-modal-chao-mung",
+    "viewport": "mobile",
+    "url": "/dashboard",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 10,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button Tạo lịch tập"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-home",
+    "viewport": "mobile",
+    "url": "/dashboard",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 10,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button Tạo lịch tập"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-workout",
+    "viewport": "mobile",
+    "url": "/dashboard/workout",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 9,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button ⚡ 25 lượt"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-diet",
+    "viewport": "mobile",
+    "url": "/dashboard/diet",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 9,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button Bữa hôm nay"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-challenges",
+    "viewport": "mobile",
+    "url": "/dashboard/challenges",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 14,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button Đổi thưởng"
+      ]
+    },
+    "brokenImages": [
+      "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1599058917212-d750089bc07e?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=80",
+      "https://images.unsplash.com/photo-1546483875-ad9014c88eba?auto=format&fit=crop&w=900&q=80"
+    ]
+  },
+  {
+    "page": "dashboard-coach",
+    "viewport": "mobile",
+    "url": "/dashboard/coach",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button disabled=\"\" class=\"absolute right-2.5 top-1/2 -translate-y-1/2 bg-teal-700 p-2.5 rounded-xl hover:bg-teal-800 ac"
+    ],
+    "smallTapTargets": {
+      "count": 12,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button Gợi ý bài tập cho mục tiêu Weight Loss"
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-logbook",
+    "viewport": "mobile",
+    "url": "/dashboard/logbook",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"w-9 h-9 rounded-xl border border-white/[0.08] bg-white/[0.03] text-neutral-400 hover:text-white flex item"
+    ],
+    "smallTapTargets": {
+      "count": 9,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-profile",
+    "viewport": "mobile",
+    "url": "/dashboard/profile",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [],
+    "smallTapTargets": {
+      "count": 12,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "dashboard-profile-edit",
+    "viewport": "mobile",
+    "url": "/dashboard/profile/edit",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED",
+      "Failed to load resource: the server responded with a status of 400 (Bad Request)"
+    ],
+    "apiErrors": [
+      "400 GET /api/goals"
+    ],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"w-9 h-9 rounded-xl border border-white/[0.08] bg-white/[0.03] flex items-center justify-center text-neutr"
+    ],
+    "smallTapTargets": {
+      "count": 10,
+      "examples": [
+        "a viway",
+        "button Chuyển sang giao diện sáng",
+        "a N",
+        "button Đăng xuất",
+        "button "
+      ]
+    },
+    "brokenImages": []
+  },
+  {
+    "page": "admin",
+    "viewport": "mobile",
+    "url": "/admin",
+    "consoleErrors": [
+      "Failed to load resource: net::ERR_TUNNEL_CONNECTION_FAILED"
+    ],
+    "apiErrors": [],
+    "horizontalOverflowPx": 0,
+    "spinnerAfter8s": false,
+    "unnamedControls": [
+      "<button class=\"flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2 text-sm text-slate-300 h"
+    ],
+    "smallTapTargets": {
+      "count": 3,
+      "examples": [
+        "button ",
+        "button Xem tất cả →",
+        "button Chi tiết →"
+      ]
+    },
+    "brokenImages": []
+  }
+]

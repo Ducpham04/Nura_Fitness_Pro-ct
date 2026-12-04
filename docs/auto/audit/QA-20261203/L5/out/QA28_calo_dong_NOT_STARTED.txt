@@ -1,0 +1,12 @@
+ user_id |   status    | training_date | day_number | count | kcal 
+---------+-------------+---------------+------------+-------+------
+       4 | COMPLETED   | 2026-12-03    |          1 |     4 |   51
+       4 | NOT_STARTED | 2026-12-04    |          2 |     3 |  804
+       4 | NOT_STARTED | 2026-12-06    |          4 |     4 |  876
+       4 | NOT_STARTED | 2026-12-07    |          5 |     4 | 1072
+       5 | COMPLETED   | 2026-12-03    |          1 |     4 |   51
+       5 | NOT_STARTED | 2026-12-04    |          2 |     3 |  804
+       5 | NOT_STARTED | 2026-12-06    |          4 |     4 |  876
+       5 | NOT_STARTED | 2026-12-07    |          5 |     4 | 1072
+(8 rows)
+

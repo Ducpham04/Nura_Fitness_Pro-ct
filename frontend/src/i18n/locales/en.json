@@ -20,7 +20,10 @@
     "operatorId": "Operator ID: {{id}}"
   },
   "dashboard": {
-    "syncingProfile": "Syncing User Profile..."
+    "syncingProfile": "Syncing User Profile...",
+    "profileLoadErrorTitle": "Couldn't load your profile",
+    "profileLoadErrorBody": "The server didn't respond or your connection dropped. Your profile hasn't been changed — please try again in a moment.",
+    "retry": "Try again"
   },
   "auth": {
     "loginTitle": "Sign in",

@@ -106,6 +106,22 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), request);
     }
 
+    /**
+     * QA-29: đường dẫn không có controller nào (Spring ném NoResourceFoundException /
+     * NoHandlerFoundException) trước đây rơi vào catch-all → 500 "Unhandled exception".
+     * Đây là lỗi phía client (sai URL) nên trả 404; log mức debug để máy quét/favicon không làm ngập log.
+     */
+    @ExceptionHandler({
+            org.springframework.web.servlet.resource.NoResourceFoundException.class,
+            org.springframework.web.servlet.NoHandlerFoundException.class
+    })
+    public ResponseEntity<Map<String, Object>> handleNoRoute(
+            Exception ex, WebRequest request) {
+        log.debug("No route [{}]", path(request));
+        return build(HttpStatus.NOT_FOUND, "NOT_FOUND",
+                "Không tìm thấy đường dẫn API này.", request);
+    }
+
     // ── 409 Conflict ───────────────────────────────────────────────────────────
 
     @ExceptionHandler(DuplicateResourceException.class)

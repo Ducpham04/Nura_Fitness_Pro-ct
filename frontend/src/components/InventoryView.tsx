@@ -1,4 +1,4 @@
-import { useState, memo, useEffect, useCallback } from 'react';
+import { useState, memo, useEffect, useCallback, useRef } from 'react';
 import { Plus, Search, AlertTriangle, ShoppingCart, Loader2, Package, X, Check, ChefHat, Sparkles, Flame } from 'lucide-react';
 import { inventoryService, InventoryItem } from '../services/inventoryService';
 import { useAuthContext } from '../context/AuthContext';
@@ -29,6 +29,11 @@ function InventoryView() {
   const [filter, setFilter] = useState<'all' | InventoryItem['status']>('all');
   const [expiringSoon, setExpiringSoon] = useState<InventoryItem[]>([]);
   const [shoppingItems, setShoppingItems] = useState<{ name: string; reason: string }[]>([]);
+  // QA-08: gợi ý mua sắm tốn 1 lượt AI nên chỉ gọi khi người dùng bấm, không tự gọi khi mở tab
+  const [shoppingLoading, setShoppingLoading] = useState(false);
+  const [shoppingError, setShoppingError] = useState<string | null>(null);
+  const [shoppingAsked, setShoppingAsked] = useState(false);
+  const shoppingBusy = useRef(false);   // chặn bấm 2 lần trước khi nút kịp khoá
   const [showAdd, setShowAdd] = useState(false);
   const [addItems, setAddItems] = useState<SelectedFoodInventoryItem[]>([]);
   const [saving, setSaving] = useState(false);
@@ -51,15 +56,6 @@ function InventoryView() {
       if (expiring.success && expiring.data) {
         setExpiringSoon(Array.isArray(expiring.data) ? expiring.data : []);
       }
-
-      // Gợi ý mua sắm THẬT từ AI (dựa trên tủ lạnh hiện có)
-      const invNames = invItems.map((i: any) => i.name).join(', ');
-      const shopping = await aiService.suggestShopping(user.id, invNames, 0);
-      const sData = (shopping.data as any)?.data || shopping.data;
-      const sItems = sData?.items;
-      if (shopping.success && Array.isArray(sItems)) {
-        setShoppingItems(sItems);
-      }
     } catch (error) {
       console.error('Failed to fetch inventory:', error);
     } finally {
@@ -68,6 +64,42 @@ function InventoryView() {
   }, [user?.id]);
 
   useEffect(() => { fetchInventory(); }, [fetchInventory]);
+
+  // Chỉ gửi món còn dùng được (bỏ "Đã dùng"/"Hết hạn")
+  const usableItems = (Array.isArray(items) ? items : []).filter(i => i.status !== 'consumed' && i.status !== 'expired');
+
+  const askShopping = async () => {
+    if (!user?.id || shoppingBusy.current) return;
+    const invNames = usableItems.map(i => i.name).filter(Boolean).join(', ');
+    if (!invNames) return;
+    shoppingBusy.current = true;
+    setShoppingLoading(true);
+    setShoppingError(null);
+    setShoppingAsked(true);
+    try {
+      const res = await aiService.suggestShopping(user.id, invNames, 0);
+      const sData = (res.data as any)?.data || res.data;
+      const sItems = sData?.items;
+      // BE trả 200 + {success:false} khi AI lỗi, 400 kèm câu "Bạn đã hết lượt AI…" khi hết lượt
+      const body = res.data as any;
+      if (res.success && body?.success !== false && Array.isArray(sItems)) {
+        setShoppingItems(sItems);
+      } else {
+        setShoppingItems([]);
+        const raw = String(res.error?.message || body?.message || '');
+        const quotaAt = raw.indexOf('Bạn đã hết lượt AI');
+        setShoppingError(quotaAt >= 0
+          ? raw.slice(quotaAt).replace(/\s*\[Gói hiện tại:[^\]]*\]\s*$/, '')
+          : 'AI chưa gợi ý được lúc này. Bạn không bị trừ lượt, thử lại sau ít phút nhé.');
+      }
+    } catch {
+      setShoppingItems([]);
+      setShoppingError('Không kết nối được máy chủ. Bạn không bị trừ lượt, thử lại nhé.');
+    } finally {
+      shoppingBusy.current = false;
+      setShoppingLoading(false);
+    }
+  };
 
   const openAdd = () => { setAddItems([]); setShowAdd(true); };
 
@@ -360,18 +392,37 @@ function InventoryView() {
         )}
       </div>
 
-      {/* AI shopping suggestion */}
-      {shoppingItems.length > 0 && (
+      {/* AI shopping suggestion — chỉ gọi khi bấm (QA-08), tủ rỗng thì không gọi */}
+      {usableItems.length > 0 && (
         <div className="rounded-2xl border border-blue-400/20 bg-blue-400/[0.05] p-4">
-          <div className="flex items-center gap-2.5 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-400/10 border border-blue-400/20 flex items-center justify-center shrink-0">
-              <ShoppingCart className="w-4 h-4 text-blue-400" />
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-blue-400/10 border border-blue-400/20 flex items-center justify-center shrink-0">
+                <ShoppingCart className="w-4 h-4 text-blue-400" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-900 text-sm">Gợi ý mua sắm từ AI</p>
+                <p className="text-slate-500 text-xs">Nên mua thêm gì để bữa ăn đa dạng & đủ chất · dùng 1 lượt AI, lỗi thì không trừ</p>
+              </div>
             </div>
-            <div>
-              <p className="font-semibold text-slate-900 text-sm">Gợi ý mua sắm từ AI</p>
-              <p className="text-slate-500 text-xs">Nên mua thêm để bữa ăn đa dạng & đủ chất</p>
-            </div>
+            <button
+              type="button"
+              onClick={askShopping}
+              disabled={shoppingLoading}
+              className="flex min-h-11 items-center gap-1.5 rounded-xl border border-blue-400/30 bg-white px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-blue-50 disabled:opacity-60"
+            >
+              {shoppingLoading
+                ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Đang gợi ý…</>
+                : <><Sparkles className="w-4 h-4" aria-hidden="true" /> {shoppingError ? 'Thử lại' : shoppingAsked ? 'Gợi ý lại' : 'Gợi ý mua thêm'}</>}
+            </button>
           </div>
+          {shoppingError && (
+            <p role="alert" className="mb-2 rounded-xl border border-red-400/20 bg-red-400/[0.06] px-3 py-2 text-xs text-red-600">{shoppingError}</p>
+          )}
+          {!shoppingError && shoppingAsked && !shoppingLoading && shoppingItems.length === 0 && (
+            <p className="text-slate-500 text-xs">AI chưa có gợi ý nào cho tủ lạnh hiện tại.</p>
+          )}
+          {shoppingItems.length > 0 && (
           <div className="grid sm:grid-cols-2 gap-2">
             {shoppingItems.map((it, i) => (
               <div key={i} className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
@@ -380,6 +431,7 @@ function InventoryView() {
               </div>
             ))}
           </div>
+          )}
         </div>
       )}
 

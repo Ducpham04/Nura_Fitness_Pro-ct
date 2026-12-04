@@ -11,9 +11,9 @@ export default {
   			charcoal: '#121216',
   			surface: '#18181c',
   			lime: {
-  				DEFAULT: '#CCFF00',
+  				DEFAULT: 'rgb(var(--viway-accent-rgb) / <alpha-value>)',
   				dark: '#99CC00',
-  				muted: 'rgba(204,255,0,0.12)'
+  				muted: 'rgb(var(--viway-accent-rgb) / 0.12)'
   			},
   			electric: {
   				DEFAULT: '#007AFF',
@@ -161,10 +161,10 @@ export default {
   			},
   			glow: {
   				'0%, 100%': {
-  					boxShadow: '0 0 12px rgba(204,255,0,0.2)'
+  					boxShadow: '0 0 12px rgb(var(--viway-accent-rgb) / 0.2)'
   				},
   				'50%': {
-  					boxShadow: '0 0 20px rgba(204,255,0,0.35)'
+  					boxShadow: '0 0 20px rgb(var(--viway-accent-rgb) / 0.35)'
   				}
   			},
   			scan: {
@@ -223,10 +223,10 @@ export default {
   			},
   			ringPulse: {
   				'0%, 100%': {
-  					filter: 'drop-shadow(0 0 8px rgba(204,255,0,0.4))'
+  					filter: 'drop-shadow(0 0 8px rgb(var(--viway-accent-rgb) / 0.4))'
   				},
   				'50%': {
-  					filter: 'drop-shadow(0 0 20px rgba(204,255,0,0.8))'
+  					filter: 'drop-shadow(0 0 20px rgb(var(--viway-accent-rgb) / 0.8))'
   				}
   			}
   		}

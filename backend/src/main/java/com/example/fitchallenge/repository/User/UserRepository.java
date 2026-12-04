@@ -79,5 +79,9 @@ public interface UserRepository extends JpaRepository<User, Long> {
     /** Đăng nhập trong 7 ngày qua — để vẽ biểu đồ daily logins */
     @Query("SELECT u FROM User u WHERE u.lastLoginAt >= :since ORDER BY u.lastLoginAt DESC")
     List<User> findLoginsLast7Days(@Param("since") ZonedDateTime since);
-}
 
+    /** QA-08: trừ lượt AI nguyên tử (cộng trong DB, không đọc-sửa-ghi). */
+    @Modifying(flushAutomatically = true)
+    @Query("UPDATE User u SET u.aiUsed = COALESCE(u.aiUsed, 0) + :cost WHERE u.id = :userId")
+    int incrementAiUsed(@Param("userId") Long userId, @Param("cost") int cost);
+}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Navigation from '../components/Navigation';
 import { useAuthContext } from '../context/AuthContext';
@@ -14,11 +14,12 @@ const FEEDBACK_TYPES = [
 ];
 
 export default function DashboardLayout() {
-  const { user } = useAuthContext();
+  const { user, logout } = useAuthContext();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const [checking, setChecking] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   // Feedback widget state
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -29,29 +30,55 @@ export default function DashboardLayout() {
   const [feedbackSent, setFeedbackSent] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    async function checkUserSetup() {
-      if (!user) return;
-      if (user.role === 'ADMIN') {
-        setChecking(false);
-        return;
-      }
-      try {
-        const profile = await userService.getBodyProfile();
-        const p = profile as any;
-        const onboardingDone = !!(p && p.height && p.weight && p.age);
-        if (!onboardingDone) {
-          navigate('/onboarding', { replace: true });
-          return;
-        }
-        setChecking(false);
-      } catch (e) {
-        console.error('Error checking profile, redirecting to onboarding:', e);
-        navigate('/onboarding', { replace: true });
-      }
+  // Kiểm tra hồ sơ để biết đã onboarding chưa. Chỉ chuyển sang /onboarding khi
+  // API trả lời thành công mà chưa có hồ sơ; lỗi tải (5xx, mất mạng, timeout)
+  // thì hiện trạng thái lỗi + "Thử lại", không đẩy người dùng cũ làm lại
+  // onboarding và ghi đè hồ sơ thật (QA-02).
+  // Chỉ kiểm tra 1 lần cho mỗi người dùng (và khi bấm "Thử lại"), không chạy lại
+  // mỗi lần đổi trang con: `navigate` của react-router đổi theo đường dẫn nên giữ
+  // trong ref, deps chỉ là id + role.
+  const checkRun = useRef(0);
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
+  const userId = user?.id;
+  const userRole = user?.role;
+  const checkUserSetup = useCallback(async () => {
+    if (userId == null) return;
+    if (userRole === 'ADMIN') {
+      setChecking(false);
+      return;
     }
+    const run = ++checkRun.current;
+    setLoadError(false);
+    setChecking(true);
+    let result: Awaited<ReturnType<typeof userService.loadBodyProfile>>;
+    try {
+      result = await userService.loadBodyProfile();
+    } catch (e) {
+      console.error('Không tải được hồ sơ:', e);
+      result = { status: 'error' };
+    }
+    if (run !== checkRun.current) return; // đã có lần kiểm tra mới hơn / đã rời trang
+    if (result.status === 'error') {
+      setLoadError(true);
+      return;
+    }
+    const p = result.status === 'ok' ? result.profile : null;
+    const onboardingDone = !!(p && p.height && p.weight && p.age);
+    if (!onboardingDone) {
+      navigateRef.current('/onboarding', { replace: true });
+      return;
+    }
+    setChecking(false);
+  }, [userId, userRole]);
+
+  useEffect(() => {
+    const runRef = checkRun;
     checkUserSetup();
-  }, [user, navigate]);
+    return () => {
+      runRef.current++; // bỏ kết quả của lần kiểm tra đang chạy khi rời trang
+    };
+  }, [checkUserSetup]);
 
   // Close feedback when clicking outside
   useEffect(() => {
@@ -82,11 +109,36 @@ export default function DashboardLayout() {
         setFeedbackRating(0);
         setFeedbackType('general');
       }, 1800);
-    } catch (e) {
+    } catch {
       // silent
     } finally {
       setFeedbackSending(false);
     }
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-screen bg-obsidian items-center justify-center px-4">
+        <div role="alert" className="w-full max-w-sm text-center space-y-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+          <p className="text-white font-bold font-grotesk text-lg">{t('dashboard.profileLoadErrorTitle')}</p>
+          <p className="text-neutral-400 text-sm leading-relaxed">{t('dashboard.profileLoadErrorBody')}</p>
+          <button
+            type="button"
+            onClick={() => checkUserSetup()}
+            className="w-full min-h-[44px] rounded-xl bg-lime text-black font-bold text-sm transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian"
+          >
+            {t('dashboard.retry')}
+          </button>
+          <button
+            type="button"
+            onClick={() => { logout().catch(() => undefined); }}
+            className="w-full min-h-[44px] rounded-xl border border-white/10 text-neutral-300 font-semibold text-sm transition hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-lime"
+          >
+            {t('nav.logout')}
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (checking) {

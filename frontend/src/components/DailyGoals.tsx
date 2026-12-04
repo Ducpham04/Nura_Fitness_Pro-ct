@@ -18,11 +18,11 @@ function stageFromLevel(level: number) {
 function Avatar({ stage }: { stage: number }) {
   const w = [6, 7, 9, 10.5, 12, 13.5][stage - 1];
   const strong = stage >= 5;
-  const fill = strong ? '#CCFF00' : '#e2e8f0';
+  const fill = strong ? '#D4FF00' : '#e2e8f0';
   const op = strong ? 1 : [0.4, 0.55, 0.78, 0.92, 1, 1][stage - 1];
   return (
     <svg viewBox="0 0 40 72" width="56" height="100" role="img" aria-label={`Giai đoạn ${stage}: ${STAGES[stage - 1]}`}>
-      {stage >= 6 && <ellipse cx="20" cy="38" rx="17" ry="31" fill="#CCFF00" opacity="0.12" />}
+      {stage >= 6 && <ellipse cx="20" cy="38" rx="17" ry="31" fill="#D4FF00" opacity="0.12" />}
       <circle cx="20" cy="9" r="5.5" fill={fill} opacity={op} />
       <path d={`M${20 - w} 19 Q20 15 ${20 + w} 19 L23.5 44 L16.5 44 Z`} fill={fill} opacity={op} />
       <rect x="15.4" y="43" width="3.5" height="24" rx="1.6" fill={fill} opacity={op} />
@@ -100,8 +100,8 @@ export default function DailyGoals({
         : 'Bắt đầu ngày mới — hoàn thành mục tiêu đầu tiên nào!';
 
   const goals = [
-    { key: 'workout', label: 'Tập luyện', pct: workoutPct, color: '#CCFF00', icon: Dumbbell,
-      sub: scheduledWorkoutsToday > 0 ? `${completedWorkoutsToday}/${scheduledWorkoutsToday} bài` : `${workoutsThisWeek}/${workoutsWeeklyGoal} buổi tuần`,
+    { key: 'workout', label: 'Tập luyện', pct: workoutPct, color: '#D4FF00', icon: Dumbbell,
+      sub: scheduledWorkoutsToday > 0 ? `${completedWorkoutsToday}/${scheduledWorkoutsToday} bài` : workoutsWeeklyGoal > 0 ? `${workoutsThisWeek}/${workoutsWeeklyGoal} buổi tuần` : 'Chưa có lịch tập',
       to: '/dashboard/workout' },
     { key: 'nutrition', label: 'Dinh dưỡng', pct: nutritionPct, color: '#fb923c', icon: Flame,
       sub: `${Math.round(caloriesConsumed)}/${Math.round(caloriesGoal)} kcal`, to: '/dashboard/diet' },
@@ -136,7 +136,7 @@ export default function DailyGoals({
       {/* ── Mục tiêu hôm nay ── */}
       <div className="mt-5 flex items-center justify-between">
         <p className="text-sm font-semibold text-white">Mục tiêu hôm nay</p>
-        <span className="text-sm font-grotesk font-bold" style={{ color: overall >= 100 ? '#CCFF00' : '#fff' }}>{overall}%</span>
+        <span className="text-sm font-grotesk font-bold" style={{ color: overall >= 100 ? '#D4FF00' : '#fff' }}>{overall}%</span>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">

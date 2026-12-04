@@ -87,9 +87,9 @@ public class FoodAnalysisController {
                 return ResponseEntity.badRequest().body(createErrorResponse("Image size must be less than 5MB"));
             }
 
-            // 💳 3.5 Trừ AI credit (sau khi validate ảnh để không tính phí request hỏng)
-            // Chống lỗ hổng đốt credit qua /analyze — trước đây chỉ /scan mới trừ.
-            aiUsageService.ensureAndConsume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
+            // 💳 3.5 Kiểm tra AI credit (sau khi validate ảnh để không tính phí request hỏng).
+            // QA-08: chỉ trừ khi AI trả kết quả đọc được (bước 5), AI lỗi thì không mất lượt.
+            aiUsageService.ensureQuota(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             // 🚀 4. Forward ảnh đến AI Service
             String aiUrl = aiServiceUrl + "/track-food";
@@ -113,6 +113,11 @@ public class FoodAnalysisController {
 
             // 📋 5. Parse và enrich response
             Map<String, Object> result = objectMapper.readValue(aiResponse.getBody(), Map.class);
+            if (result == null) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(createErrorResponse("AI service returned an empty response"));
+            }
+            aiUsageService.consume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             // Thêm metadata từ BE
             Map<String, Object> enrichedResponse = new HashMap<>();
@@ -151,8 +156,8 @@ public class FoodAnalysisController {
                 return ResponseEntity.badRequest().body(createErrorResponse("Base64 image is required"));
             }
 
-            // 💳 Trừ AI credit (sau khi validate) — chống đốt credit qua /analyze-base64
-            aiUsageService.ensureAndConsume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
+            // 💳 Kiểm tra AI credit (sau khi validate); QA-08: trừ khi AI trả kết quả đọc được
+            aiUsageService.ensureQuota(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             // 🚀 Forward đến AI Service
             String aiUrl = aiServiceUrl + "/track-food-base64";
@@ -174,6 +179,11 @@ public class FoodAnalysisController {
             );
 
             Map<String, Object> result = objectMapper.readValue(aiResponse.getBody(), Map.class);
+            if (result == null) {
+                return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                    .body(createErrorResponse("AI service returned an empty response"));
+            }
+            aiUsageService.consume(userId, com.example.fitchallenge.service.AiCreditCost.SCAN_IMAGE);
 
             Map<String, Object> enrichedResponse = new HashMap<>();
             enrichedResponse.put("success", true);

@@ -1,0 +1,169 @@
+URL http://localhost:5173/dashboard
+HSCROLL 0
+APIERR 500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log | 500 GET /api/user/training/4/log
+API 
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+
+Chào buổi sáng, Trần Thị QA
+
+Tuần này bạn đang tiến bộ
+
+Bạn đang đi đúng hướng — giữ nhịp thêm vài buổi nữa nhé!
+
+46
+
+/100
+
+Điểm sức khỏe
+
+Trung bình
+
+Chuỗi duy trì
+
+1 ngày
+
+Còn thiếu lịch ăn
+
+Bạn đã có lịch tập. Tạo lịch ăn để theo dõi dinh dưỡng mỗi ngày theo thể trạng và mục tiêu của bạn.
+
+Tạo lịch ăn
+
+GÓI AI CỦA BẠN
+
+Gói Miễn Phí
+Nâng cấp
+
+Gói hiện tại
+
+FREE
+
+Credit còn
+
+25
+
+Hạn gói
+
+Theo tháng
+
+Đã dùng 0/25 credit
+100% còn lại
+
+Khi bạn thanh toán Plus/Pro, giao dịch gần nhất sẽ hiện ở đây để dễ kiểm tra.
+
+Tổng quan
+Tập luyện
+Dinh dưỡng
+Hôm nay
+Thứ Sáu, 4/12
+KCAL NẠP
+
+1.130/1.441
+
+KCAL ĐỐT
+
+51
+
+Calo tiêu hao hôm nay
+
+Đạm
+58/140g
+Tinh bột
+140/112g
+Béo
+35/48g
+
+Buổi tập / tuần
+
+1/5
+
+Bữa đã ghi / tuần
+
+2/21
+
+Điểm cần chú ý
+
+Bạn đang làm rất tốt tuần này! Tiếp tục duy trì nhé — mục tiêu 5 buổi/tuần là hoàn toàn trong tầm tay.
+
+Xu hướng tuần
+Calo đốt
+·
+T7
+·
+CN
+·
+T2
+·
+T3
+·
+T4
+·
+T5
+51
+T6
+0%
+Hành trình của bạn
+
+Tiến độ mục tiêu: Giảm mỡ
+
+Bạn đang đi đúng hướng!
+
+Tuần 1/8 · còn ~56 ngày
+
+›
+Phân tích thể trạng
+Bình thường
+
+22.0
+
+BMI
+
+Cân đối theo chuẩn WHO Á Đông — duy trì thói quen hiện tại.
+
+TDEE
+
+2.188
+
+tiêu hao/ngày
+
+MỤC TIÊU
+
+1.688
+
+kcal ăn/ngày
+
+PROTEIN
+
+140g
+
+mỗi ngày
+
+Đạm 140g
+Tinh bột 156g
+Béo 56g
+Mỡ ~27%
+
+Giảm mỡ (−500 kcal/ngày)
+
+Bạn đã trong dải cân nặng lý tưởng — tập trung cải thiện vóc dáng!
+
+Mục tiêu tuần này
+Hoàn thành 5 buổi tập
+1/5
+Ghi đủ bữa ăn trong tuần
+2/21
+Đốt 3.000 kcal
+51/3.000
+Thành tựu tuần này
+
+Chưa có thành tựu
+
+Tập luyện và ghi bữa ăn để mở khoá
+
+Cảm ơn bạn đã nỗ lực! Hãy tiếp tục duy trì thói quen tuyệt vời này nhé!

@@ -78,6 +78,14 @@ public class UserBodyProfile {
     @Column(name = "injury_notes", columnDefinition = "TEXT")
     private String injuryNotes;
 
+    /** STD-01 (H1): tự khai ở onboarding. true → không đặt thâm hụt/dư calo (NutritionTargets). */
+    @Column(name = "pregnant_or_breastfeeding", nullable = false, columnDefinition = "boolean not null default false")
+    private Boolean pregnantOrBreastfeeding = Boolean.FALSE;
+
+    /** STD-01 (H1): có bệnh mạn tính (tim mạch, tiểu đường, thận, huyết áp…), tự khai. */
+    @Column(name = "chronic_condition", nullable = false, columnDefinition = "boolean not null default false")
+    private Boolean chronicCondition = Boolean.FALSE;
+
     @Column(name = "target_budget_per_day")
     private Integer targetBudgetPerDay;
 

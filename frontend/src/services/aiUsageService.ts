@@ -28,6 +28,8 @@ export interface AiPackage {
   durationDays: number;
   isActive: boolean;
   sortOrder: number;
+  /** Số lần ghi bữa ăn mỗi ngày; -1 = không giới hạn (DEC-03: gói miễn phí 6) */
+  maxNutritionLogPerDay?: number;
 }
 
 export interface AiTransaction {

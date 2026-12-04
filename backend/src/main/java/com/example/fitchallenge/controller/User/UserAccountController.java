@@ -4,6 +4,7 @@ import com.example.fitchallenge.DTO.user.ChangePasswordRequest;
 import com.example.fitchallenge.DTO.user.UpdateMyProfileRequest;
 import com.example.fitchallenge.DTO.user.UserDTO;
 import com.example.fitchallenge.config.NotificationResponse;
+import com.example.fitchallenge.service.AccountErasureService;
 import com.example.fitchallenge.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 
 /**
  * Cho phép user đang đăng nhập tự quản lý tài khoản của mình:
- * đổi thông tin cơ bản, đổi mật khẩu, vô hiệu hoá tài khoản.
+ * đổi thông tin cơ bản, đổi mật khẩu, vô hiệu hoá hoặc xoá vĩnh viễn tài khoản.
  * userId luôn lấy từ JWT (không tin tham số client gửi).
  */
 @RestController
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 public class UserAccountController {
 
     private final UserService userService;
+    private final AccountErasureService accountErasureService;
 
     private Long currentUserId(UserDetails userDetails) {
         return userService.getUserByEmail(userDetails.getUsername()).getId();
@@ -104,6 +106,27 @@ public class UserAccountController {
             userService.deactivateMyAccount(currentUserId(userDetails));
             return ResponseEntity.ok(new NotificationResponse(true, "Tài khoản đã được vô hiệu hoá"));
         } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(new NotificationResponse(false, e.getMessage()));
+        }
+    }
+
+    /**
+     * DEC-02: xoá vĩnh viễn tài khoản và dữ liệu cá nhân (không hoàn tác được).
+     * Body: {@code {"confirmation": "XOÁ"}} hoặc email của tài khoản. Thanh toán được giữ ở dạng ẩn danh.
+     */
+    @PostMapping("/erase")
+    public ResponseEntity<NotificationResponse> erase(
+            @AuthenticationPrincipal UserDetails userDetails,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
+        if (userDetails == null) {
+            return ResponseEntity.status(401).body(new NotificationResponse(false, "Unauthorized"));
+        }
+        String confirmation = body == null ? null : body.get("confirmation");
+        try {
+            accountErasureService.eraseAccount(currentUserId(userDetails), confirmation);
+            return ResponseEntity.ok(new NotificationResponse(true,
+                    "Đã xoá vĩnh viễn tài khoản và dữ liệu của bạn. Bản ghi thanh toán được giữ ở dạng ẩn danh."));
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return ResponseEntity.badRequest().body(new NotificationResponse(false, e.getMessage()));
         }
     }

@@ -1,0 +1,278 @@
+200 /api/user/training/4 :: {"success":true,"message":"User training details fetched successfully","data":[{"id":1,"trainingPlanId":1,"name":"AI Neural Protocol - User 4","startDate":"2026-12-04","endDate":"2027-01-28","completionPercentage":0.0,"currentDay":1,"weekNumber":1,"totalWeeks":8,"programId":"8W","workoutsPerWeek":4,"status":"active"}]}
+200 /api/user/training/4 :: {"success":true,"message":"User training details fetched successfully","data":[{"id":1,"trainingPlanId":1,"name":"AI Neural Protocol - User 4","startDate":"2026-12-04","endDate":"2027-01-28","completionPercentage":0.0,"currentDay":1,"weekNumber":1,"totalWeeks":8,"programId":"8W","workoutsPerWeek":4,"status":"active"}]}
+200 /api/user/daily-training-logs/plan/1 :: {"success":true,"message":"Daily training logs fetched successfully","data":[{"dtlId":2,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-04","dayNumber":1,"challengeId":38,"exerciseId":38,"challengeName":"Dumbbell Pullover","challengeTitle":"Dumbbell Pullover","exerciseNameVi":"Kéo tạ đơn qua đầu","challengeDescription":"Lie on bench or floor,
+200 /api/user/training/4 :: {"success":true,"message":"User training details fetched successfully","data":[{"id":1,"trainingPlanId":1,"name":"AI Neural Protocol - User 4","startDate":"2026-12-04","endDate":"2027-01-28","completionPercentage":0.0,"currentDay":1,"weekNumber":1,"totalWeeks":8,"programId":"8W","workoutsPerWeek":4,"status":"active"}]}
+200 /api/user/daily-training-logs/plan/1 :: {"success":true,"message":"Daily training logs fetched successfully","data":[{"dtlId":2,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-04","dayNumber":1,"challengeId":38,"exerciseId":38,"challengeName":"Dumbbell Pullover","challengeTitle":"Dumbbell Pullover","exerciseNameVi":"Kéo tạ đơn qua đầu","challengeDescription":"Lie on bench or floor,
+200 /api/user/training/4 :: {"success":true,"message":"User training details fetched successfully","data":[{"id":1,"trainingPlanId":1,"name":"AI Neural Protocol - User 4","startDate":"2026-12-04","endDate":"2027-01-28","completionPercentage":0.0,"currentDay":1,"weekNumber":1,"totalWeeks":8,"programId":"8W","workoutsPerWeek":4,"status":"active"}]}
+200 /api/user/daily-training-logs/plan/1 :: {"success":true,"message":"Daily training logs fetched successfully","data":[{"dtlId":2,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-04","dayNumber":1,"challengeId":38,"exerciseId":38,"challengeName":"Dumbbell Pullover","challengeTitle":"Dumbbell Pullover","exerciseNameVi":"Kéo tạ đơn qua đầu","challengeDescription":"Lie on bench or floor,
+200 /api/user/daily-training-logs/plan/1 :: {"success":true,"message":"Daily training logs fetched successfully","data":[{"dtlId":2,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-04","dayNumber":1,"challengeId":38,"exerciseId":38,"challengeName":"Dumbbell Pullover","challengeTitle":"Dumbbell Pullover","exerciseNameVi":"Kéo tạ đơn qua đầu","challengeDescription":"Lie on bench or floor,
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+
+BÁO CÁO LUYỆN TẬP
+
+Kế hoạch tập cá nhân hóa
+⚡
+25
+lượt
+Tạo lại
+
+Bài tiếp theo
+
+Squat tách chân tạ đơn
+3 bài · khoảng 15 phút
+3x9
+Nghỉ 1m 30s
+Đùi trước
+Đang tập: Mông · Vai · Đùi trước
+Bắt đầu bài tiếp theo
+Ngày 2
+
+Sẵn sàng cho buổi tập
+
+Tuần
+
+1/8
+
+Tiến độ
+
+0%
+
+Còn lại
+
+11 bài
+
+Kcal dự kiến
+
+41
+
+Sinh lịch tập tuần 2
+
+Mỗi lần sinh tốn 5 credit AI
+
+KHUYÊN DÙNG
+AI thích ứng
+
+AI xem xét RPE, độ mệt và số set đã làm tuần trước để điều chỉnh cường độ phù hợp.
+
+Sinh theo lịch
+
+Tạo lịch tuần tiếp theo theo chương trình gốc, không thay đổi cường độ.
+
+Lịch tập tháng
+
+tháng 12 năm 2026 · 22 ngày tập · 6 ngày xong
+
+27%
+
+tuân thủ
+
+T2
+T3
+T4
+T5
+T6
+T7
+CN
+1
+2
+3
+4
+5
+0/3
+6
+7
+0/4
+8
+0/4
+9
+10
+0/3
+11
+12
+0/4
+13
+0/4
+14
+15
+0/3
+16
+17
+0/4
+18
+0/4
+19
+20
+0/3
+21
+22
+0/4
+23
+0/4
+24
+25
+0/3
+26
+27
+0/4
+28
+0/4
+29
+30
+0/3
+31
+
+THỨ TỰ BÀI TẬP
+
+Ngày 2 · Thứ bảy, 5 tháng 12
+0%
+
+hoàn thành
+
+3 bài trong buổi
+~15 phút ước tính
+Trọng tâm Đùi trước, Mông
+1
+Squat tách chân tạ đơn
+Dễ
+Đùi trước
+Mông
+Đùi sau
+Sức mạnh
+3x9
+·
+Nghỉ 1m 30s
+·
+14 kcal
+·
+~7 kg tạ đơn
+2
+Squat sumo tạ đơn
+Dễ
+Mông
+Đùi trong
+Đùi trước
+Sức mạnh
+3x9
+·
+Nghỉ 1m 30s
+·
+14 kcal
+·
+~7 kg tạ đơn
+3
+Lunge tạ đơn
+Vừa
+Đùi trước
+Mông
+Đùi sau
+Sức mạnh
+3x9
+·
+Nghỉ 1m 30s
+·
+13 kcal
+·
+~7 kg tạ đơn
+
+BÁO CÁO TẬP LUYỆN
+
+Theo dõi kế hoạch và mục tiêu cải thiện
+
+Trọng tâm hiện tại
+
+Mông
+
+TUÂN THỦ THÁNG
+
+27%
+
+6/22 ngày tập hoàn tất
+
+KHỐI LƯỢNG KẾ HOẠCH
+
+45 set
+
+~423 reps mục tiêu
+
+MỤC TIÊU CÒN LẠI
+
+100%
+
+11 bài chưa hoàn tất
+
+KCAL BUỔI CHỌN
+
+41
+
+3 bài trong ngày
+
+Phân bổ nhóm cơ trong kế hoạch
+4 nhóm chính
+Mông
+20%
+Vai
+13%
+Đùi trước
+13%
+Cơ lưng rộng
+7%
+
+Mục tiêu hoàn thành kế hoạch
+
+0%
+mục tiêu 100%
+
+Cần thêm 100% tiến độ để hoàn tất kế hoạch hiện tại.
+
+BÁO CÁO THỂ TRẠNG
+
+Cân nặng và kcal hằng ngày
+
+Cân nặng hiện tại
+
+63.5 kg
+
+Xu hướng cân nặng
+
+0 kg so với mốc đầu
+
+Chưa đủ dữ liệu cân nặng
+4/12
+4/12
+
+Kcal tiêu thụ 7 ngày
+
+Trung bình 161 kcal/ngày
+
+28/11
+4/12
+
+HÔM NAY
+
+Kcal nạp
+
+1.130
+
+Kcal đốt
+
+51/ 51
+
+Kcal đốt vs mục tiêu
+100%
+
+Đã đạt mục tiêu đốt 51 kcal hôm nay. 🎯
+
+So với mục tiêu kcal
+78%
+
+Mục tiêu ngày: 1.441 kcal.
+
+💬
+Góp ý

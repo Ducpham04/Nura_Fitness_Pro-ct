@@ -1,0 +1,34 @@
+URL http://localhost:5173/onboarding
+HSCROLL 0
+APIERR 
+----
+Bước 2/3
+Bạn muốn đạt được điều gì?
+
+Chọn mục tiêu chính của bạn
+
+Giảm mỡ
+
+Đốt mỡ thừa, lấy lại vóc dáng tự tin.
+
+Tăng cơ
+
+Cơ rắn chắc, thân hình thon gọn hơn mỗi tuần.
+
+Sức bền
+
+Tim khoẻ hơn, vận động lâu mà ít mệt.
+
+Thể lực chung
+
+Khoẻ, dẻo, bền — không cực đoan, bền vững lâu dài.
+
+Dẻo dai
+
+Khớp linh hoạt, giảm đau lưng và nguy cơ chấn thương.
+
+Sức mạnh
+
+Nâng nặng hơn mỗi tuần, cảm giác mạnh mẽ thật sự.
+
+Tiếp tục

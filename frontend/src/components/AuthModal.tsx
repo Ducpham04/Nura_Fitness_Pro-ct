@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import {
   Mail, Lock, User, Gift, Eye, EyeOff, Check,
-  ArrowRight, AlertTriangle, AlertCircle, X, Zap, Activity, Shield,
+  ArrowRight, AlertCircle, X, Zap, Activity, Shield,
 } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { useAuthContext } from '../context/AuthContext';
@@ -110,7 +110,7 @@ function LoginForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwitch
         </div>
 
         {error && (
-          <div className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
+          <div role="alert" className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
             <div className="w-1 h-1 rounded-full bg-red-400 mt-1.5 flex-shrink-0" />
             <p className="text-red-400 text-xs">{error}</p>
           </div>
@@ -177,13 +177,15 @@ function RegisterForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwi
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2 || trimmedName.length > 100) { setError('Họ tên cần từ 2 đến 100 ký tự'); return; }
     if (password.length < 8) { setError(t('auth.passwordMin')); return; }
     if (!passwordMatch) { setError(t('auth.passwordMismatch')); return; }
     if (!agreed) { setError(t('auth.mustAgree')); return; }
     setLoading(true);
     try {
       if (refCode) localStorage.setItem('pendingReferral', refCode);
-      const ok = await register({ email, password, fullName: name });
+      const ok = await register({ email, password, fullName: trimmedName });
       if (ok) {
         trackEvent('Signup', { hasReferral: !!refCode });
         onSuccess();
@@ -274,7 +276,7 @@ function RegisterForm({ onSuccess, onSwitchTab }: { onSuccess: () => void; onSwi
         </div>
 
         {error && (
-          <div className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
+          <div role="alert" className="rounded-xl p-3 border border-red-500/20 bg-red-500/[0.06] flex items-start gap-2">
             <div className="w-1 h-1 rounded-full bg-red-400 mt-1.5 flex-shrink-0" />
             <p className="text-red-400 text-xs">{error}</p>
           </div>
@@ -367,16 +369,20 @@ export default function AuthModal({ defaultTab = 'login', onClose }: AuthModalPr
           style={{ background: 'rgba(14,15,18,0.97)', backdropFilter: 'blur(24px)' }}>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b border-white/[0.06]">
-            <Logo size={32} wordmarkClass="text-base" dark />
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-white/[0.06]">
+            <div className="min-w-0 overflow-hidden">
+              <Logo size={32} wordmarkClass="text-base max-[379px]:hidden" dark />
+            </div>
 
             {/* Tab switcher */}
-            <div className="flex items-center bg-white/[0.05] border border-white/[0.08] rounded-xl p-0.5 gap-0.5">
+            <div role="group" aria-label="Đăng nhập hoặc đăng ký" className="flex items-center flex-shrink-0 bg-white/[0.05] border border-white/[0.08] rounded-xl p-0.5 gap-0.5">
               {(['login', 'register'] as Tab[]).map(t => (
                 <button
                   key={t}
+                  type="button"
+                  aria-pressed={tab === t}
                   onClick={() => setTab(t)}
-                  className={`px-3 py-1.5 rounded-[10px] text-xs font-bold uppercase tracking-wider transition-all ${
+                  className={`min-h-[44px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 rounded-[10px] text-[11px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-wider whitespace-nowrap transition-all ${
                     tab === t ? 'bg-lime text-black' : 'text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -387,7 +393,8 @@ export default function AuthModal({ defaultTab = 'login', onClose }: AuthModalPr
 
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.1] transition-all"
+              type="button"
+              className="w-11 h-11 sm:w-8 sm:h-8 flex-shrink-0 rounded-xl bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-neutral-400 hover:text-white hover:bg-white/[0.1] transition-all"
               aria-label="Đóng"
             >
               <X className="w-4 h-4" />
@@ -395,7 +402,7 @@ export default function AuthModal({ defaultTab = 'login', onClose }: AuthModalPr
           </div>
 
           {/* Body — scrollable for Register form */}
-          <div className="px-7 py-6 overflow-y-auto max-h-[70vh]">
+          <div className="px-4 sm:px-7 py-6 overflow-y-auto max-h-[70vh]">
             {tab === 'login'
               ? <LoginForm onSuccess={handleSuccess} onSwitchTab={() => setTab('register')} />
               : <RegisterForm onSuccess={handleSuccess} onSwitchTab={() => setTab('login')} />

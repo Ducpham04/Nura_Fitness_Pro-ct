@@ -1,0 +1,52 @@
+URL http://localhost:5173/dashboard/workout
+HSCROLL 0
+APIERR 
+API 200 POST /api/user/daily-training-logs?trainingPlanId=1&dayNumber=1&challengeId=50&status=COMPLETED :: {"success":true,"message":"Daily training log saved successfully","data":{"dtlId":14,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-03","dayNumber":1,"challengeId":50,"exerciseId":50,"challenge
+    200 POST /api/user/daily-training-logs?trainingPlanId=1&dayNumber=1&challengeId=38&status=COMPLETED :: {"success":true,"message":"Daily training log saved successfully","data":{"dtlId":16,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-03","dayNumber":1,"challengeId":38,"exerciseId":38,"challenge
+    200 POST /api/user/daily-training-logs?trainingPlanId=1&dayNumber=1&challengeId=42&status=COMPLETED :: {"success":true,"message":"Daily training log saved successfully","data":{"dtlId":18,"userId":4,"trainingPlanId":1,"trainingPlanTitle":"AI Neural Protocol - User 4","trainingDate":"2026-12-03","dayNumber":1,"challengeId":42,"exerciseId":42,"challenge
+----
+viway
+T
+Hôm nay
+Tập
+Dinh dưỡng
+AI Coach
+Tôi
+Hoàn thành buổi tập
+
+Kế hoạch tập cá nhân hóa
+
+Bạn đã hoàn thành buổi tập!
+
+Tổng kết 4 bài trong buổi hôm nay.
+
+Thời gian
+
+4
+
+phút
+
+Calo
+
+51
+
+kcal
+
+Bài tập
+
+4/4
+
+bài
+
+Tổng rep
+
+114
+
+lần
+
+Các bài trước đã lưu khi chuyển bài; bấm lưu để ghi bài cuối và hoàn tất buổi vào Nhật ký. Tiến độ tuần và điểm sức khỏe xem ở Tổng quan.
+
+Lưu & đánh giá phục hồi
+Bỏ qua đánh giá & lưu buổi
+💬
+Góp ý

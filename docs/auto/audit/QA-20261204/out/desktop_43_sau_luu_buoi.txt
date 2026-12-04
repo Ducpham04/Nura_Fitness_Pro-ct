@@ -1,0 +1,291 @@
+URL http://localhost:5173/dashboard/workout
+HSCROLL 0
+APIERR 
+API 200 POST /api/user/daily-training-logs?trainingPlanId=2&dayNumber=1&challengeId=47&status=COMPLETED :: {"success":true,"message":"Daily training log saved successfully","data":{"dtlId":19,"userId":5,"trainingPlanId":2,"trainingPlanTitle":"AI Neural Protocol - User 5","trainingDate":"2026-12-04","dayNumber":1,"challengeId":47,"exerciseId":47,"challenge
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+
+BÁO CÁO LUYỆN TẬP
+
+Kế hoạch tập cá nhân hóa
+⚡
+25
+lượt
+Tạo lại
+
+Bài đã hoàn thành
+
+Đẩy vai Arnold tạ đơn
+4 bài · khoảng 19 phút
+3x9
+Nghỉ 1m 45s
+Vai
+Đang tập: Mông · Vai · Đùi trước
+Làm lại bài này
+Ngày 1
+
+Sẵn sàng cho buổi tập
+
+Tuần
+
+1/8
+
+Tiến độ
+
+0%
+
+Còn lại
+
+11 bài
+
+Kcal dự kiến
+
+51
+
+VÌ SAO KẾ HOẠCH NÀY
+
+Lịch 4 buổi/tuần, chia thân trên / thân dưới. Ngày thân trên gồm cả đẩy & kéo (lưng) để cân bằng cơ. Thể trạng khỏe mạnh → cá nhân hóa đầy đủ (đến 80% 1RM),
+
+Trợ lý AI đang bận nên Viway dựng lịch tập cơ bản từ kho bài tập có sẵn, vẫn theo mục tiêu, số buổi và thiết bị bạn chọn. Bạn có thể tạo lại bằng AI sau.
+
+Sinh lịch tập tuần 2
+
+Mỗi lần sinh tốn 5 credit AI
+
+KHUYÊN DÙNG
+AI thích ứng
+
+AI xem xét RPE, độ mệt và số set đã làm tuần trước để điều chỉnh cường độ phù hợp.
+
+Sinh theo lịch
+
+Tạo lịch tuần tiếp theo theo chương trình gốc, không thay đổi cường độ.
+
+Lịch tập tháng
+
+tháng 12 năm 2026 · 22 ngày tập · 6 ngày xong
+
+27%
+
+tuân thủ
+
+T2
+T3
+T4
+T5
+T6
+T7
+CN
+1
+2
+3
+4
+5
+0/3
+6
+7
+0/4
+8
+0/4
+9
+10
+0/3
+11
+12
+0/4
+13
+0/4
+14
+15
+0/3
+16
+17
+0/4
+18
+0/4
+19
+20
+0/3
+21
+22
+0/4
+23
+0/4
+24
+25
+0/3
+26
+27
+0/4
+28
+0/4
+29
+30
+0/3
+31
+
+THỨ TỰ BÀI TẬP
+
+Ngày 1 · Thứ sáu, 4 tháng 12
+100%
+
+hoàn thành
+
+4 bài trong buổi
+~19 phút ước tính
+Trọng tâm Vai, Cơ lưng rộng
+Đẩy vai Arnold tạ đơn
+Vừa
+Vai
+Tay sau (Triceps)
+Cơ thang trên
+Sức mạnh
+3x9
+·
+Nghỉ 1m 45s
+·
+14 kcal
+·
+~7 kg tạ đơn
+Kéo tạ đơn qua đầu
+Vừa
+Cơ lưng rộng
+Ngực
+Tay sau (Triceps)
+Sức mạnh
+3x10
+·
+Nghỉ 1m 15s
+·
+13 kcal
+·
+~7 kg tạ đơn
+Kéo tạ đơn nằm sấp ghế dốc
+Vừa
+Lưng trên
+Tay trước (Biceps)
+Vai sau
+Sức mạnh
+3x10
+·
+Nghỉ 1m
+·
+14 kcal
+·
+~7 kg tạ đơn
+Nâng tạ đơn sang ngang
+Dễ
+Vai
+Cơ thang
+Cơ xoay vai
+Sức mạnh
+3x9
+·
+Nghỉ 1m 30s
+·
+10 kcal
+·
+~7 kg tạ đơn
+
+BÁO CÁO TẬP LUYỆN
+
+Theo dõi kế hoạch và mục tiêu cải thiện
+
+Trọng tâm hiện tại
+
+Mông
+
+TUÂN THỦ THÁNG
+
+27%
+
+6/22 ngày tập hoàn tất
+
+KHỐI LƯỢNG KẾ HOẠCH
+
+45 set
+
+~423 reps mục tiêu
+
+MỤC TIÊU CÒN LẠI
+
+100%
+
+11 bài chưa hoàn tất
+
+KCAL BUỔI CHỌN
+
+51
+
+4 bài trong ngày
+
+Phân bổ nhóm cơ trong kế hoạch
+4 nhóm chính
+Mông
+20%
+Vai
+13%
+Đùi trước
+13%
+Cơ lưng rộng
+7%
+
+Mục tiêu hoàn thành kế hoạch
+
+0%
+mục tiêu 100%
+
+Cần thêm 100% tiến độ để hoàn tất kế hoạch hiện tại.
+
+BÁO CÁO THỂ TRẠNG
+
+Cân nặng và kcal hằng ngày
+
+Cân nặng hiện tại
+
+--
+
+Xu hướng cân nặng
+
+Cần ít nhất 2 lần đo để thấy xu hướng
+
+Chưa đủ dữ liệu cân nặng
+
+Kcal tiêu thụ 7 ngày
+
+Trung bình 0 kcal/ngày
+
+Chưa có log kcal dinh dưỡng
+28/11
+4/12
+
+HÔM NAY
+
+Kcal nạp
+
+0
+
+Kcal đốt
+
+51/ 51
+
+Kcal đốt vs mục tiêu
+100%
+
+Đã đạt mục tiêu đốt 51 kcal hôm nay. 🎯
+
+So với mục tiêu kcal
+0%
+
+Mục tiêu ngày: 1.461 kcal.
+
+💬
+Góp ý

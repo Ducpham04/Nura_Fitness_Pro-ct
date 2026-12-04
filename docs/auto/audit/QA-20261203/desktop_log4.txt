@@ -1,0 +1,6 @@
+[desktop_61_chon_pho] url=/dashboard/diet hscroll=0 apiErr=
+[desktop_62_sau_ghi_2_bua] url=/dashboard/diet hscroll=0 apiErr=
+[desktop_63_dinh_duong_sau_tai_lai] url=/dashboard/diet hscroll=0 apiErr=
+[desktop_64_tong_quan_sau_an] url=/dashboard hscroll=0 apiErr=
+[desktop_65_nhat_ky_sau_an] url=/dashboard/logbook hscroll=0 apiErr=
+[desktop_66_ho_so_sau_an] url=/dashboard/profile hscroll=0 apiErr=

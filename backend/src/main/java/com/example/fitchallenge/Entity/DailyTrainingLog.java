@@ -140,6 +140,18 @@ public class DailyTrainingLog {
     private Double sleepHours;
 
     /**
+     * 🏋️ Mức tạ nặng nhất đã dùng trong bài (kg). NULL = trọng lượng cơ thể / không ghi.
+     */
+    @Column(name = "weight_kg")
+    private Double weightKg;
+
+    /**
+     * 📋 Chi tiết từng hiệp (JSON): [{"set":1,"reps":10,"kg":20}, ...]
+     */
+    @Column(name = "set_details", columnDefinition = "TEXT")
+    private String setDetails;
+
+    /**
      * 🕒 Thời điểm bắt đầu tập
      */
     @Column(name = "started_at")

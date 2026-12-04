@@ -1,0 +1,58 @@
+OK   mobile bộ chọn tuổi có tới 100
+OK   mobile chọn Nữ thì có câu hỏi mang thai/cho con bú
+OK   mobile ô mang thai aria-checked=true
+OK   mobile ô tick cao ≥ 44px — 44px
+OK   mobile hiện lời khuyên giữ cân + hỏi bác sĩ
+OK   mobile bước 1 không tràn ngang
+OK   mobile chọn "Giảm mỡ" thì báo calo tính ở mức giữ cân
+OK   mobile bước 2 không tràn ngang
+OK   mobile không gửi cứng injuryNotes "none" — {"height":170,"weight":65,"age":25,"gender":"FEMALE","experienceLevel":"beginner","activityLevel":"light","goal":"Weight Loss","pregnantOrBreastfeeding":true,"chronicCondition":false}
+OK   mobile gửi pregnantOrBreastfeeding=true
+OK   mobile trang đánh giá báo chỉ giữ cân
+OK   mobile trang đánh giá không ghi "Giảm mỡ (−500"
+OK   mobile trang đánh giá không tràn ngang
+OK   mobile API hồ sơ trả medicalCaution=true — {"id":13,"userId":16,"height":170,"weight":65,"bmi":22.49,"bodyFat":null,"muscleMass":null,"age":25,"gender":"FEMALE","experienceLevel":"beginner","goal":"Weigh
+OK   mobile Tổng quan (API) mục tiêu 1961 kcal — "caloriesConsumed":0 "caloriesGoal":1961 "caloriesBurned":0 "calories":0
+OK   mobile mục tiêu 50 kg (cao 170 cm, BMI 17,3) bị từ chối — Cân nặng mục tiêu này làm chỉ số BMI dưới 18,5 (thiếu cân). Với chiều cao của bạn, mục tiêu thấp nhất là 53,5 kg.
+OK   mobile mục tiêu 60 kg được nhận — Health profile saved successfully
+OK   mobile tuổi 9 bị từ chối — Tuổi cần trong khoảng 10–100.
+OK   mobile bộ chọn tuổi có tới 100
+OK   mobile chọn Nam thì không hỏi mang thai
+OK   mobile vẫn hỏi bệnh mạn tính
+OK   mobile không tick gì thì không hiện cảnh báo
+OK   mobile không gửi cứng injuryNotes "none" — {"height":170,"weight":65,"age":25,"gender":"MALE","experienceLevel":"beginner","activityLevel":"light","goal":"Weight Loss","pregnantOrBreastfeeding":false,"chronicCondition":false}
+OK   mobile gửi pregnantOrBreastfeeding=false
+OK   mobile API hồ sơ trả medicalCaution=false — {"id":14,"userId":17,"height":170,"weight":65,"bmi":22.49,"bodyFat":null,"muscleMass":null,"age":25,"gender":"MALE","experienceLevel":"beginner","goal":"Weight 
+OK   mobile Tổng quan (API) mục tiêu 1690 kcal — "caloriesConsumed":0 "caloriesGoal":1690 "caloriesBurned":0 "calories":0
+OK   mobile mục tiêu 50 kg (cao 170 cm, BMI 17,3) bị từ chối — Cân nặng mục tiêu này làm chỉ số BMI dưới 18,5 (thiếu cân). Với chiều cao của bạn, mục tiêu thấp nhất là 53,5 kg.
+OK   mobile mục tiêu 60 kg được nhận — Health profile saved successfully
+OK   mobile tuổi 9 bị từ chối — Tuổi cần trong khoảng 10–100.
+OK   desktop bộ chọn tuổi có tới 100
+OK   desktop chọn Nữ thì có câu hỏi mang thai/cho con bú
+OK   desktop ô mang thai aria-checked=true
+OK   desktop ô tick cao ≥ 44px — 44px
+OK   desktop hiện lời khuyên giữ cân + hỏi bác sĩ
+OK   desktop bước 1 không tràn ngang
+OK   desktop chọn "Giảm mỡ" thì báo calo tính ở mức giữ cân
+OK   desktop bước 2 không tràn ngang
+OK   desktop không gửi cứng injuryNotes "none" — {"height":170,"weight":65,"age":25,"gender":"FEMALE","experienceLevel":"beginner","activityLevel":"light","goal":"Weight Loss","pregnantOrBreastfeeding":true,"chronicCondition":false}
+OK   desktop gửi pregnantOrBreastfeeding=true
+OK   desktop trang đánh giá báo chỉ giữ cân
+OK   desktop trang đánh giá không ghi "Giảm mỡ (−500"
+OK   desktop trang đánh giá không tràn ngang
+OK   desktop API hồ sơ trả medicalCaution=true — {"id":15,"userId":18,"height":170,"weight":65,"bmi":22.49,"bodyFat":null,"muscleMass":null,"age":25,"gender":"FEMALE","experienceLevel":"beginner","goal":"Weigh
+OK   desktop Tổng quan (API) mục tiêu 1961 kcal — "caloriesConsumed":0 "caloriesGoal":1961 "caloriesBurned":0 "calories":0
+OK   desktop mục tiêu 50 kg (cao 170 cm, BMI 17,3) bị từ chối — Cân nặng mục tiêu này làm chỉ số BMI dưới 18,5 (thiếu cân). Với chiều cao của bạn, mục tiêu thấp nhất là 53,5 kg.
+OK   desktop mục tiêu 60 kg được nhận — Health profile saved successfully
+OK   desktop tuổi 9 bị từ chối — Tuổi cần trong khoảng 10–100.
+OK   desktop bộ chọn tuổi có tới 100
+OK   desktop chọn Nam thì không hỏi mang thai
+OK   desktop vẫn hỏi bệnh mạn tính
+OK   desktop không tick gì thì không hiện cảnh báo
+OK   desktop không gửi cứng injuryNotes "none" — {"height":170,"weight":65,"age":25,"gender":"MALE","experienceLevel":"beginner","activityLevel":"light","goal":"Weight Loss","pregnantOrBreastfeeding":false,"chronicCondition":false}
+OK   desktop gửi pregnantOrBreastfeeding=false
+OK   desktop API hồ sơ trả medicalCaution=false — {"id":16,"userId":19,"height":170,"weight":65,"bmi":22.49,"bodyFat":null,"muscleMass":null,"age":25,"gender":"MALE","experienceLevel":"beginner","goal":"Weight 
+OK   desktop Tổng quan (API) mục tiêu 1690 kcal — "caloriesConsumed":0 "caloriesGoal":1690 "caloriesBurned":0 "calories":0
+OK   desktop mục tiêu 50 kg (cao 170 cm, BMI 17,3) bị từ chối — Cân nặng mục tiêu này làm chỉ số BMI dưới 18,5 (thiếu cân). Với chiều cao của bạn, mục tiêu thấp nhất là 53,5 kg.
+OK   desktop mục tiêu 60 kg được nhận — Health profile saved successfully
+OK   desktop tuổi 9 bị từ chối — Tuổi cần trong khoảng 10–100.

@@ -14,10 +14,10 @@ export default function Logo({
   className = '',
   dark = false,
 }: LogoProps) {
-  const stroke1 = dark ? '#CCFF00' : '#16a34a';
+  const stroke1 = dark ? '#D4FF00' : '#16a34a';
   const stroke2 = dark ? '#007AFF' : '#2563eb';
   const textVi  = dark ? 'text-white'      : 'text-[#111827]';
-  const textWay = dark ? 'text-[#CCFF00]'  : 'text-[#16a34a]';
+  const textWay = dark ? 'text-[#D4FF00]'  : 'text-[#16a34a]';
 
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>

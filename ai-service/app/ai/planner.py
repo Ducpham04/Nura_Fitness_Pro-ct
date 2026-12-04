@@ -148,6 +148,13 @@ IMPORTANT:
 """
 
 
+# Câu trả lời dự phòng khi LLM lỗi. /chat gắn cờ "fallback": true để backend không trừ lượt AI (QA-08).
+CHAT_FALLBACK_REPLY = (
+    "Xin lỗi, hiện mình chưa kết nối được để phản hồi. Bạn thử lại sau giây lát nhé — "
+    "trong lúc đó cứ bám theo kế hoạch hiện tại của bạn."
+)
+
+
 class AIPlanner:
     """
     AI Personal Coach for meal planning using Groq
@@ -849,7 +856,7 @@ IMPORTANT:
             return response.choices[0].message.content
         except Exception as e:
             print(f"[AI Coach chat error] {e}")
-            return "Xin lỗi, hiện mình chưa kết nối được để phản hồi. Bạn thử lại sau giây lát nhé — trong lúc đó cứ bám theo kế hoạch hiện tại của bạn."
+            return CHAT_FALLBACK_REPLY
 
     def suggest_dishes_from_ingredients(self, ingredients: str, count: int = 4) -> list:
         """

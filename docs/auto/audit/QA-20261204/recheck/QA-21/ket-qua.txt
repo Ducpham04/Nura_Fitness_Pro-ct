@@ -1,0 +1,30 @@
+OK   mobile người mới: "Bắt đầu hành trình của bạn"
+OK   mobile người mới: có cả "Tạo lịch tập" và "Tạo lịch ăn" + thiết lập nhanh
+OK   mobile người mới: hành trình nhắc buổi đầu tiên hoặc chưa có lịch
+OK   mobile Tập: không còn "Kcal hôm nay" (calo dự kiến)
+OK   mobile Tập: có ô "Kcal dự kiến"
+OK   mobile Tập: không tràn ngang
+OK   mobile có lịch tập: thẻ "Còn thiếu lịch ăn"
+OK   mobile có lịch tập: không còn nút "Tạo lịch tập" / thiết lập nhanh
+OK   mobile có lịch tập, chưa tập: "Bắt đầu buổi tập đầu tiên nhé!"
+OK   mobile sau tập: không còn "Bắt đầu buổi tập đầu tiên"
+OK   mobile sau tập: "Bạn đang đi đúng hướng!"
+OK   mobile sau tập: không còn "Bắt đầu hành trình của bạn"
+OK   mobile sau tập: không còn "Cùng bắt đầu tuần mới nào"
+INFO mobile sau tập: vòng tiến độ 0% (chờ DATA-33)
+OK   mobile sau tập: không tràn ngang
+OK   desktop người mới: "Bắt đầu hành trình của bạn"
+OK   desktop người mới: có cả "Tạo lịch tập" và "Tạo lịch ăn" + thiết lập nhanh
+OK   desktop người mới: hành trình nhắc buổi đầu tiên hoặc chưa có lịch
+OK   desktop Tập: không còn "Kcal hôm nay" (calo dự kiến)
+OK   desktop Tập: có ô "Kcal dự kiến"
+OK   desktop Tập: không tràn ngang
+OK   desktop có lịch tập: thẻ "Còn thiếu lịch ăn"
+OK   desktop có lịch tập: không còn nút "Tạo lịch tập" / thiết lập nhanh
+OK   desktop có lịch tập, chưa tập: "Bắt đầu buổi tập đầu tiên nhé!"
+OK   desktop sau tập: không còn "Bắt đầu buổi tập đầu tiên"
+OK   desktop sau tập: "Bạn đang đi đúng hướng!"
+OK   desktop sau tập: không còn "Bắt đầu hành trình của bạn"
+OK   desktop sau tập: không còn "Cùng bắt đầu tuần mới nào"
+INFO desktop sau tập: vòng tiến độ 0% (chờ DATA-33)
+OK   desktop sau tập: không tràn ngang

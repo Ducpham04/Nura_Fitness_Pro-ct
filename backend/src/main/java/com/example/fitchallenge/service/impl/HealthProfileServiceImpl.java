@@ -12,6 +12,7 @@ import com.example.fitchallenge.repository.TrainingPlanRepository;
 import com.example.fitchallenge.repository.User.UserRepository;
 import com.example.fitchallenge.service.HealthProfileService;
 import com.example.fitchallenge.utils.BodyMetricsCalculator;
+import com.example.fitchallenge.utils.NutritionTargets;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -45,6 +46,29 @@ public class HealthProfileServiceImpl implements HealthProfileService {
             } else {
                 profile = new HealthProfile();
                 profile.setUser(user);
+            }
+
+            // STD-01 (H3): không nhận cân nặng mục tiêu làm BMI < 18,5. Kiểm TRƯỚC khi
+            // sửa entity (entity đang được quản lý — trả về sớm sau khi sửa vẫn bị flush).
+            if (request.getGoalWeightKg() != null) {
+                BigDecimal goalKg = request.getGoalWeightKg();
+                if (goalKg.compareTo(new BigDecimal("25")) < 0 || goalKg.compareTo(new BigDecimal("300")) > 0) {
+                    return new NotificationResponse(false, "Cân nặng mục tiêu cần trong khoảng 25–300 kg.");
+                }
+                // Chỉ dùng chiều cao ĐÃ LƯU (service này không lưu heightCm từ request,
+                // nên tin số client gửi thì lách được: gửi heightCm thấp giả).
+                BigDecimal heightCm = profile.getHeightCm();
+                if (heightCm == null || heightCm.compareTo(BigDecimal.ZERO) <= 0) {
+                    return new NotificationResponse(false,
+                            "Cần cập nhật chiều cao trước khi đặt cân nặng mục tiêu.");
+                }
+                if (NutritionTargets.isGoalWeightTooLow(goalKg, heightCm)) {
+                    BigDecimal min = NutritionTargets.minGoalWeightKg(heightCm);
+                    return new NotificationResponse(false,
+                            "Cân nặng mục tiêu này làm chỉ số BMI dưới 18,5 (thiếu cân). "
+                                    + "Với chiều cao của bạn, mục tiêu thấp nhất là "
+                                    + min.toPlainString().replace('.', ',') + " kg.");
+                }
             }
 
             // ========== Cập nhật thông tin cơ thể (Các thông tin thuộc về HealthProfile) ==========

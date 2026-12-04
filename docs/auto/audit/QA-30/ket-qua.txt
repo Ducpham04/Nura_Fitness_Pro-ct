@@ -1,0 +1,25 @@
+OK   mobile chưa có lịch: không còn "Đốt 3.000 kcal"
+OK   mobile chưa có lịch: không có mục tiêu "Hoàn thành 5 buổi tập"
+OK   mobile chưa có lịch: vẫn còn mục tiêu ghi bữa
+OK   mobile chưa có lịch: ô "Buổi tập / tuần" không còn mẫu số 5 bịa
+INFO mobile kế hoạch: 15 bài, chu kỳ 7 ngày, kỳ vọng 4 buổi / 191 kcal
+OK   mobile có lịch: "Hoàn thành 4 buổi tập" khớp kế hoạch
+OK   mobile có lịch: "Đốt 191 kcal theo lịch tập" khớp tổng kcal dự kiến
+OK   mobile có lịch: ô "Buổi tập / tuần" 0/4
+OK   mobile có lịch: không còn 3.000 kcal / 5 buổi ghi cứng
+OK   mobile Tổng quan: không request nào 5xx
+INFO mobile FE còn gọi /api/user/training/{id}/log 4 lần → 404 (phần FE QA-29 làn ui)
+OK   mobile có lịch: không tràn ngang
+OK   desktop chưa có lịch: không còn "Đốt 3.000 kcal"
+OK   desktop chưa có lịch: không có mục tiêu "Hoàn thành 5 buổi tập"
+OK   desktop chưa có lịch: vẫn còn mục tiêu ghi bữa
+OK   desktop chưa có lịch: ô "Buổi tập / tuần" không còn mẫu số 5 bịa
+INFO desktop kế hoạch: 15 bài, chu kỳ 7 ngày, kỳ vọng 4 buổi / 191 kcal
+OK   desktop có lịch: "Hoàn thành 4 buổi tập" khớp kế hoạch
+OK   desktop có lịch: "Đốt 191 kcal theo lịch tập" khớp tổng kcal dự kiến
+OK   desktop có lịch: ô "Buổi tập / tuần" 0/4
+OK   desktop có lịch: không còn 3.000 kcal / 5 buổi ghi cứng
+OK   desktop Tổng quan: không request nào 5xx
+INFO desktop FE còn gọi /api/user/training/{id}/log 4 lần → 404 (phần FE QA-29 làn ui)
+OK   desktop có lịch: không tràn ngang
+OK   BE: đường dẫn sai trả 401 (cần 401/404, không 500)

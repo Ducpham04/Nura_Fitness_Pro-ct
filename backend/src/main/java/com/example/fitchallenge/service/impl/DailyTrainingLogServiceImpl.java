@@ -248,36 +248,23 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                 }
             }
 
-            // Try to find existing log(s) - handle duplicate records
+            // DATA-11: mỗi lần tập là một bản ghi theo ngày. Chỉ cập nhật bản ghi của HÔM NAY
+            // (hoặc bản ghi chưa tập xong, vd dòng NOT_STARTED do hệ thống tạo sẵn). Bản ghi đã
+            // COMPLETED/SKIPPED ở ngày trước là lịch sử: giữ nguyên, tạo bản ghi mới cho hôm nay.
+            // Trước đây upsert theo (plan, dayNumber, exercise) rồi ghi đè trainingDate nên tập
+            // lại ngày đó ở tuần sau làm mất log tuần trước.
+            LocalDate today = LocalDate.now();
             List<DailyTrainingLog> existingLogs = dailyTrainingLogRepository
                     .findByUser_IdAndTrainingPlan_TpIdAndDayNumberAndExercise_Id(userId, trainingPlanId, dayNumber, challengeId);
-            
-            DailyTrainingLog trainingLog = null;
-            if (!existingLogs.isEmpty()) {
-                if (existingLogs.size() > 1) {
-                    // Nếu có duplicate records, lấy record mới nhất và xóa các record cũ
-                    log.debug("⚠️ [DailyTrainingLogService] Found {}", existingLogs.size() + 
-                            " duplicate records for userId=" + userId + 
-                            ", trainingPlanId=" + trainingPlanId + 
-                            ", dayNumber=" + dayNumber + 
-                            ", challengeId=" + challengeId);
-                    
-                    // Sort by createdAt descending (newest first)
-                    existingLogs.sort((a, b) -> {
-                        if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
-                        if (a.getCreatedAt() == null) return 1;
-                        if (b.getCreatedAt() == null) return -1;
-                        return b.getCreatedAt().compareTo(a.getCreatedAt());
-                    });
-                    
-                    // Keep the newest one, delete the rest
-                    trainingLog = existingLogs.get(0);
-                    for (int i = 1; i < existingLogs.size(); i++) {
-                        log.debug("🗑️ [DailyTrainingLogService] Deleting duplicate record dtlId={}", existingLogs.get(i).getDtlId());
-                        dailyTrainingLogRepository.delete(existingLogs.get(i));
+
+            DailyTrainingLog trainingLog = pickLogToUpdate(existingLogs, today);
+            if (trainingLog != null) {
+                // Bản sao trùng CÙNG NGÀY (vd bấm lưu 2 lần song song) mới xoá; lịch sử ngày khác giữ lại.
+                for (DailyTrainingLog other : existingLogs) {
+                    if (other != trainingLog && today.equals(other.getTrainingDate())) {
+                        log.debug("🗑️ [DailyTrainingLogService] Deleting same-day duplicate dtlId={}", other.getDtlId());
+                        dailyTrainingLogRepository.delete(other);
                     }
-                } else {
-                    trainingLog = existingLogs.get(0);
                 }
             }
 
@@ -288,7 +275,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                         .trainingPlan(trainingPlan)
                         .exercise(exercise)
                         .dayNumber(dayNumber)
-                        .trainingDate(LocalDate.now())
+                        .trainingDate(today)
                         .status(DailyTrainingLog.DailyTrainingStatus.valueOf(status.toUpperCase()))
                         .repsCompleted(repsCompleted) // ✅ FIX: Lưu reps completed
                         .setsCompleted(setsCompleted) // ✅ FIX: Lưu sets completed
@@ -305,12 +292,15 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                     trainingLog.setCompletedAt(java.time.ZonedDateTime.now());
                 }
             } else {
-                // Update existing log
-                // Ghi đè ngày tập về HÔM NAY: mỗi content-day chỉ có 1 log (upsert theo
-                // dayNumber+exerciseId), nên tập lại ở chu kỳ/tuần mới phải cập nhật
-                // trainingDate để FE nhận biết đây là lần tập của chu kỳ hiện tại.
-                trainingLog.setTrainingDate(LocalDate.now());
-                trainingLog.setStatus(DailyTrainingLog.DailyTrainingStatus.valueOf(status.toUpperCase()));
+                // Cập nhật bản ghi hôm nay (hoặc dòng giữ chỗ) — ghi ngày tập thật là hôm nay.
+                trainingLog.setTrainingDate(today);
+                DailyTrainingLog.DailyTrainingStatus newStatus =
+                        DailyTrainingLog.DailyTrainingStatus.valueOf(status.toUpperCase());
+                // Đã hoàn thành trong ngày thì tập thêm rồi dừng giữa chừng không hạ về IN_PROGRESS.
+                if (!(trainingLog.getStatus() == DailyTrainingLog.DailyTrainingStatus.COMPLETED
+                        && newStatus == DailyTrainingLog.DailyTrainingStatus.IN_PROGRESS)) {
+                    trainingLog.setStatus(newStatus);
+                }
                 if (repsCompleted != null) {
                     trainingLog.setRepsCompleted(repsCompleted);
                 }
@@ -371,6 +361,41 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         }
     }
 
+    /**
+     * DATA-11: chọn bản ghi để cập nhật khi lưu một bài tập. Ưu tiên bản ghi có ngày tập là hôm nay
+     * (mới nhất), sau đó dòng giữ chỗ NOT_STARTED chưa có số liệu (mới nhất). Bản ghi
+     * COMPLETED/SKIPPED/IN_PROGRESS của ngày khác là lịch sử → trả null để tạo bản ghi mới.
+     */
+    static DailyTrainingLog pickLogToUpdate(List<DailyTrainingLog> existing, LocalDate today) {
+        if (existing == null || existing.isEmpty()) {
+            return null;
+        }
+        // Lưu ý: "hôm nay" vẫn là ngày theo giờ máy chủ như mọi chỗ đọc khác (Tổng quan…);
+        // đổi sang giờ VN phải làm đồng loạt ở DATA-10, không đổi riêng chỗ ghi.
+        java.util.Comparator<DailyTrainingLog> newestFirst = java.util.Comparator
+                .comparing(DailyTrainingLog::getCreatedAt, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()))
+                .thenComparing(DailyTrainingLog::getDtlId, java.util.Comparator.nullsLast(java.util.Comparator.reverseOrder()));
+        Optional<DailyTrainingLog> sameDay = existing.stream()
+                .filter(l -> today.equals(l.getTrainingDate()))
+                .sorted(newestFirst)
+                .findFirst();
+        if (sameDay.isPresent()) {
+            return sameDay.get();
+        }
+        // Khác ngày: chỉ tái dùng dòng giữ chỗ thật (NOT_STARTED, chưa có số liệu). Dòng IN_PROGRESS
+        // của ngày trước là buổi tập dở — cũng là lịch sử, không ghi đè.
+        return existing.stream()
+                .filter(l -> (l.getStatus() == null
+                        || l.getStatus() == DailyTrainingLog.DailyTrainingStatus.NOT_STARTED)
+                        && l.getSetsCompleted() == null
+                        && l.getRepsCompleted() == null
+                        && l.getActualDurationMinutes() == null
+                        && l.getCompletedAt() == null)
+                .sorted(newestFirst)
+                .findFirst()
+                .orElse(null);
+    }
+
     private String adaptNextWorkoutIfFatigued(Long userId, Integer currentDayNumber, DailyTrainingLog savedLog) {
         Integer fatigue = savedLog.getFatigueLevel();
         // Fatigue is on a 1-5 scale from FE; adapt when Mệt (4) or Kiệt sức (5)
@@ -393,7 +418,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         String type = currentExercise != null && currentExercise.getExerciseType() != null
                 ? currentExercise.getExerciseType().toUpperCase()
                 : "";
-        String exerciseName = next.getExerciseName() != null ? next.getExerciseName() : "bài tập tiếp theo";
+        String exerciseName = displayName(currentExercise,
+                next.getExerciseName() != null ? next.getExerciseName() : "bài tập tiếp theo");
 
         if (java.util.Set.of("SQUAT", "DEADLIFT", "BURPEE", "JUMP", "HIIT").contains(type)) {
             Optional<Exercise> stretch = exerciseRepository.findByExerciseTypeIgnoreCase("STRETCH").stream().findFirst();
@@ -411,7 +437,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
                 next.setDifficulty(safer.getDifficultyLevel() != null ? safer.getDifficultyLevel().name() : "EASY");
                 next.setTargetMuscle(safer.getPrimaryMuscle() != null ? safer.getPrimaryMuscle() : "Mobility");
                 personalizedPlanDetailRepository.save(next);
-                return "AI đã đổi \"" + oldName + "\" → \"" + safer.getExerciseName() + "\" (2 hiệp × 8 reps) để bạn hồi phục tốt hơn.";
+                return "AI đã đổi \"" + oldName + "\" → \"" + displayName(safer, safer.getExerciseName()) + "\" (2 hiệp × 8 reps) để bạn hồi phục tốt hơn.";
             }
         }
 
@@ -446,6 +472,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(log.getExercise().getId());
             response.setChallengeName(log.getExercise().getExerciseName());
             response.setChallengeTitle(log.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(log.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(log.getExercise().getDescription());
             response.setDifficulty(log.getExercise().getDifficultyLevel() != null ? log.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(log.getExercise().getVideoUrl());
@@ -469,6 +496,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setEffortLevel(log.getEffortLevel());
         response.setFatigueLevel(log.getFatigueLevel());
         response.setSleepHours(log.getSleepHours());
+        response.setWeightKg(log.getWeightKg());
+        response.setSetDetails(log.getSetDetails());
         
         // Timestamps
         response.setStartedAt(log.getStartedAt());
@@ -497,6 +526,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(log.getExercise().getId());
             response.setChallengeName(log.getExercise().getExerciseName());
             response.setChallengeTitle(log.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(log.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(log.getExercise().getDescription());
             response.setDifficulty(log.getExercise().getDifficultyLevel() != null ? log.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(log.getExercise().getVideoUrl());
@@ -528,6 +558,8 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setEffortLevel(log.getEffortLevel());
         response.setFatigueLevel(log.getFatigueLevel());
         response.setSleepHours(log.getSleepHours());
+        response.setWeightKg(log.getWeightKg());
+        response.setSetDetails(log.getSetDetails());
         
         // Timestamps
         response.setStartedAt(log.getStartedAt());
@@ -555,6 +587,7 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
             response.setExerciseId(template.getExercise().getId());
             response.setChallengeName(template.getExercise().getExerciseName());
             response.setChallengeTitle(template.getExercise().getExerciseName());
+            response.setExerciseNameVi(blankToNull(template.getExercise().getExerciseNameVi()));
             response.setChallengeDescription(template.getExercise().getDescription());
             response.setDifficulty(template.getExercise().getDifficultyLevel() != null ? template.getExercise().getDifficultyLevel().name() : null);
             response.setVideoUrl(template.getExercise().getVideoUrl());
@@ -569,5 +602,20 @@ public class DailyTrainingLogServiceImpl implements DailyTrainingLogService {
         response.setStatus("not_started");
         
         return response;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    /** Tên hiển thị cho người dùng: ưu tiên tên tiếng Việt (QA-24), không có thì tên gốc. */
+    private static String displayName(Exercise exercise, String fallback) {
+        if (exercise != null) {
+            String vi = blankToNull(exercise.getExerciseNameVi());
+            if (vi != null) return vi;
+            if (fallback != null) return fallback;
+            return exercise.getExerciseName();
+        }
+        return fallback;
     }
 }

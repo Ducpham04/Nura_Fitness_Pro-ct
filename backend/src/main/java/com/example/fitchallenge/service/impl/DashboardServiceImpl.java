@@ -42,6 +42,8 @@ public class DashboardServiceImpl implements DashboardService {
     private final BudgetTrackingRepository budgetTrackingRepository;
     private final PersonalizedPlanDetailRepository personalizedPlanDetailRepository;
     private final PersonalizedMealDetailRepository personalizedMealDetailRepository;
+    private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
+    private final com.example.fitchallenge.repository.UserTrainingSessionRepository userTrainingSessionRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -430,6 +432,10 @@ public class DashboardServiceImpl implements DashboardService {
         int level = Math.max(1, xp / 100 + 1);
         int currentExp = xp % 100;
         int nextLevelExp = 100;
+        // Chuỗi duy trì + tổng ngày hoạt động tính từ log thật (tập COMPLETED, bữa ghi, thử thách) theo giờ VN
+        // — QA-25. Cột users.streak_count không còn được đọc (chỉ đường thử thách từng ghi vào).
+        com.example.fitchallenge.service.ActivityDaysService.ActivitySummary activity =
+                activityDaysService.summarize(user.getId());
 
         DashboardDTO.UserSummary userSummary = DashboardDTO.UserSummary.builder()
                 .id(user.getId())
@@ -438,7 +444,8 @@ public class DashboardServiceImpl implements DashboardService {
                 .level(level)
                 .currentExp(currentExp)
                 .nextLevelExp(nextLevelExp)
-                .streakDays(user.getStreakCount() != null ? user.getStreakCount() : 0)
+                .streakDays(activity.currentStreak())
+                .totalActiveDays(activity.totalActiveDays())
                 .build();
 
         // ── 2. Nutrition — đọc từ personalized_meal_details (was_eaten=true) ──
@@ -497,15 +504,18 @@ public class DashboardServiceImpl implements DashboardService {
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
 
-        // Fallback: đọc từ daily_nutrition_logs nếu có (log thủ công)
+        // QA-20: cộng thêm bữa ghi ngoài thực đơn (ghi tay, quét/gõ AI); xem ConsumedNutrition.
         List<DailyNutritionLog> todayNutritionLogs = dailyNutritionLogRepository
                 .findByUserAndTrackingDate(user, today);
-        if (caloriesConsumed.compareTo(BigDecimal.ZERO) == 0 && !todayNutritionLogs.isEmpty()) {
-            caloriesConsumed = sum(todayNutritionLogs, DailyNutritionLog::getCalories);
-            proteinConsumed  = sum(todayNutritionLogs, DailyNutritionLog::getProtein);
-            carbsConsumed    = sum(todayNutritionLogs, DailyNutritionLog::getCarbs);
-            fatConsumed      = sum(todayNutritionLogs, DailyNutritionLog::getFat);
-        }
+        com.example.fitchallenge.nutrition.ConsumedNutrition.Totals consumed =
+                com.example.fitchallenge.nutrition.ConsumedNutrition.combine(
+                        new com.example.fitchallenge.nutrition.ConsumedNutrition.Totals(
+                                caloriesConsumed, proteinConsumed, carbsConsumed, fatConsumed),
+                        todayNutritionLogs);
+        caloriesConsumed = consumed.calories();
+        proteinConsumed  = consumed.protein();
+        carbsConsumed    = consumed.carbs();
+        fatConsumed      = consumed.fat();
 
         // ── 3. Training logs hôm nay ─────────────────────────────────────
         List<DailyTrainingLog> todayLogs = dailyTrainingLogRepository
@@ -532,7 +542,10 @@ public class DashboardServiceImpl implements DashboardService {
         int scheduledToday = 0;
         int activePlanProgress = 0;
         int workoutsThisWeek = 0;
-        int weeklyGoal = 5; // default
+        // Chưa có kế hoạch → 0 = không đặt mục tiêu buổi/tuần (QA-27, không ghi cứng 5)
+        int weeklyGoal = 0;
+        com.example.fitchallenge.service.WeeklyPlanTargets.Result weekPlan =
+                com.example.fitchallenge.service.WeeklyPlanTargets.EMPTY;
 
         if (activeTraining.isPresent()) {
             UserTraining ut = activeTraining.get();
@@ -569,7 +582,9 @@ public class DashboardServiceImpl implements DashboardService {
                         boolean done = ex != null && completedExerciseIds.contains(ex.getId());
                         return DashboardDTO.WorkoutPreview.builder()
                                 .id(ppd.getId())
-                                .title(ppd.getExerciseName())
+                                // QA-24: ưu tiên tên tiếng Việt của bài tập
+                                .title(ex != null && ex.getExerciseNameVi() != null && !ex.getExerciseNameVi().isBlank()
+                                        ? ex.getExerciseNameVi() : ppd.getExerciseName())
                                 .sets(ppd.getSets() + "×" + ppd.getReps())
                                 .isCompleted(done)
                                 .imageUrl(ex != null ? ex.getImageUrl() : null)
@@ -592,8 +607,20 @@ public class DashboardServiceImpl implements DashboardService {
                     .distinct()
                     .count();
 
-            // Weekly goal — 5 buổi/tuần mặc định (TrainingPlan không có field này)
-            weeklyGoal = 5;
+            // QA-27/QA-30: mục tiêu tuần lấy từ chính kế hoạch đang chạy (số ngày có bài + tổng kcal dự kiến
+            // trong cùng cửa sổ 7 ngày), không còn ghi cứng 5 buổi / 3.000 kcal.
+            List<com.example.fitchallenge.service.WeeklyPlanTargets.PlannedExercise> planned =
+                    personalizedPlanDetailRepository.findByUser_IdAndUtId(userId, ut.getUtId()).stream()
+                            .map(p -> new com.example.fitchallenge.service.WeeklyPlanTargets.PlannedExercise(
+                                    p.getDayNumber(), p.getEstimatedCalories()))
+                            .collect(Collectors.toList());
+            int sessionMaxDay = userTrainingSessionRepository.findByUtIdOrderByDayNumberAsc(ut.getUtId()).stream()
+                    .map(com.example.fitchallenge.Entity.UserTrainingSession::getDayNumber)
+                    .filter(java.util.Objects::nonNull)
+                    .mapToInt(Integer::intValue).max().orElse(0);
+            weekPlan = com.example.fitchallenge.service.WeeklyPlanTargets.compute(
+                    ut.getStartDate(), planned, sessionMaxDay, today);
+            weeklyGoal = weekPlan.sessions();
         }
 
         // ── 5. Budget ─────────────────────────────────────────────────────
@@ -689,7 +716,9 @@ public class DashboardServiceImpl implements DashboardService {
                 .limit(5)
                 .map(l -> DashboardDTO.RecentActivity.builder()
                         .type("workout")
-                        .title(l.getExercise() != null ? l.getExercise().getExerciseName() : "Bài tập")
+                        .title(l.getExercise() == null ? "Bài tập"
+                                : (l.getExercise().getExerciseNameVi() != null && !l.getExercise().getExerciseNameVi().isBlank()
+                                        ? l.getExercise().getExerciseNameVi() : l.getExercise().getExerciseName()))
                         .value((l.getSetsCompleted() != null ? l.getSetsCompleted() : 0)
                                 + "×" + (l.getRepsCompleted() != null ? l.getRepsCompleted() : 0))
                         .date(today.toString())
@@ -702,8 +731,10 @@ public class DashboardServiceImpl implements DashboardService {
             aiSuggestion = "Hôm nay là ngày tuyệt vời để bắt đầu! Hãy hoàn thành ít nhất 1 bài tập để giữ streak nhé.";
         } else if (caloriesConsumed.compareTo(BigDecimal.valueOf(500)) < 0) {
             aiSuggestion = "Bạn chưa ăn đủ hôm nay. Đảm bảo đủ năng lượng trước khi tập để đạt hiệu quả tốt nhất!";
-        } else {
+        } else if (weeklyGoal > 0) {
             aiSuggestion = "Bạn đang làm rất tốt tuần này! Tiếp tục duy trì nhé — mục tiêu " + weeklyGoal + " buổi/tuần là hoàn toàn trong tầm tay.";
+        } else {
+            aiSuggestion = "Bạn đang làm rất tốt tuần này! Tiếp tục duy trì nhé.";
         }
 
         // ── 9. Xu hướng calo đốt 7 ngày gần nhất ─────────────────────────
@@ -751,6 +782,8 @@ public class DashboardServiceImpl implements DashboardService {
         // (b) từ daily_nutrition_logs (log thủ công)
         for (DailyNutritionLog l : dailyNutritionLogRepository
                 .findByUser_IdAndTrackingDateBetween(userId, weekStart7, today)) {
+            // Dòng PLAN do tick "đã ăn" tạo ra — đã đếm ở (a), không đếm lại (QA-20)
+            if (com.example.fitchallenge.service.ManualNutritionLogService.SOURCE_PLAN.equals(l.getSource())) continue;
             String mt = l.getMealType() != null ? l.getMealType().toUpperCase() : "";
             switch (mt) {
                 case "BREAKFAST" -> doneBreakfast++;
@@ -774,7 +807,7 @@ public class DashboardServiceImpl implements DashboardService {
                 .build();
 
         // ── 11. Huy hiệu tuần này (chỉ trả huy hiệu ĐÃ đạt, số liệu thật) ──
-        int streakDays = user.getStreakCount() != null ? user.getStreakCount() : 0;
+        int streakDays = activity.currentStreak();
         List<DashboardDTO.Achievement> achievements = new ArrayList<>();
         if (streakDays >= 3) {
             achievements.add(DashboardDTO.Achievement.builder()
@@ -794,20 +827,26 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         // ── 12. Mục tiêu tuần này + tiến độ thật ─────────────────────────
+        // QA-30: mục tiêu buổi tập + kcal đốt chỉ có khi có kế hoạch, lấy số từ kế hoạch (WeeklyPlanTargets).
         int mainMealsGoal = mealGoalPerType * 3;
-        List<DashboardDTO.WeeklyGoal> weeklyGoals = List.of(
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Hoàn thành " + weeklyGoal + " buổi tập")
-                        .progress(workoutsThisWeek + "/" + weeklyGoal)
-                        .done(weeklyGoal > 0 && workoutsThisWeek >= weeklyGoal).build(),
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Ghi đủ bữa ăn trong tuần")
-                        .progress(mealsTotal + "/" + mainMealsGoal)
-                        .done(mealsTotal >= mainMealsGoal).build(),
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Đốt " + formatVi(3000) + " kcal")
-                        .progress(formatVi(weekBurned) + "/" + formatVi(3000))
-                        .done(weekBurned >= 3000).build());
+        List<DashboardDTO.WeeklyGoal> weeklyGoals = new ArrayList<>();
+        if (weeklyGoal > 0) {
+            weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                    .label("Hoàn thành " + weeklyGoal + " buổi tập")
+                    .progress(workoutsThisWeek + "/" + weeklyGoal)
+                    .done(workoutsThisWeek >= weeklyGoal).build());
+        }
+        weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                .label("Ghi đủ bữa ăn trong tuần")
+                .progress(mealsTotal + "/" + mainMealsGoal)
+                .done(mealsTotal >= mainMealsGoal).build());
+        int weekBurnTarget = weekPlan.kcal();
+        if (weekBurnTarget > 0) {
+            weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                    .label("Đốt " + formatVi(weekBurnTarget) + " kcal theo lịch tập")
+                    .progress(formatVi(weekBurned) + "/" + formatVi(weekBurnTarget))
+                    .done(weekBurned >= weekBurnTarget).build());
+        }
 
         return DashboardDTO.CustomerDashboardResponse.builder()
                 .user(userSummary)
@@ -1226,77 +1265,16 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     /**
-     * Mục tiêu calo/ngày cho vòng tròn dashboard = TDEE (hệ số vận động đúng)
-     * ± điều chỉnh theo mục tiêu, không thấp hơn sàn an toàn (1200 nữ / 1500 nam).
-     * Tính tươi từ weight/height/age để không phụ thuộc recommendedCalories cũ
-     * (từng bị lưu sai do bug hệ số activity). Fallback: giá trị lưu sẵn → 2000.
+     * Mục tiêu calo/ngày cho vòng tròn dashboard — dùng chung
+     * {@link com.example.fitchallenge.utils.NutritionTargets} với kế hoạch ăn (DATA-01).
      */
     private BigDecimal computeCaloriesGoal(UserBodyProfile profile) {
-        if (profile == null) return BigDecimal.valueOf(2000);
-
-        if (profile.getWeight() != null && profile.getHeight() != null
-                && profile.getAge() != null && profile.getGender() != null) {
-            BigDecimal bmr = com.example.fitchallenge.utils.BodyMetricsCalculator.calculateBMR(
-                    profile.getWeight(), profile.getHeight(), profile.getAge(), profile.getGender());
-            if (bmr.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal tdee = bmr.multiply(
-                        com.example.fitchallenge.utils.ActivityLevelUtil.factor(profile.getActivityLevel()));
-
-                // ± mục tiêu — cùng hằng số với AI service (GOAL_ADJUSTMENTS)
-                String goal = profile.getGoal() != null ? profile.getGoal().toLowerCase() : "";
-                int delta = 0;
-                if (goal.contains("weight") || goal.contains("giảm") || goal.contains("lose")) delta = -500;
-                else if (goal.contains("muscle") || goal.contains("tăng")) delta = 300;
-                else if (goal.contains("endurance") || goal.contains("bền")) delta = 200;
-
-                String g = profile.getGender().toLowerCase();
-                int floor = (g.startsWith("f") || g.contains("nữ")) ? 1200 : 1500;
-
-                BigDecimal target = tdee.add(BigDecimal.valueOf(delta));
-                return target.max(BigDecimal.valueOf(floor)).setScale(0, RoundingMode.HALF_UP);
-            }
-        }
-
-        return profile.getRecommendedCalories() != null
-                ? profile.getRecommendedCalories() : BigDecimal.valueOf(2000);
+        return com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile);
     }
 
-    /**
-     * Macro goals [protein g, carb g, fat g] — cùng tham số với
-     * ai-service/app/core/analyzer.py (ISSN): protein theo g/kg mục tiêu
-     * (giảm 2.4 / tăng cơ 2.0 / còn lại 1.6), fat 30% khi giảm cân, 25% còn lại,
-     * carb = calo còn lại. Thiếu cân nặng → fallback tỷ lệ 25/50/25 cũ.
-     */
+    /** Macro goals [protein g, carb g, fat g] — cùng nguồn NutritionTargets. */
     private BigDecimal[] computeMacroGoals(UserBodyProfile profile, BigDecimal caloriesGoal) {
-        if (profile != null && profile.getWeight() != null
-                && profile.getWeight().compareTo(BigDecimal.ZERO) > 0) {
-            String goal = profile.getGoal() != null ? profile.getGoal().toLowerCase() : "";
-            boolean isLoss = goal.contains("weight") || goal.contains("giảm") || goal.contains("lose");
-            boolean isGain = goal.contains("muscle") || goal.contains("tăng");
-
-            BigDecimal proteinPerKg = isLoss ? new BigDecimal("2.4")
-                    : isGain ? new BigDecimal("2.0") : new BigDecimal("1.6");
-            BigDecimal proteinG = profile.getWeight().multiply(proteinPerKg)
-                    .setScale(0, RoundingMode.HALF_UP);
-
-            BigDecimal fatPct = isLoss ? new BigDecimal("0.30") : new BigDecimal("0.25");
-            BigDecimal fatCal = caloriesGoal.multiply(fatPct);
-            BigDecimal fatG = fatCal.divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP);
-
-            BigDecimal carbCal = caloriesGoal
-                    .subtract(proteinG.multiply(new BigDecimal("4")))
-                    .subtract(fatCal);
-            BigDecimal carbG = carbCal.max(BigDecimal.ZERO)
-                    .divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP);
-
-            return new BigDecimal[]{proteinG, carbG, fatG};
-        }
-
-        // Fallback: tỷ lệ chung khi chưa có cân nặng
-        return new BigDecimal[]{
-                caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
-                caloriesGoal.multiply(new BigDecimal("0.50")).divide(new BigDecimal("4"), 0, RoundingMode.HALF_UP),
-                caloriesGoal.multiply(new BigDecimal("0.25")).divide(new BigDecimal("9"), 0, RoundingMode.HALF_UP),
-        };
+        var t = com.example.fitchallenge.utils.NutritionTargets.targets(profile, caloriesGoal);
+        return new BigDecimal[]{t.protein(), t.carbs(), t.fat()};
     }
 }

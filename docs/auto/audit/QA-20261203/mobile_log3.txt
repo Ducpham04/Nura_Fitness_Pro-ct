@@ -1,0 +1,11 @@
+[mobile_41_lich_tap] url=/dashboard/workout hscroll=0 apiErr=
+sets=12
+[mobile_42_cuoi_buoi] url=/dashboard/workout hscroll=0 apiErr=
+[mobile_43_sau_luu_buoi] url=/dashboard/workout hscroll=0 apiErr=
+[mobile_44_tong_quan_sau_tap] url=/dashboard hscroll=0 apiErr=
+[mobile_45_ho_so_sau_tap] url=/dashboard/profile hscroll=0 apiErr=
+[mobile_46_nhat_ky_sau_tap] url=/dashboard/logbook hscroll=0 apiErr=
+[mobile_47_can_nang_modal] url=/dashboard hscroll=0 apiErr=
+[mobile_48_tong_quan_sau_can] url=/dashboard hscroll=0 apiErr=
+[mobile_49_ho_so_sau_can] url=/dashboard/profile hscroll=0 apiErr=
+[mobile_50_thu_thach_sau_tham_gia] url=/dashboard/challenges hscroll=0 apiErr=400 POST /api/challenges/5/join

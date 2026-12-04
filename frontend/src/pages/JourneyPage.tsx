@@ -109,7 +109,7 @@ export default function JourneyPage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-lime/25 bg-lime text-right text-black px-3 py-2 shadow-[0_10px_24px_rgba(204,255,0,0.18)]">
+              <div className="rounded-2xl border border-lime/25 bg-lime text-right text-black px-3 py-2 shadow-[0_10px_24px_rgba(212,255,0,0.18)]">
                 <p className="text-[11px] font-bold text-black/65">Cấp độ</p>
                 <p className="font-grotesk text-xl font-bold">
                   {summary.level}

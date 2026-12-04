@@ -1,0 +1,68 @@
+URL http://localhost:5173/assessment
+HSCROLL 0
+APIERR 
+----
+viway
+ĐÁNH GIÁ THỂ TRẠNG
+Kết quả phân tích
+
+AI dùng các chỉ số này để cá nhân hóa kế hoạch ăn & tập của bạn.
+
+BMI — CHUẨN WHO Á ĐÔNG
+Lý tưởng: 53.5–66.2 kg
+22.5
+Bình thường
+Thiếu
+Béo phì
+Thiếu cân
+Bình thường
+Thừa cân nhẹ
+Thừa cân
+
+Cân đối theo chuẩn WHO Á Đông — duy trì thói quen hiện tại.
+
+1.427
+nghỉ ngơi
+BMR
+1.961
+tiêu hao/ngày
+TDEE
+1.961
+ăn/ngày
+MỤC TIÊU
+
+Phân bổ dinh dưỡng
+
+Duy trì cân nặng
+
+1.961
+kcal / ngày
+Protein
+104g
+21%
+Carbs
+264g
+54%
+Chất béo
+54g
+25%
+THÀNH PHẦN CƠ THỂ
+27
+% mỡ
+Khối cơ 47.4 kg
+Mỡ 17.6 kg
+NƯỚC / NGÀY
+2.1
+L
+≈ 8 ly 250ml
+Lộ trình ước tính
+
+Duy trì cân nặng — tập trung cải thiện thành phần cơ thể theo thời gian
+
+Duy trì cân nặng · Kết quả phụ thuộc vào sự đều đặn và giấc ngủ.
+
+BMR — năng lượng khi nghỉ hoàn toàn · TDEE — tổng tiêu hao theo mức vận động · % Mỡ — ước tính theo Deurenberg (BMI+tuổi) · Thang BMI theo chuẩn WHO châu Á 2004.
+
+Bắt đầu sử dụng
+
+Tiếp theo: thiết lập ngân sách & kho thực phẩm để AI lên thực đơn cá nhân hóa.

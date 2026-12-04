@@ -1,0 +1,18 @@
+OK  desktop không còn "Smart Meal"
+OK  desktop không còn "Master Data"
+OK  desktop không còn "GROQ"
+OK  desktop không còn "food_id"
+OK  desktop không còn "Daily Budget"
+OK  desktop không còn "Generate Smart Plan"
+OK  desktop không còn "bảng foods"
+OK  desktop tiêu đề modal không bị che (y=78)
+OK  desktop không tràn ngang
+OK  mobile không còn "Smart Meal"
+OK  mobile không còn "Master Data"
+OK  mobile không còn "GROQ"
+OK  mobile không còn "food_id"
+OK  mobile không còn "Daily Budget"
+OK  mobile không còn "Generate Smart Plan"
+OK  mobile không còn "bảng foods"
+OK  mobile tiêu đề modal không bị che (y=67)
+OK  mobile không tràn ngang

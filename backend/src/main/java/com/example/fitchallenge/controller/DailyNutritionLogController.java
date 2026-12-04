@@ -7,7 +7,9 @@ import com.example.fitchallenge.config.NotificationResponse;
 import com.example.fitchallenge.exception.QuotaExceededException;
 import com.example.fitchallenge.repository.DailyNutritionLogRepository;
 import com.example.fitchallenge.repository.User.UserRepository;
+import com.example.fitchallenge.nutrition.QuickMealPresets;
 import com.example.fitchallenge.service.LogLimitService;
+import com.example.fitchallenge.service.ManualNutritionLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -29,6 +31,94 @@ public class DailyNutritionLogController {
     private final UserRepository userRepository;
     private final AuthenticatedUserIdResolver authUser;
     private final LogLimitService logLimitService;
+    private final ManualNutritionLogService manualNutritionLogService;
+
+    /**
+     * QA-20: danh sách món Việt/đồ uống thường gặp để ghi nhanh khi không có AI.
+     * Số liệu là ước tính (verified=false), UI phải ghi "ước tính".
+     */
+    @GetMapping("/presets")
+    public ResponseEntity<Map<String, Object>> getPresets() {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("verified", false);
+        body.put("dataSource", QuickMealPresets.DATA_SOURCE);
+        body.put("items", QuickMealPresets.all().stream().map(QuickMealPresets.Preset::toMap).toList());
+        return ResponseEntity.ok(body);
+    }
+
+    /**
+     * QA-20: ghi bữa ăn không cần AI. Body: {@code presetCode} (+ {@code servings}) hoặc
+     * {@code mealName} + {@code calories} (+ {@code protein}/{@code carbs}/{@code fat} tuỳ chọn);
+     * {@code mealType} BREAKFAST/LUNCH/DINNER/SNACK/OTHER; {@code date} yyyy-MM-dd (ghi bù ≤ 7 ngày).
+     * Sai dữ liệu → 400 (không mất lượt), hết lượt ghi trong ngày → 429. Không trừ credit AI.
+     */
+    @PostMapping("/manual")
+    public ResponseEntity<Map<String, Object>> logManual(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @RequestBody Map<String, Object> request) {
+        Long userId = authUser.resolve(headerUserId);
+        DailyNutritionLog saved = manualNutritionLogService.log(userId, request);
+
+        Map<String, Object> log = new LinkedHashMap<>();
+        log.put("id", saved.getId());
+        log.put("date", saved.getTrackingDate().toString());
+        log.put("mealName", saved.getMealName());
+        log.put("mealType", saved.getMealType());
+        log.put("calories", saved.getCalories());
+        log.put("protein", saved.getProtein());
+        log.put("carbs", saved.getCarbs());
+        log.put("fat", saved.getFat());
+        log.put("source", saved.getSource());
+
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("message", "Đã ghi bữa ăn");
+        body.put("log", log);
+        return ResponseEntity.status(201).body(body);
+    }
+
+    /**
+     * QA-23: xem lại các bữa đã ghi theo ngày (mọi nguồn), mới nhất trước, kèm tổng kcal/macro từng
+     * ngày. {@code from}/{@code to} yyyy-MM-dd, tối đa 31 ngày; bỏ trống → 6 ngày trước tới ngày mai theo giờ máy chủ
+     * (DATA-10: bữa sáng giờ VN có thể nằm ở ngày mai). Bữa PLAN (tick thực đơn) cũng được liệt kê.
+     * Chỉ đọc dữ liệu của người đăng nhập (userId từ JWT).
+     */
+    @GetMapping("/entries")
+    public ResponseEntity<Map<String, Object>> getEntries(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        Long userId = authUser.resolve(headerUserId);
+        return ResponseEntity.ok(manualNutritionLogService.listEntries(userId, from, to));
+    }
+
+    /** QA-23 / U3: sửa bữa ghi tay của chính mình (400 nếu sai dữ liệu/không phải bữa ghi tay, 404 nếu không có). */
+    @PutMapping("/manual/{logId}")
+    public ResponseEntity<Map<String, Object>> updateManual(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @PathVariable Long logId,
+            @RequestBody Map<String, Object> request) {
+        Long userId = authUser.resolve(headerUserId);
+        DailyNutritionLog saved = manualNutritionLogService.update(userId, logId, request);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("message", "Đã sửa bữa ăn");
+        body.put("log", ManualNutritionLogService.toEntryMap(saved));
+        return ResponseEntity.ok(body);
+    }
+
+    /** QA-20 / U3: xoá bữa ghi tay của chính mình (404 nếu không có hoặc không phải của mình). */
+    @DeleteMapping("/manual/{logId}")
+    public ResponseEntity<Map<String, Object>> deleteManual(
+            @RequestHeader(value = "userId", required = false) Long headerUserId,
+            @PathVariable Long logId) {
+        Long userId = authUser.resolve(headerUserId);
+        manualNutritionLogService.delete(userId, logId);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("success", true);
+        body.put("message", "Đã xoá bữa ăn");
+        return ResponseEntity.ok(body);
+    }
 
     @PostMapping("/log")
     public ResponseEntity<NotificationResponse> logMeal(
@@ -56,6 +146,7 @@ public class DailyNutritionLogController {
                 .carbs(new BigDecimal(request.getOrDefault("carbs", 0).toString()))
                 .fat(new BigDecimal(request.getOrDefault("fat", 0).toString()))
                 .cost(((Number) request.getOrDefault("cost", 0)).intValue())
+                .source(ManualNutritionLogService.SOURCE_AI_SCAN)
                 .build();
 
         logRepository.save(log);

@@ -1,0 +1,20 @@
+OK   mobile lịch tập: không còn chữ tiếng Anh (độ khó/nhóm cơ/Recovery)
+OK   mobile lịch tập: nhãn độ khó tiếng Việt (Dễ/Vừa/Khó)
+OK   mobile tiêu đề không bị cắt — {"text":"Kế hoạch tập cá nhân hóa","clipped":false,"right":357,"vw":390}
+OK   mobile có ô "Kcal dự kiến", không còn "Kcal hôm nay"
+OK   mobile thẻ "Hôm nay" có Kcal đốt (0, chưa tập) / mục tiêu buổi hôm nay — 0/ 56
+OK   mobile lịch tập: không tràn ngang
+OK   mobile ngày khác: không còn chữ tiếng Anh
+INFO mobile ngày khác: Kcal dự kiến của ngày đang xem = 44, thẻ Hôm nay = 0/ 56
+OK   mobile ngày khác: thẻ "Hôm nay" giữ nguyên số kcal đốt / mục tiêu — 0/ 56 → 0/ 56
+OK   mobile ngày khác: không tràn ngang
+OK   desktop lịch tập: không còn chữ tiếng Anh (độ khó/nhóm cơ/Recovery)
+OK   desktop lịch tập: nhãn độ khó tiếng Việt (Dễ/Vừa/Khó)
+OK   desktop tiêu đề không bị cắt — {"text":"Kế hoạch tập cá nhân hóa","clipped":false,"right":848.671875,"vw":1440}
+OK   desktop có ô "Kcal dự kiến", không còn "Kcal hôm nay"
+OK   desktop thẻ "Hôm nay" có Kcal đốt (0, chưa tập) / mục tiêu buổi hôm nay — 0/ 56
+OK   desktop lịch tập: không tràn ngang
+OK   desktop ngày khác: không còn chữ tiếng Anh
+INFO desktop ngày khác: Kcal dự kiến của ngày đang xem = 44, thẻ Hôm nay = 0/ 56
+OK   desktop ngày khác: thẻ "Hôm nay" giữ nguyên số kcal đốt / mục tiêu — 0/ 56 → 0/ 56
+OK   desktop ngày khác: không tràn ngang

@@ -1,0 +1,47 @@
+URL http://localhost:5173/dashboard/coach
+HSCROLL 0
+APIERR 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+
+TRỢ LÝ CÁ NHÂN
+
+AI Coach
+TRỰC TUYẾN
+
+Chào Trần Thị QA, mình là huấn luyện viên AI của bạn. Mục tiêu hiện tại của bạn là Weight Loss. Bạn muốn mình tư vấn gì hôm nay — bài tập, dinh dưỡng hay điều chỉnh kế hoạch?
+
+20:38
+Gợi ý bài tập cho mục tiêu Weight Loss
+Điều chỉnh thực đơn hôm nay
+Phân tích tiến độ tuần này
+Bài tập nhanh 20 phút
+Chỉ số của bạn
+⚡
+25
+lượt
+CẤP ĐỘ
+1
+CHUỖI NGÀY
+0
+KCAL ĐỐT
+0
+PHỤC HỒI
+Sẵn sàng
+MỤC TIÊU
+Weight Loss
+Việc cần làm
+
+Chưa có buổi tập cho hôm nay. Tạo kế hoạch để bắt đầu hành trình của bạn.
+
+TẠO KẾ HOẠCH
+💬
+Góp ý

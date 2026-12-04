@@ -1,0 +1,26 @@
+OK   mobile người mới: API streak 0, tổng 0 — {"id":8,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":0,"totalActiveDays":0}
+OK   mobile người mới: Hồ sơ 0 / 0
+OK   mobile Hồ sơ ghi rõ EXP từ thử thách
+OK   mobile Hồ sơ không tràn ngang
+OK   mobile ghi bữa 200/201 — 201
+OK   mobile sau ghi bữa: API streak 1, tổng 1 — {"id":8,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":1,"totalActiveDays":1}
+OK   mobile sau ghi bữa: Hồ sơ 1 / 1
+OK   mobile buổi tập lưu COMPLETED trong DB — 4 dòng
+OK   mobile tập + ghi bữa cùng ngày: vẫn streak 1, tổng 1 — {"id":8,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":1,"totalActiveDays":1}
+OK   mobile hôm nay + hôm qua + 3 ngày trước: streak 2, tổng 3 (bữa 0 kcal không tính) — {"id":8,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":2,"totalActiveDays":3}
+OK   mobile Hồ sơ 2 / 3
+OK   mobile Tổng quan "Chuỗi duy trì 2 ngày"
+OK   mobile API lỗi: Hồ sơ hiện "—"
+OK   desktop người mới: API streak 0, tổng 0 — {"id":9,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":0,"totalActiveDays":0}
+OK   desktop người mới: Hồ sơ 0 / 0
+OK   desktop Hồ sơ ghi rõ EXP từ thử thách
+OK   desktop Hồ sơ không tràn ngang
+OK   desktop ghi bữa 200/201 — 201
+OK   desktop sau ghi bữa: API streak 1, tổng 1 — {"id":9,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":1,"totalActiveDays":1}
+OK   desktop sau ghi bữa: Hồ sơ 1 / 1
+OK   desktop buổi tập lưu COMPLETED trong DB — 4 dòng
+OK   desktop tập + ghi bữa cùng ngày: vẫn streak 1, tổng 1 — {"id":9,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":1,"totalActiveDays":1}
+OK   desktop hôm nay + hôm qua + 3 ngày trước: streak 2, tổng 3 (bữa 0 kcal không tính) — {"id":9,"fullName":"Người Thử Gym","avatarUrl":null,"level":1,"currentExp":0,"nextLevelExp":100,"streakDays":2,"totalActiveDays":3}
+OK   desktop Hồ sơ 2 / 3
+OK   desktop Tổng quan "Chuỗi duy trì 2 ngày"
+OK   desktop API lỗi: Hồ sơ hiện "—"

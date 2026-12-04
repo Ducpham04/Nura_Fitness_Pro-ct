@@ -12,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Comparator;
@@ -30,6 +29,7 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     private final UserRepository userRepository;
     private final UserChallengeRepository userChallengeRepository;
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
+    private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
 
     @Override
     public List<LeaderboardDTO.LeaderboardEntryDTO> getGlobalLeaderboard(
@@ -131,47 +131,11 @@ public class LeaderboardServiceImpl implements LeaderboardService {
     }
 
     /**
-     * Tính currentStreak cho user
-     * Logic tương tự như trong UserServiceImpl
+     * Chuỗi duy trì của user — cùng nguồn với Hồ sơ/Tổng quan: ngày hoạt động liên tiếp (giờ VN) có tập
+     * COMPLETED, bữa ghi hoặc thử thách hoàn thành, đếm theo ngày duy nhất (QA-25, DATA-12).
      */
     private int calculateCurrentStreak(Long userId) {
-        List<UserChallenge> challenges = userChallengeRepository.findAll().stream()
-                .filter(uc -> uc.getUser().getId().equals(userId) && uc.getStatus() == UserChallenge.UserChallengeStatus.SUCCESS)
-                .filter(uc -> uc.getCompletedAt() != null)
-                .sorted((a, b) -> b.getCompletedAt().compareTo(a.getCompletedAt()))
-                .collect(Collectors.toList());
-
-        if (challenges.isEmpty()) {
-            return 0;
-        }
-
-        int streak = 0;
-        LocalDate lastDate = null;
-        LocalDate today = LocalDate.now();
-
-        for (UserChallenge challenge : challenges) {
-            LocalDate completedDate = challenge.getCompletedAt().toLocalDate();
-
-            if (lastDate == null) {
-                // Ngày đầu tiên
-                if (completedDate.equals(today) || completedDate.equals(today.minusDays(1))) {
-                    streak = 1;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            } else {
-                // Kiểm tra ngày liên tiếp
-                if (completedDate.equals(lastDate.minusDays(1))) {
-                    streak++;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            }
-        }
-
-        return streak;
+        return activityDaysService.summarize(userId).currentStreak();
     }
 
     /**

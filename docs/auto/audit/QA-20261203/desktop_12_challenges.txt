@@ -1,0 +1,131 @@
+URL http://localhost:5173/dashboard/challenges
+HSCROLL 0
+APIERR 
+----
+viway
+HÔM NAY
+TẬP
+DINH DƯỠNG
+AI COACH
+TÔI
+TRẦN THỊ QA
+MÃ NGƯỜI DÙNG: 5
+T
+
+ĐẤU TRƯỜNG
+
+THỬ THÁCH
+
+Thi đua cùng cộng đồng — chứng minh phong độ, giành phần thưởng.
+
+0
+điểm ví
+Đổi thưởng
+0
+ĐANG THAM GIA
+0
+ĐÃ HOÀN THÀNH
+0
+ĐIỂM CÓ THỂ GIÀNH
+NỔI BẬT
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+TRUNG CẤP
+21 ngày
+50 BURPEE MỖI NGÀY
+
+Thử thách 21 ngày: mỗi ngày 50 burpee. Đốt mỡ toàn thân, tăng thể lực vượt trội.
+
+1000 điểm
+Tham gia
+Tất cả
+Đang diễn ra
+Đã tham gia
+Sắp tới
+Mọi cấp độ
+Người mới
+Trung cấp
+Nâng cao
+Trung cấp
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+100 HÍT ĐẤT
+
+Hoàn thành 100 lần hít đất đúng form trong một buổi. Rèn sức mạnh thân trên và cơ lõi.
+
+500 điểm
+7 ngày
+Trung cấp
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+THỬ THÁCH PLANK 30 NGÀY
+
+Mỗi ngày giữ plank, tăng dần thời gian. Sau 30 ngày chinh phục mốc 5 phút.
+
+800 điểm
+30 ngày
+Trung cấp
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+200 SQUAT TỐC ĐỘ
+
+Hoàn thành 200 squat đúng form trong dưới 12 phút. Bùng nổ sức mạnh thân dưới.
+
+750 điểm
+14 ngày
+Trung cấp
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+CHẠY BỘ 5KM
+
+Hoàn thành quãng đường 5km. Phù hợp người mới bắt đầu rèn sức bền tim mạch.
+
+600 điểm
+7 ngày
+Trung cấp
+06
+NGÀY
+22
+GIỜ
+20
+PHÚT
+26
+GIÂY
+50 BURPEE MỖI NGÀY
+
+Thử thách 21 ngày: mỗi ngày 50 burpee. Đốt mỡ toàn thân, tăng thể lực vượt trội.
+
+1000 điểm
+21 ngày
+💬
+Góp ý

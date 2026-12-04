@@ -62,7 +62,8 @@ export function useAuth(): UseAuthReturn {
   }, []);
 
   const login = useCallback(async (credentials: LoginRequest): Promise<boolean> => {
-    setIsLoading(true);
+    // Không bật isLoading ở đây: App.tsx thay cả cây bằng spinner khi isLoading,
+    // làm AuthModal bị unmount và mất thông báo lỗi (QA-01). Form tự có trạng thái "đang gửi".
     setError(null);
     try {
       const success = await authService.login(credentials);
@@ -73,16 +74,15 @@ export function useAuth(): UseAuthReturn {
       }
       return false;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'An error occurred';
+      const msg = err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
       setError(msg);
       throw new Error(msg); // ném tiếp để trang Login hiển thị đúng message
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   const loginWithGoogle = useCallback(async (idToken: string): Promise<boolean> => {
-    setIsLoading(true);
+    // Không bật isLoading ở đây: App.tsx thay cả cây bằng spinner khi isLoading,
+    // làm AuthModal bị unmount và mất thông báo lỗi (QA-01). Form tự có trạng thái "đang gửi".
     setError(null);
     try {
       const success = await authService.loginWithGoogle(idToken);
@@ -93,16 +93,15 @@ export function useAuth(): UseAuthReturn {
       }
       return false;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'An error occurred';
+      const msg = err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
       setError(msg);
       throw new Error(msg); // ném tiếp để trang Login hiển thị đúng message
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   const register = useCallback(async (data: RegisterRequest): Promise<boolean> => {
-    setIsLoading(true);
+    // Không bật isLoading ở đây: App.tsx thay cả cây bằng spinner khi isLoading,
+    // làm AuthModal bị unmount và mất thông báo lỗi (QA-01). Form tự có trạng thái "đang gửi".
     setError(null);
     try {
       const success = await authService.register(data);
@@ -111,24 +110,21 @@ export function useAuth(): UseAuthReturn {
         setUser(user);
         return true;
       }
-      setError('Registration failed. Please try again.');
+      setError('Đăng ký thất bại. Vui lòng thử lại.');
       return false;
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'An error occurred';
+      const msg = err instanceof Error ? err.message : 'Đã có lỗi xảy ra. Vui lòng thử lại.';
       setError(msg);
       throw new Error(msg); // ném tiếp để trang Register hiển thị đúng message
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   const logout = useCallback(async (): Promise<void> => {
-    setIsLoading(true);
+    // Không bật isLoading: spinner toàn trang chỉ dùng lúc kiểm tra phiên ban đầu (QA-01).
     try {
       await authService.logout();
     } finally {
       setUser(null);
-      setIsLoading(false);
     }
   }, []);
 

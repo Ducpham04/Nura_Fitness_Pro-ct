@@ -1,0 +1,46 @@
+OK   mobile có nút "Xoá vĩnh viễn" cạnh "Vô hiệu hoá"
+OK   mobile bước 1 nêu không hoàn tác được + thanh toán ẩn danh
+OK   mobile không tràn ngang (bước 1)
+OK   mobile nút trong modal cao ≥ 44px (bước 1)
+OK   mobile Esc đóng modal
+OK   mobile "Giữ tài khoản" đóng modal
+OK   mobile bước 2: ô xác nhận được focus
+OK   mobile bước 2: nút đỏ tắt khi chưa gõ
+OK   mobile gõ sai → nút đỏ vẫn tắt
+OK   mobile gõ email (khác hoa thường) → nút bật
+OK   mobile gõ "xóa" → nút bật
+OK   mobile gõ "XOÀ" (máy chủ không nhận) → nút tắt
+OK   mobile Tab không thoát khỏi modal
+OK   mobile 400 → hiện message của máy chủ
+OK   mobile mất mạng → câu tiếng Việt — Chưa xoá được tài khoản do lỗi mạng hoặc máy chủ. Hãy thử lại sau.
+OK   mobile vẫn ở trang Hồ sơ sau lỗi
+OK   mobile không tràn ngang (bước 2)
+OK   mobile POST /erase → 200 — 200
+OK   mobile về Landing + toast "Đã xoá vĩnh viễn tài khoản"
+OK   mobile không bật modal đăng nhập đè toast — POST /api/auth/logout 401
+OK   mobile localStorage không còn token/user/avatar/chat — viway-theme
+OK   mobile tải lại /dashboard/profile → không còn đăng nhập — http://localhost:5173/
+OK   mobile đăng nhập lại bằng email/mật khẩu cũ bị từ chối — 401
+OK   desktop có nút "Xoá vĩnh viễn" cạnh "Vô hiệu hoá"
+OK   desktop bước 1 nêu không hoàn tác được + thanh toán ẩn danh
+OK   desktop không tràn ngang (bước 1)
+OK   desktop nút trong modal cao ≥ 44px (bước 1)
+OK   desktop Esc đóng modal
+OK   desktop "Giữ tài khoản" đóng modal
+OK   desktop bước 2: ô xác nhận được focus
+OK   desktop bước 2: nút đỏ tắt khi chưa gõ
+OK   desktop gõ sai → nút đỏ vẫn tắt
+OK   desktop gõ email (khác hoa thường) → nút bật
+OK   desktop gõ "xóa" → nút bật
+OK   desktop gõ "XOÀ" (máy chủ không nhận) → nút tắt
+OK   desktop Tab không thoát khỏi modal
+OK   desktop 400 → hiện message của máy chủ
+OK   desktop mất mạng → câu tiếng Việt — Chưa xoá được tài khoản do lỗi mạng hoặc máy chủ. Hãy thử lại sau.
+OK   desktop vẫn ở trang Hồ sơ sau lỗi
+OK   desktop không tràn ngang (bước 2)
+OK   desktop POST /erase → 200 — 200
+OK   desktop về Landing + toast "Đã xoá vĩnh viễn tài khoản"
+OK   desktop không bật modal đăng nhập đè toast — POST /api/auth/logout 401
+OK   desktop localStorage không còn token/user/avatar/chat — viway-theme
+OK   desktop tải lại /dashboard/profile → không còn đăng nhập — http://localhost:5173/
+OK   desktop đăng nhập lại bằng email/mật khẩu cũ bị từ chối — 401

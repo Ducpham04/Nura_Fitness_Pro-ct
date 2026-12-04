@@ -1,0 +1,8 @@
+FAIL mobile chưa ghi tay: hero Kcal = 500/1.800 (chỉ bữa tick) — 500/1800
+OK   mobile ghi tay Phở bò 480 kcal qua API — 201
+OK   mobile (TRƯỚC) hero Kcal sau ghi tay — 500/1800
+FAIL desktop chưa ghi tay: hero Kcal = 500/1.800 (chỉ bữa tick) — 500/1800
+OK   desktop ghi tay Phở bò 480 kcal qua API — 201
+OK   desktop (TRƯỚC) hero Kcal sau ghi tay — 500/1800
+
+4/6 OK

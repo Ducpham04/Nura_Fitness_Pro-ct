@@ -59,6 +59,7 @@ public class UserServiceImpl implements UserService {
     private final TrainingPlanDetailRepository trainingPlanDetailRepository;
     private final UserBodyProfileRepository userBodyProfileRepository;
     private final DailyTrainingLogRepository dailyTrainingLogRepository;
+    private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
     @Override
     public JwtResponse register(RegisterRequestAdmin registerRequestAdmin) {
         // 1. Validate input
@@ -147,6 +148,8 @@ public class UserServiceImpl implements UserService {
         String fullName = registerRequestCustomer.getFullName() != null ? registerRequestCustomer.getFullName().trim() : "New User";
 
         newUser.setFullName(fullName);
+        // username là tên hiển thị (bảng xếp hạng, thử thách), KHÔNG duy nhất từ V25:
+        // hai người trùng họ tên (rất phổ biến với tên Việt) vẫn đăng ký được. Định danh là email.
         newUser.setUserName(fullName);
         newUser.setEmail(email);
         newUser.setPassword(passwordEncoder.encode(registerRequestCustomer.getPassword()));
@@ -179,8 +182,19 @@ public class UserServiceImpl implements UserService {
 
             return new JwtResponse(token, refreshToken, userInfo);
 
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Hai request đăng ký cùng email chạy song song: lần kiểm tra existsByEmail ở trên đều qua,
+            // ràng buộc UNIQUE(email) chặn ở DB → trả 409 với câu rõ ràng thay vì 500.
+            log.warn("Đăng ký vi phạm ràng buộc DB: {}", e.getMostSpecificCause().getMessage());
+            if (userRepository.existsByEmail(email)) {
+                throw new DuplicateResourceException("Email này đã được đăng ký!");
+            }
+            // Ràng buộc khác (vd. trùng referral_code): để GlobalExceptionHandler trả 409 như trước.
+            throw e;
         } catch (Exception e) {
-            throw new RuntimeException("Lỗi lưu dữ liệu: " + e.getMessage());
+            // Không đưa thông điệp SQL/exception nội bộ ra cho người dùng.
+            log.error("Đăng ký thất bại", e);
+            throw new RuntimeException("Không lưu được tài khoản, vui lòng thử lại.", e);
         }
     }
 
@@ -357,7 +371,7 @@ public class UserServiceImpl implements UserService {
                     ? g.name().trim()
                     : email.split("@")[0];
             newUser.setFullName(fullName);
-            // userName có ràng buộc UNIQUE — dùng email để chắc chắn không đụng giữa các user trùng tên
+            // userName là tên hiển thị (không còn UNIQUE từ V25); user Google giữ cách cũ là dùng email
             newUser.setUserName(email);
             newUser.setEmail(email);
             // User Google không có mật khẩu — set chuỗi ngẫu nhiên đã mã hoá (không ai login local bằng nó được)
@@ -499,7 +513,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        // Tính currentStreak (số ngày liên tục hoàn thành challenge)
+        // Tính currentStreak (số ngày hoạt động liên tiếp: tập, ghi bữa, thử thách)
         int currentStreak = calculateCurrentStreak(userId);
 
         // Format joinDate
@@ -552,45 +566,12 @@ public class UserServiceImpl implements UserService {
                 .build();
     }
 
+    /**
+     * Chuỗi duy trì = số ngày hoạt động liên tiếp (giờ VN) — ngày có buổi tập COMPLETED, bữa ghi hoặc
+     * thử thách hoàn thành, đếm theo ngày duy nhất (QA-25, DATA-12). Trước đây chỉ tính thử thách.
+     */
     private int calculateCurrentStreak(Long userId) {
-        List<UserChallenge> challenges = userChallengeRepository.findAll()
-                .stream()
-                .filter(uc -> uc.getUser().getId().equals(userId) && uc.getStatus() == UserChallenge.UserChallengeStatus.SUCCESS)
-                .filter(uc -> uc.getCompletedAt() != null)
-                .sorted((a, b) -> b.getCompletedAt().compareTo(a.getCompletedAt()))
-                .collect(Collectors.toList());
-
-        if (challenges.isEmpty()) {
-            return 0;
-        }
-
-        int streak = 0;
-        LocalDate lastDate = null;
-        LocalDate today = LocalDate.now();
-
-        for (UserChallenge challenge : challenges) {
-            LocalDate completedDate = challenge.getCompletedAt().toLocalDate();
-
-            if (lastDate == null) {
-                // Ngày đầu tiên
-                if (completedDate.equals(today) || completedDate.equals(today.minusDays(1))) {
-                    streak = 1;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            } else {
-                // Kiểm tra ngày liên tiếp
-                if (completedDate.equals(lastDate.minusDays(1))) {
-                    streak++;
-                    lastDate = completedDate;
-                } else {
-                    break;
-                }
-            }
-        }
-
-        return streak;
+        return activityDaysService.summarize(userId).currentStreak();
     }
 
     private UserStatsDTO buildUserStatsDTO(Long userId, User user) {
@@ -708,10 +689,11 @@ public class UserServiceImpl implements UserService {
         // Lấy UserBodyProfile (Single Source of Truth)
         UserBodyProfile bodyInfo = userBodyProfileRepository.findByUser_Id(userId).orElse(null);
 
-        // Lấy dailyCalories từ UserBodyProfile (recommendedCalories) hoặc active PersonalizedNutritionPlan
+        // dailyCalories = mục tiêu calo dùng chung với Tổng quan/thực đơn (NutritionTargets,
+        // DATA-01) — không lấy TDEE thô recommendedCalories. Chưa có hồ sơ → kế hoạch đang dùng.
         Integer dailyCalories = null;
-        if (bodyInfo != null && bodyInfo.getRecommendedCalories() != null) {
-            dailyCalories = bodyInfo.getRecommendedCalories().intValue();
+        if (com.example.fitchallenge.utils.NutritionTargets.hasRealGoal(bodyInfo)) {
+            dailyCalories = com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(bodyInfo).intValue();
         } else {
             dailyCalories = userRepository.findById(userId)
                     .flatMap(personalizedNutritionPlanRepository::findActivePlanByUser)

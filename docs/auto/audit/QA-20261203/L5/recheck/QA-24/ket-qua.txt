@@ -1,0 +1,26 @@
+OK   mobile Tập: danh sách bài có tên Việt — Đẩy vai Arnold tạ đơn | Nâng tạ đơn sang ngang | Kéo tạ đơn qua đầu | Kéo tạ đơn nằm sấp ghế dốc | Kéo tạ đơn
+OK   mobile Tập: không còn tên bài tiếng Anh
+OK   mobile Tập: không còn nhãn "Strength"
+OK   mobile Tập: có nhãn "Sức mạnh"/"Cardio"/"Linh hoạt"
+OK   mobile Tập: không tràn ngang
+OK   mobile màn đang tập: tên bài tiếng Việt — Đẩy vai Arnold tạ đơn | Nâng tạ đơn sang ngang
+OK   mobile màn đang tập: không có "Strength"
+OK   mobile bài 1 đã lưu (POST 200) — [200]
+OK   mobile Nhật ký: tên bài tiếng Việt — Đẩy vai Arnold tạ đơn
+OK   mobile Nhật ký: không có tên bài tiếng Anh
+OK   mobile Nhật ký: nhãn loại bài tiếng Việt, không "strength"
+OK   mobile Nhật ký: không tràn ngang
+OK   mobile Nhật ký sau tải lại vẫn tên Việt
+OK   desktop Tập: danh sách bài có tên Việt — Đẩy vai Arnold tạ đơn | Nâng tạ đơn sang ngang | Kéo tạ đơn qua đầu | Kéo tạ đơn nằm sấp ghế dốc | Kéo tạ đơn
+OK   desktop Tập: không còn tên bài tiếng Anh
+OK   desktop Tập: không còn nhãn "Strength"
+OK   desktop Tập: có nhãn "Sức mạnh"/"Cardio"/"Linh hoạt"
+OK   desktop Tập: không tràn ngang
+OK   desktop màn đang tập: tên bài tiếng Việt — Đẩy vai Arnold tạ đơn | Nâng tạ đơn sang ngang
+OK   desktop màn đang tập: không có "Strength"
+OK   desktop bài 1 đã lưu (POST 200) — [200]
+OK   desktop Nhật ký: tên bài tiếng Việt — Đẩy vai Arnold tạ đơn
+OK   desktop Nhật ký: không có tên bài tiếng Anh
+OK   desktop Nhật ký: nhãn loại bài tiếng Việt, không "strength"
+OK   desktop Nhật ký: không tràn ngang
+OK   desktop Nhật ký sau tải lại vẫn tên Việt

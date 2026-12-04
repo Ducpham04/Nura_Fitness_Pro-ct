@@ -86,7 +86,8 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse scanFoodImage(MultipartFile image, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.SCAN_IMAGE);
+        // QA-08: chỉ kiểm tra lượt trước khi gọi AI, trừ lượt khi AI trả kết quả thành công
+        aiUsageService.ensureQuota(userId, AiCreditCost.SCAN_IMAGE);
         log.info("Scanning food image for user: {}", userId);
         try {
             String endpoint = aiServiceUrl + "/track-food";
@@ -96,8 +97,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             
             // Get user target calories if possible
             UserBodyProfile profile = bodyProfileRepository.findByUser_Id(userId).orElse(null);
-            if (profile != null && profile.getRecommendedCalories() != null) {
-                body.add("user_daily_target", profile.getRecommendedCalories().intValue());
+            // Mục tiêu calo dùng chung với Tổng quan (NutritionTargets, DATA-01), không phải TDEE thô
+            if (com.example.fitchallenge.utils.NutritionTargets.hasRealGoal(profile)) {
+                body.add("user_daily_target",
+                        com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile).intValue());
             }
 
             HttpHeaders headers = new HttpHeaders();
@@ -105,6 +108,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, requestEntity, Map.class);
+            if (response.getBody() == null) {
+                return new NotificationResponse(false, "Empty response from AI service");
+            }
+            aiUsageService.consume(userId, AiCreditCost.SCAN_IMAGE);
             return new NotificationResponse(true, "Food image scanned successfully", response.getBody());
         } catch (Exception e) {
             log.error("Error scanning food image", e);
@@ -114,7 +121,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse scanInventoryImage(MultipartFile image, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.SCAN_IMAGE);
+        aiUsageService.ensureQuota(userId, AiCreditCost.SCAN_IMAGE);   // QA-08: trừ khi thành công
         log.info("Scanning inventory image for user: {}", userId);
         try {
             // Using same vision model but with context
@@ -129,6 +136,10 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             HttpEntity<MultiValueMap<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, requestEntity, Map.class);
+            if (response.getBody() == null) {
+                return new NotificationResponse(false, "Empty response from AI service");
+            }
+            aiUsageService.consume(userId, AiCreditCost.SCAN_IMAGE);
             return new NotificationResponse(true, "Inventory scanned successfully", response.getBody());
         } catch (Exception e) {
             log.error("Error scanning inventory image", e);
@@ -203,8 +214,9 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             Map<String, Object> aiPayload = new LinkedHashMap<>();
             aiPayload.put("days", days);
             aiPayload.put("budget_per_day", dailyBudget);
+            // DATA-01: AI định lượng khẩu phần theo đúng mục tiêu Tổng quan (TDEE ± mục tiêu, có sàn)
             aiPayload.put("target_calories_daily",
-                    profile.getRecommendedCalories() != null ? profile.getRecommendedCalories().intValue() : 2000);
+                    com.example.fitchallenge.utils.NutritionTargets.caloriesGoal(profile).intValue());
             aiPayload.put("inventory", inventoryTags);
             List<String> negative = new ArrayList<>(prefs);
             negative.addAll(safety.getAvoidKeywords());
@@ -258,6 +270,9 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         if (rawGoal.contains("weight") || rawGoal.contains("giảm") || rawGoal.contains("lose")) goal = "weight_loss";
         else if (rawGoal.contains("muscle") || rawGoal.contains("tăng")) goal = "muscle_gain";
         else if (rawGoal.contains("endurance") || rawGoal.contains("bền")) goal = "endurance";
+        // STD-01 (H1): nhóm cần thận trọng chỉ giữ cân — không gửi "weight_loss" cho LLM.
+        boolean medicalCaution = com.example.fitchallenge.utils.NutritionTargets.needsMedicalCaution(profile);
+        if (medicalCaution) goal = "maintenance";
 
         String gender = "male";
         if (profile.getGender() != null) {
@@ -289,6 +304,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         userProfile.put("age", profile.getAge());
         userProfile.put("gender", gender);
         userProfile.put("goal", goal);
+        userProfile.put("medical_caution", medicalCaution);
         userProfile.put("fitness_level", fitnessLevel);
         userProfile.put("activity_level", activityLevel);
         userProfile.put("budget_per_day", dailyBudget);
@@ -412,7 +428,13 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     public NotificationResponse generateWorkoutPlan(Map<String, Object> request, Long userId) {
         // Chỉ kiểm tra quota trước (fail-fast). Trừ credit SAU khi AI sinh plan thành công
         // để tránh đốt credit oan khi AI service lỗi (vd 422). Xem luồng hybrid làm chuẩn.
-        aiUsageService.ensureQuota(userId, AiCreditCost.PLAN_GENERATE);
+        // GYM-01: hết lượt AI thì vẫn dựng được lịch cơ bản (không dùng AI, không trừ lượt)
+        boolean outOfAiCredit = false;
+        try {
+            aiUsageService.ensureQuota(userId, AiCreditCost.PLAN_GENERATE);
+        } catch (com.example.fitchallenge.exception.QuotaExceededException qe) {
+            outOfAiCredit = true;
+        }
         log.info("Generating intelligent workout plan for user: {}", userId);
         try {
             UserBodyProfile profile = bodyProfileRepository.findByUser_Id(userId).orElse(null);
@@ -565,20 +587,32 @@ public class AIGatewayServiceImpl implements AIGatewayService {
             aiRequest.put("user_profile", userProfile);
 
             Map<String, Object> programTemplate;
+            // GYM-01: AI không gọi được / trả kết quả hỏng → dựng lịch cơ bản theo quy tắc
+            // (cùng đơn tập + cùng danh sách bài đã lọc an toàn), không trừ lượt AI.
+            boolean ruleBasedFallback = false;
             try {
+                if (outOfAiCredit) {
+                    throw new IllegalStateException("AI credit exhausted — skip AI call");
+                }
                 String endpoint = aiServiceUrl + "/workout-plan";
                 ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, aiRequest, Map.class);
                 aiTokenLogService.record(userId, "workout", response.getHeaders());
                 programTemplate = response.getBody();
+                if (programTemplate == null || programTemplate.isEmpty()) {
+                    throw new IllegalStateException("AI workout template response is empty");
+                }
+                validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
             } catch (Exception ex) {
-                log.error("AI Workout Template Service error. Error: {}", ex.getMessage());
-                throw new RuntimeException("AI Workout Template Service Failed: " + ex.getMessage(), ex);
+                log.warn("AI workout template unavailable, using rule-based plan. Error: {}", ex.getMessage());
+                programTemplate = com.example.fitchallenge.workout.RuleBasedWorkoutTemplate.build(
+                        safeExercises,
+                        rx,
+                        resolvedGoal,
+                        durationMinutes,
+                        Objects.toString(request.getOrDefault("intensity", "moderate"), "moderate"));
+                validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
+                ruleBasedFallback = true;
             }
-            if (programTemplate == null || programTemplate.isEmpty()) {
-                throw new IllegalStateException("AI workout template response is empty");
-            }
-
-            validateProgramTemplateOrThrow(programTemplate, safeExercises, rx.getWeeklyPattern());
 
             // Ép lịch tuần theo ĐƠN TẬP backend — AI chỉ được quyết pool bài, KHÔNG
             // được tự giảm/đổi số buổi (fix: user chọn 6 buổi nhưng AI trả về 3).
@@ -616,7 +650,14 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                                 + "tập với cường độ cao. Kế hoạch này chỉ mang tính tham khảo, không thay thế tư vấn y tế.");
             }
 
+            aiResponse.put("ruleBased", ruleBasedFallback);
+
             saveWorkoutPlan(userId, aiResponse, programTemplate, profile, totalWeeks, programId, totalProgramDays, rx.getDaysPerWeek());
+            if (ruleBasedFallback) {
+                // Lịch cơ bản không dùng AI → không trừ lượt
+                return new NotificationResponse(true,
+                        "Đã tạo lịch tập cơ bản (không dùng AI, không trừ lượt).", aiResponse);
+            }
             // AI sinh plan + lưu thành công → mới trừ credit
             aiUsageService.consume(userId, AiCreditCost.PLAN_GENERATE);
             return new NotificationResponse(true, "Workout plan generated successfully", aiResponse);
@@ -1441,19 +1482,28 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    // QA-08: không readOnly — giao dịch readOnly bỏ qua lệnh ghi trừ lượt sau khi AI trả lời
+    @Transactional
     public NotificationResponse chatWithCoach(Map<String, Object> chatRequest, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);
         log.info("AI Coach chat for user: {}", userId);
         try {
             String endpoint = aiServiceUrl + "/chat";
             chatRequest.put("user_id", userId.toString());
-            chatRequest.putIfAbsent("user_context", buildCoachContext(userId));
+            if (!chatRequest.containsKey("user_context")) {
+                chatRequest.put("user_context", buildCoachContext(userId));
+            }
 
             ResponseEntity<Map> response = restTemplate.postForEntity(endpoint, chatRequest, Map.class);
             Map<String, Object> aiResponse = response.getBody();
 
-            if (aiResponse != null && (Boolean) aiResponse.getOrDefault("success", false)) {
+            // QA-08: câu dự phòng khi LLM lỗi (fallback=true) hoặc trả lời rỗng thì không trừ lượt
+            Object reply = aiResponse != null ? aiResponse.get("response") : null;
+            boolean answered = aiResponse != null && Boolean.TRUE.equals(aiResponse.get("success"))
+                    && !Boolean.TRUE.equals(aiResponse.get("fallback"))
+                    && reply != null && !reply.toString().isBlank();
+            if (answered) {
+                aiUsageService.consume(userId, AiCreditCost.CHAT);
                 return new NotificationResponse(true, "Coach response received", aiResponse);
             } else {
                 return new NotificationResponse(false, "Coach is offline (AI Service error)");
@@ -1467,14 +1517,19 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     // ── v2.1: Natural Language Food Logging ──────────────────────────────────
     @Override
     public NotificationResponse logFoodNatural(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi đã lưu được bữa
         log.info("[v2.1] Natural language food log for user: {}", userId);
         try {
             body.put("user_id", userId.toString());
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/log-food-natural", body, Map.class);
             Map<String, Object> result = resp.getBody();
             if (result == null) return new NotificationResponse(false, "Empty response from AI service");
+            // QA-08: AI không bóc được món (không có kcal) thì không lưu bữa 0 kcal và không trừ lượt
+            if (naturalLogCalories(result) <= 0) {
+                return new NotificationResponse(false, "AI chưa nhận ra món trong câu này. Bạn ghi rõ tên món và lượng giúp mình nhé.");
+            }
             DailyNutritionLog savedLog = saveNaturalFoodLog(userId, body, result);
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             result.put("nutritionLogId", savedLog.getId());
             result.put("persisted", true);
             return new NotificationResponse(true, "Food log parsed successfully", result);
@@ -1487,14 +1542,16 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     // ── Gợi ý món ăn từ nguyên liệu ──────────────────────────────────────────
     @Override
     public NotificationResponse suggestDishesFromIngredients(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi thành công
         log.info("Suggest dishes for user: {}", userId);
         try {
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/suggest-dishes", body, Map.class);
             Map<String, Object> result = resp.getBody();
-            if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+            // QA-08: ai-service nuốt lỗi LLM và trả danh sách rỗng → coi là thất bại, không trừ lượt
+            if (result == null || !Boolean.TRUE.equals(result.get("success")) || isEmptyList(result.get("dishes"))) {
                 return new NotificationResponse(false, "AI chưa gợi ý được món, thử lại nhé");
             }
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             return new NotificationResponse(true, "Gợi ý món thành công", result);
         } catch (Exception e) {
             log.error("suggestDishes error", e);
@@ -1504,14 +1561,15 @@ public class AIGatewayServiceImpl implements AIGatewayService {
 
     @Override
     public NotificationResponse suggestShoppingList(Map<String, Object> body, Long userId) {
-        aiUsageService.ensureAndConsume(userId, AiCreditCost.CHAT);
+        aiUsageService.ensureQuota(userId, AiCreditCost.CHAT);   // QA-08: trừ khi thành công
         log.info("Suggest shopping for user: {}", userId);
         try {
             ResponseEntity<Map> resp = restTemplate.postForEntity(aiServiceUrl + "/suggest-shopping", body, Map.class);
             Map<String, Object> result = resp.getBody();
-            if (result == null || !Boolean.TRUE.equals(result.get("success"))) {
+            if (result == null || !Boolean.TRUE.equals(result.get("success")) || isEmptyList(result.get("items"))) {
                 return new NotificationResponse(false, "AI chưa gợi ý được, thử lại nhé");
             }
+            aiUsageService.consume(userId, AiCreditCost.CHAT);
             return new NotificationResponse(true, "Gợi ý mua sắm thành công", result);
         } catch (Exception e) {
             log.error("suggestShopping error", e);
@@ -1576,6 +1634,19 @@ public class AIGatewayServiceImpl implements AIGatewayService {
     }
 
     @SuppressWarnings("unchecked")
+    private static boolean isEmptyList(Object value) {
+        return !(value instanceof java.util.Collection<?> c) || c.isEmpty();
+    }
+
+    /** kcal của kết quả /log-food-natural (total.calories hoặc total_calories), 0 nếu không có. */
+    @SuppressWarnings("unchecked")
+    private double naturalLogCalories(Map<String, Object> parsed) {
+        Object total = parsed.get("total");
+        Object kcal = total instanceof Map<?, ?> t ? ((Map<String, Object>) t).get("calories") : null;
+        if (kcal == null) kcal = parsed.get("total_calories");
+        return toDouble(kcal, 0.0);
+    }
+
     private DailyNutritionLog saveNaturalFoodLog(Long userId, Map<String, Object> request, Map<String, Object> parsed) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalStateException("User not found: " + userId));
@@ -1600,6 +1671,7 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                 .carbs(toBigDecimal(total.getOrDefault("carb_g", total.getOrDefault("carbs", 0))))
                 .fat(toBigDecimal(total.getOrDefault("fat_g", total.getOrDefault("fat", 0))))
                 .cost(0)
+                .source(com.example.fitchallenge.service.ManualNutritionLogService.SOURCE_AI_TEXT)
                 .build();
 
         return dailyNutritionLogRepository.save(logRow);
@@ -1623,7 +1695,14 @@ public class AIGatewayServiceImpl implements AIGatewayService {
         Map<String, Object> profileMap = new LinkedHashMap<>();
         bodyProfileRepository.findByUser_Id(userId).ifPresent(profile -> {
             profileMap.put("weight", profile.getWeight());
-            profileMap.put("goal", profile.getGoal());
+            // STD-01 (H1): nhóm cần thận trọng → mục tiêu gửi AI là giữ cân, calo là mức
+            // giữ cân của NutritionTargets (không gửi TDEE thô kèm "Weight Loss").
+            boolean caution = com.example.fitchallenge.utils.NutritionTargets.needsMedicalCaution(profile);
+            profileMap.put("goal", caution ? "maintenance" : profile.getGoal());
+            profileMap.put("medical_caution", caution);
+            if (caution) {
+                profileMap.put("medical_caution_note", "Người dùng dưới 18 tuổi, đang mang thai/cho con bú hoặc có bệnh mạn tính: không đề xuất giảm/tăng calo, khuyên hỏi bác sĩ.");
+            }
             profileMap.put("fitness_level", profile.getExperienceLevel());
             profileMap.put("recommended_calories", profile.getRecommendedCalories());
         });
@@ -1652,9 +1731,12 @@ public class AIGatewayServiceImpl implements AIGatewayService {
                             userId,
                             training.getTrainingPlan().getTpId());
                     context.put("training_summary", summarizeDailyTrainingLogs(recentLogs));
+                    // DATA-11: mỗi lần tập là 1 bản ghi theo ngày → lấy buổi gần nhất theo ngày tập
                     context.put("recent_training_logs", recentLogs.stream()
-                            .sorted(Comparator.comparing(DailyTrainingLog::getDayNumber,
-                                    Comparator.nullsLast(Integer::compareTo)).reversed())
+                            .sorted(Comparator.comparing(DailyTrainingLog::getTrainingDate,
+                                            Comparator.nullsLast(Comparator.<java.time.LocalDate>reverseOrder()))
+                                    .thenComparing(DailyTrainingLog::getDayNumber,
+                                            Comparator.nullsLast(Comparator.<Integer>reverseOrder())))
                             .limit(12)
                             .map(logRow -> {
                                 Map<String, Object> row = new LinkedHashMap<>();

@@ -366,7 +366,7 @@ export default function Landing() {
             <div className="spotlight" />
             {/* subtle dot grid */}
             <div className="absolute inset-0 pointer-events-none"
-              style={{backgroundImage: 'radial-gradient(circle, rgba(204,255,0,0.07) 1px, transparent 1px)', backgroundSize: '28px 28px'}} />
+              style={{backgroundImage: 'radial-gradient(circle, rgba(212,255,0,0.07) 1px, transparent 1px)', backgroundSize: '28px 28px'}} />
 
             <div className="relative z-10 mb-6">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] border border-white/[0.12] px-3 py-1 mb-4">

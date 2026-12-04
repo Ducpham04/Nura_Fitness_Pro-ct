@@ -3,6 +3,57 @@ import { apiClient } from './apiClient';
 import { API_ENDPOINTS } from '../config/api';
 import type { ApiResponse } from '../types';
 
+/**
+ * Lỗi khi lưu hồ sơ. Backend `/user/profile/body` và `/user/health-profile`
+ * trả HTTP 200 kèm `{ success: false, message }` khi lỗi, nên phải kiểm tra cả
+ * `response.success` (HTTP) lẫn `success` trong body.
+ */
+export class ProfileSaveError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ProfileSaveError';
+  }
+}
+
+/** Body chung của NotificationResponse phía backend. */
+interface SaveEnvelope {
+  success?: boolean;
+  message?: string;
+  data?: unknown;
+}
+
+function profileSaveErrorMessage(response: ApiResponse<SaveEnvelope>): string {
+  const err = response.error;
+  if (err?.code === 'NETWORK_ERROR') return 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.';
+  if (err?.code === 'SESSION_EXPIRED') return err.message;
+  const status = Number(/^HTTP_(\d{3})$/.exec(err?.code ?? '')?.[1]);
+  if (status >= 500) return 'Máy chủ đang gặp sự cố, chưa lưu được hồ sơ. Vui lòng thử lại.';
+  // Câu tiếng Việt từ backend thì giữ; câu kỹ thuật ("Error: ...", lỗi SQL,
+  // câu tiếng Anh) thì thay, tránh lộ chi tiết nội bộ.
+  const msg = (err?.message ?? response.data?.message ?? '').trim();
+  if (msg && /[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(msg) && !/^error\b|exception|sql/i.test(msg)) return msg;
+  if (status === 400) return 'Thông tin hồ sơ chưa hợp lệ, vui lòng kiểm tra lại.';
+  return 'Chưa lưu được hồ sơ. Vui lòng thử lại.';
+}
+
+/**
+ * Ném ProfileSaveError trừ khi backend xác nhận rõ `success: true`. HTTP 200
+ * không phải JSON (proxy/SPA trả index.html) cũng tính là chưa lưu được.
+ */
+function ensureSaved(response: ApiResponse<SaveEnvelope>): SaveEnvelope | undefined {
+  const body = response.data;
+  if (!response.success || body?.success !== true) {
+    throw new ProfileSaveError(profileSaveErrorMessage(response));
+  }
+  return body;
+}
+
+/** Kết quả tải hồ sơ cơ thể: có hồ sơ / chưa có (API trả lời thành công) / lỗi tải. */
+export type BodyProfileLoadResult =
+  | { status: 'ok'; profile: UserBodyProfile }
+  | { status: 'empty' }
+  | { status: 'error' };
+
 export interface UserStats {
   totalWorkouts: number;
   completedChallenges: number;
@@ -23,6 +74,11 @@ export interface UserBodyProfile {
   experienceLevel: string;
   goal: string;
   injuryNotes: string;
+  /** STD-01 (H1): tự khai ở onboarding. */
+  pregnantOrBreastfeeding?: boolean;
+  chronicCondition?: boolean;
+  /** Do backend tính: dưới 18 tuổi / mang thai, cho con bú / bệnh mạn tính → chỉ giữ cân. */
+  medicalCaution?: boolean;
 }
 
 export interface BodyMetricPoint {
@@ -41,6 +97,8 @@ export interface DashboardData {
     currentExp: number;
     nextLevelExp: number;
     streakDays: number;
+    /** Số ngày (giờ VN) có tập xong, ghi bữa hoặc hoàn thành thử thách — QA-25 */
+    totalActiveDays?: number;
   };
   stats: {
     caloriesConsumed: number;
@@ -164,6 +222,8 @@ interface TrainingLogItem {
   status: string;
   exerciseId?: number;
   exerciseName?: string;
+  /** QA-24: tên tiếng Việt của bài tập (null nếu chưa có) */
+  exerciseNameVi?: string | null;
   exerciseType?: string;
   challengeName?: string;
   challengeTitle?: string;
@@ -256,10 +316,71 @@ class UserService {
     return { ok: res.success, message: res.success ? (body?.message || 'Đã vô hiệu hoá tài khoản') : res.error?.message };
   };
 
+  /**
+   * DEC-02b: xoá vĩnh viễn tài khoản và dữ liệu cá nhân. `confirmation` là "XOÁ" hoặc email tài khoản.
+   * 400 trả `message` của máy chủ (VD: xác nhận sai, tài khoản quản trị). Trả { ok, message }.
+   */
+  eraseMyAccount = async (confirmation: string): Promise<{ ok: boolean; message?: string }> => {
+    const res = await apiClient.post<{ success?: boolean; message?: string }>('/user/account/erase', { confirmation });
+    if (res.success) return { ok: true, message: res.data?.message || 'Đã xoá vĩnh viễn tài khoản' };
+    const code = res.error?.code ?? '';
+    // Chỉ hiện nguyên văn câu của máy chủ cho 400 (xác nhận sai, tài khoản quản trị) và hết phiên;
+    // mất mạng/403/404/5xx thì câu tiếng Việt chung để không lộ chữ tiếng Anh.
+    if ((code === 'HTTP_400' || code === 'SESSION_EXPIRED') && res.error?.message) {
+      return { ok: false, message: res.error.message };
+    }
+    return { ok: false, message: 'Chưa xoá được tài khoản do lỗi mạng hoặc máy chủ. Hãy thử lại sau.' };
+  };
+
 
   postBodyProfile = async (bodyProfile: UserBodyProfile): Promise<UserBodyProfile | null> => {
     const response = await apiClient.post<UserBodyProfile>(API_ENDPOINTS.USER.BODY_PROFILE, bodyProfile);
     return response.success ? response.data || null : null;
+  };
+
+  /**
+   * Lưu hồ sơ cơ thể và ném ProfileSaveError khi thất bại (khác postBodyProfile
+   * vốn trả null). Dùng cho luồng cần báo lỗi thật: onboarding, sửa hồ sơ.
+   * Chỉ gửi trường có giá trị — không gửi 0 thay cho số đo chưa có.
+   */
+  saveBodyProfile = async (payload: Partial<UserBodyProfile> & { activityLevel?: string; targetBudgetPerDay?: number }): Promise<SaveEnvelope | undefined> => {
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.USER.BODY_PROFILE, payload);
+    return ensureSaved(response);
+  };
+
+  /** Lưu hồ sơ sức khoẻ, ném ProfileSaveError khi thất bại. */
+  saveHealthProfile = async (payload: Record<string, unknown>): Promise<SaveEnvelope | undefined> => {
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.HEALTH.PROFILE, payload);
+    return ensureSaved(response);
+  };
+
+  /**
+   * Tải hồ sơ cơ thể và phân biệt rõ "chưa có hồ sơ" với "không tải được".
+   * Backend trả HTTP 200 + `{success:false, message:"Body profile not found"}` khi
+   * người dùng chưa onboarding, và cũng HTTP 200 + `{success:false, message:"Error…"}`
+   * khi lỗi phía máy chủ — chỉ trường hợp đầu (hoặc HTTP 404) mới là `empty`.
+   * Lỗi mạng, 5xx, timeout, phản hồi lạ → `error`, để màn hình không đẩy người
+   * dùng cũ về onboarding và ghi đè hồ sơ thật (QA-02).
+   */
+  loadBodyProfile = async (): Promise<BodyProfileLoadResult> => {
+    const response = await apiClient.get<unknown>(API_ENDPOINTS.USER.BODY_PROFILE);
+    if (!response.success) {
+      if (response.error?.code === 'HTTP_404') return { status: 'empty' };
+      return { status: 'error' };
+    }
+    const body = response.data;
+    if (!body || typeof body !== 'object') return { status: 'error' };
+    const env = body as { success?: unknown; message?: unknown; data?: unknown };
+    if (env.success === false) {
+      const msg = typeof env.message === 'string' ? env.message : '';
+      return msg.trim().toLowerCase() === 'body profile not found' ? { status: 'empty' } : { status: 'error' };
+    }
+    const profile = env.success === true ? env.data : body;
+    if (!profile || typeof profile !== 'object') {
+      // success:true mà không có data: API đã trả lời thành công → coi là chưa có hồ sơ.
+      return env.success === true ? { status: 'empty' } : { status: 'error' };
+    }
+    return { status: 'ok', profile: profile as UserBodyProfile };
   };
 
   getBodyProfile = async (): Promise<UserBodyProfile | null> => {
@@ -287,8 +408,9 @@ class UserService {
 
   updateBudgetLimit = async (_userId: number, limit: number): Promise<boolean> => {
     // Persist budget limit in the user's body profile
-    const response = await apiClient.post<any>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
-    return response.success;
+    const response = await apiClient.post<SaveEnvelope>(API_ENDPOINTS.USER.BODY_PROFILE, { targetBudgetPerDay: limit });
+    // Backend trả HTTP 200 + { success: false } khi lỗi → kiểm tra cả body
+    return response.success && response.data?.success === true;
   };
 
   postInventoryAdd = async (userId: number, payload: { foodName: string; quantityGrams: number; unit: string; expiryDate?: string; foodId?: number }): Promise<any | null> => {
@@ -377,7 +499,7 @@ class UserService {
               if (todayLogs.length > 0) {
                 return todayLogs.map((log: TrainingLogItem) => ({
                   id: log.dtlId,
-                  name: log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
+                  name: log.exerciseNameVi || log.exerciseName || log.challengeTitle || log.challengeName || log.challenge?.title || `Day ${log.dayNumber} Exercise`,
                   sets: log.setsCompleted
                     ? `${log.setsCompleted}x${log.repsCompleted || 0}`
                     : log.targetSets && log.targetReps
@@ -426,7 +548,7 @@ class UserService {
               completedWorkoutsToday: Number(data.stats?.completedWorkoutsToday ?? 0),
               scheduledWorkoutsToday: Number(data.stats?.scheduledWorkoutsToday ?? 0),
               workoutsThisWeek: Number(data.stats?.workoutsThisWeek ?? 0),
-              workoutsWeeklyGoal: Number(data.stats?.workoutsWeeklyGoal ?? 5),
+              workoutsWeeklyGoal: Number(data.stats?.workoutsWeeklyGoal ?? 0), // 0 = chưa có lịch tập (QA-30)
               activePlanProgress: Number(data.stats?.activePlanProgress ?? 0),
             },
             todayWorkouts: (Array.isArray(data.todayWorkouts) ? data.todayWorkouts : []).map((w: any) => ({

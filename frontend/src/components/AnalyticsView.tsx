@@ -69,7 +69,7 @@ function AnalyticsView({ userName }: Props) {
                   {/* Target line */}
                   <div className="relative w-full flex flex-col items-center">
                     <div className="w-full rounded-t-lg transition-all duration-700"
-                      style={{ height: `${(d.cal / maxCal) * 100}px`, background: i === 5 ? '#CCFF00' : 'rgba(204,255,0,0.3)' }} />
+                      style={{ height: `${(d.cal / maxCal) * 100}px`, background: i === 5 ? '#D4FF00' : 'rgba(212,255,0,0.3)' }} />
                   </div>
                 </div>
                 <div className="text-neutral-400 text-xs font-grotesk">{d.day}</div>
@@ -84,7 +84,7 @@ function AnalyticsView({ userName }: Props) {
           <h3 className="font-grotesk font-bold text-white">Monthly Goals</h3>
           <div className="flex flex-col gap-4">
             {[
-              { label: 'Workouts', progress: 75, current: '18/24', color: '#CCFF00' },
+              { label: 'Workouts', progress: 75, current: '18/24', color: '#D4FF00' },
               { label: 'Calorie Goal', progress: 82, current: '82%', color: '#007AFF' },
               { label: 'Budget', progress: 91, current: '91%', color: '#30D158' },
             ].map(({ label, progress, current, color }) => (
@@ -113,8 +113,8 @@ function AnalyticsView({ userName }: Props) {
           <svg viewBox={`0 0 ${monthWeight.length * 50} 80`} className="w-full h-full" preserveAspectRatio="none">
             <defs>
               <linearGradient id="weightGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#CCFF00" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#CCFF00" stopOpacity="0" />
+                <stop offset="0%" stopColor="#D4FF00" stopOpacity="0.3" />
+                <stop offset="100%" stopColor="#D4FF00" stopOpacity="0" />
               </linearGradient>
             </defs>
             {/* Area */}
@@ -129,11 +129,11 @@ function AnalyticsView({ userName }: Props) {
             {/* Line */}
             <polyline
               points={monthWeight.map((w, i) => `${i * 50},${80 - ((w - 70) / 2.4) * 80}`).join(' ')}
-              fill="none" stroke="#CCFF00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+              fill="none" stroke="#D4FF00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
             />
             {/* Dots */}
             {monthWeight.map((w, i) => (
-              <circle key={i} cx={i * 50} cy={80 - ((w - 70) / 2.4) * 80} r="4" fill="#CCFF00" />
+              <circle key={i} cx={i * 50} cy={80 - ((w - 70) / 2.4) * 80} r="4" fill="#D4FF00" />
             ))}
           </svg>
           <div className="absolute bottom-0 left-0 right-0 flex justify-between px-0">

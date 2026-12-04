@@ -10,6 +10,7 @@ import {
 import ProgressRing from './ProgressRing';
 import { userService, type BodyMetricPoint } from '../services/userService';
 import { trainingService } from '../services/trainingService';
+import { minGoalWeightKg } from '../lib/bodyMetrics';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -156,7 +157,11 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
 
   const data = useMemo(() => {
     const primaryGoal = (profile?.primaryGoal ?? '').toLowerCase();
-    const goalWeight = Number(profile?.goalWeightKg ?? 0) || calcGoalWeight(profile) || null;
+    const rawGoalWeight = Number(profile?.goalWeightKg ?? 0) || calcGoalWeight(profile) || null;
+    // STD-01 (H3): không bao giờ vẽ/đề xuất mục tiêu có BMI < 18,5 (kể cả số cũ đã lưu
+    // hoặc số suy từ % mỡ ước tính quá cao).
+    const minGoal = minGoalWeightKg(Number(profile?.heightCm ?? profile?.height ?? 0));
+    const goalWeight = rawGoalWeight && minGoal ? Math.max(rawGoalWeight, minGoal) : rawGoalWeight;
     const plannedPerWeek = Number(activePlan?.workoutsPerWeek ?? 0);
     const today = new Date().toISOString().split('T')[0];
 
@@ -355,7 +360,7 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
                   progress={data.weekPct}
                   size={72}
                   strokeWidth={6}
-                  color={data.weekPct >= 80 ? '#CCFF00' : data.weekPct >= 60 ? '#FACC15' : '#FB923C'}
+                  color={data.weekPct >= 80 ? '#D4FF00' : data.weekPct >= 60 ? '#FACC15' : '#FB923C'}
                 />
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span className="font-grotesk font-bold text-white text-sm leading-none">{data.doneThisWeek}</span>
@@ -399,7 +404,7 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
                     style={{
                       height: `${Math.max(4, (pct / 100) * 52)}px`,
                       background: i === 3
-                        ? (pct >= 80 ? '#CCFF00' : pct >= 60 ? '#FACC15' : '#FB923C')
+                        ? (pct >= 80 ? '#D4FF00' : pct >= 60 ? '#FACC15' : '#FB923C')
                         : 'rgba(255,255,255,0.12)',
                     }} />
                   <span className="text-neutral-600 text-[10px]">{label}</span>
@@ -435,8 +440,8 @@ export default function GoalTimelineChart({ userId }: { userId: number }) {
                     domain={data.isWeightGoal ? ['dataMin - 1', 'dataMax + 1'] : [0, 'auto']} />
                   <Tooltip content={<ChartTip unit={data.goalUnit} />} cursor={{ stroke: 'rgba(255,255,255,0.06)' }} />
                   {data.isWeightGoal && data.goalWeight && (
-                    <ReferenceLine y={data.goalWeight} stroke="#CCFF00" strokeDasharray="5 3" strokeWidth={1.5}
-                      label={{ value: `${data.goalWeight}kg`, position: 'insideTopRight', fill: '#CCFF00', fontSize: 10 }} />
+                    <ReferenceLine y={data.goalWeight} stroke="#D4FF00" strokeDasharray="5 3" strokeWidth={1.5}
+                      label={{ value: `${data.goalWeight}kg`, position: 'insideTopRight', fill: '#D4FF00', fontSize: 10 }} />
                   )}
                   <Area type="monotone" dataKey="value"
                     stroke={data.goalChartColor} strokeWidth={2} fill="url(#goalGrad)"

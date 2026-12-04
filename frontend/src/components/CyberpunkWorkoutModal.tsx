@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { friendlyError } from '../lib/friendlyError';
 import { Zap, X, Dumbbell, Timer, Activity, CalendarDays, Target, Check, ChevronDown } from 'lucide-react';
 import { useAuthContext } from '../context/AuthContext';
 import { trainingService } from '../services/trainingService';
@@ -99,7 +100,7 @@ export default function CyberpunkWorkoutModal({ onClose, onSuccess, onQuotaExcee
         // sẽ bị nuốt (modal đóng như thành công nhưng lịch tập không đổi).
         const notif = response.data as any;
         if (notif && typeof notif.success === 'boolean' && !notif.success) {
-          setError(notif.message || 'Tạo kế hoạch tập thất bại');
+          setError(friendlyError(notif.message, 'Chưa tạo được kế hoạch tập. Bạn thử lại sau ít phút nhé.'));
           return;
         }
         trackEvent('PlanGenerated', { type: 'workout' }); // activation aha-moment
@@ -110,10 +111,10 @@ export default function CyberpunkWorkoutModal({ onClose, onSuccess, onQuotaExcee
           onQuotaExceeded?.();
           return;
         }
-        setError(response.error?.message || 'Tạo kế hoạch tập thất bại');
+        setError(friendlyError(response.error?.message, 'Chưa tạo được kế hoạch tập. Bạn thử lại sau ít phút nhé.'));
       }
     } catch (err: any) {
-      setError(err.message || 'An error occurred');
+      setError(friendlyError(err?.message, 'Chưa tạo được kế hoạch tập. Bạn thử lại sau ít phút nhé.'));
     } finally {
       setLoading(false);
     }
