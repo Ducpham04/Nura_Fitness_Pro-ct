@@ -140,7 +140,7 @@ export default function HomePage() {
     caloriesBurned: 0,
     // ── Tập luyện (thiếu trong default trước đây → render undefined/NaN khi data.stats null) ──
     completedWorkoutsToday: 0, scheduledWorkoutsToday: 0,
-    workoutsThisWeek: 0, workoutsWeeklyGoal: 5,
+    workoutsThisWeek: 0, workoutsWeeklyGoal: 0,
     activePlanProgress: 0,
   };
 
@@ -170,12 +170,16 @@ export default function HomePage() {
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'Chào buổi sáng' : hour < 14 ? 'Chào buổi trưa' : hour < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
 
-  const weeklyWorkoutPct = pct(stats.workoutsThisWeek, stats.workoutsWeeklyGoal || 6);
+  // QA-30: mục tiêu buổi/tuần lấy từ kế hoạch; 0 = chưa có lịch tập → không bịa mẫu số, không tính vào điểm.
+  const hasWeeklyWorkoutGoal = stats.workoutsWeeklyGoal > 0;
+  const weeklyWorkoutPct = hasWeeklyWorkoutGoal ? pct(stats.workoutsThisWeek, stats.workoutsWeeklyGoal) : 0;
   const proteinPct = pct(stats.proteinConsumed, stats.proteinGoal);
   const carbsPct = pct(stats.carbsConsumed, stats.carbsGoal);
   const fatPct = pct(stats.fatConsumed, stats.fatGoal);
   const calorieIntakePct = pct(stats.caloriesConsumed, stats.caloriesGoal);
-  const healthScore = Math.min(98, Math.round((weeklyWorkoutPct + proteinPct + calorieIntakePct) / 3));
+  const healthScore = Math.min(98, hasWeeklyWorkoutGoal
+    ? Math.round((weeklyWorkoutPct + proteinPct + calorieIntakePct) / 3)
+    : Math.round((proteinPct + calorieIntakePct) / 2));
   const healthLabel = healthScore >= 80 ? 'Rất tốt' : healthScore >= 60 ? 'Khá' : healthScore >= 40 ? 'Trung bình' : 'Cần cải thiện';
 
   // ── Dữ liệu tuần THẬT từ backend ──
@@ -646,7 +650,7 @@ export default function HomePage() {
               <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-600"><Dumbbell className="h-[18px] w-[18px]" /></div>
               <div className="min-w-0">
                 <p className="truncate text-[11px] font-semibold text-slate-500">Buổi tập / tuần</p>
-                <p className="font-grotesk text-lg font-black leading-tight text-slate-950">{stats.workoutsThisWeek}<span className="text-sm text-slate-400">/{stats.workoutsWeeklyGoal || 5}</span></p>
+                <p className="font-grotesk text-lg font-black leading-tight text-slate-950">{stats.workoutsThisWeek}<span className="text-sm text-slate-400">{hasWeeklyWorkoutGoal ? `/${stats.workoutsWeeklyGoal}` : ' · chưa có lịch'}</span></p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">

@@ -23,6 +23,9 @@ public interface PersonalizedPlanDetailRepository extends JpaRepository<Personal
     List<PersonalizedPlanDetail> findByUser_IdAndDayNumber(Long userId, Integer dayNumber);
 
     List<PersonalizedPlanDetail> findByUser_IdAndUtIdAndDayNumberOrderByIdAsc(Long userId, Long utId, Integer dayNumber);
+
+    /** Mọi bài của một kế hoạch tập (QA-30: tính mục tiêu tuần từ kế hoạch thật). */
+    List<PersonalizedPlanDetail> findByUser_IdAndUtId(Long userId, Long utId);
     
     /**
      * Tìm bài tập cá nhân hóa cho hôm nay (theo day number)

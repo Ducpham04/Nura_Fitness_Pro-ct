@@ -101,7 +101,7 @@ export default function DailyGoals({
 
   const goals = [
     { key: 'workout', label: 'Tập luyện', pct: workoutPct, color: '#D4FF00', icon: Dumbbell,
-      sub: scheduledWorkoutsToday > 0 ? `${completedWorkoutsToday}/${scheduledWorkoutsToday} bài` : `${workoutsThisWeek}/${workoutsWeeklyGoal} buổi tuần`,
+      sub: scheduledWorkoutsToday > 0 ? `${completedWorkoutsToday}/${scheduledWorkoutsToday} bài` : workoutsWeeklyGoal > 0 ? `${workoutsThisWeek}/${workoutsWeeklyGoal} buổi tuần` : 'Chưa có lịch tập',
       to: '/dashboard/workout' },
     { key: 'nutrition', label: 'Dinh dưỡng', pct: nutritionPct, color: '#fb923c', icon: Flame,
       sub: `${Math.round(caloriesConsumed)}/${Math.round(caloriesGoal)} kcal`, to: '/dashboard/diet' },

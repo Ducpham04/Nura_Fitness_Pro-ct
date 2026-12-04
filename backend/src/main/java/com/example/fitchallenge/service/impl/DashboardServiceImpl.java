@@ -43,6 +43,7 @@ public class DashboardServiceImpl implements DashboardService {
     private final PersonalizedPlanDetailRepository personalizedPlanDetailRepository;
     private final PersonalizedMealDetailRepository personalizedMealDetailRepository;
     private final com.example.fitchallenge.service.ActivityDaysService activityDaysService;
+    private final com.example.fitchallenge.repository.UserTrainingSessionRepository userTrainingSessionRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -541,7 +542,10 @@ public class DashboardServiceImpl implements DashboardService {
         int scheduledToday = 0;
         int activePlanProgress = 0;
         int workoutsThisWeek = 0;
-        int weeklyGoal = 5; // default
+        // Chưa có kế hoạch → 0 = không đặt mục tiêu buổi/tuần (QA-27, không ghi cứng 5)
+        int weeklyGoal = 0;
+        com.example.fitchallenge.service.WeeklyPlanTargets.Result weekPlan =
+                com.example.fitchallenge.service.WeeklyPlanTargets.EMPTY;
 
         if (activeTraining.isPresent()) {
             UserTraining ut = activeTraining.get();
@@ -603,8 +607,20 @@ public class DashboardServiceImpl implements DashboardService {
                     .distinct()
                     .count();
 
-            // Weekly goal — 5 buổi/tuần mặc định (TrainingPlan không có field này)
-            weeklyGoal = 5;
+            // QA-27/QA-30: mục tiêu tuần lấy từ chính kế hoạch đang chạy (số ngày có bài + tổng kcal dự kiến
+            // trong cùng cửa sổ 7 ngày), không còn ghi cứng 5 buổi / 3.000 kcal.
+            List<com.example.fitchallenge.service.WeeklyPlanTargets.PlannedExercise> planned =
+                    personalizedPlanDetailRepository.findByUser_IdAndUtId(userId, ut.getUtId()).stream()
+                            .map(p -> new com.example.fitchallenge.service.WeeklyPlanTargets.PlannedExercise(
+                                    p.getDayNumber(), p.getEstimatedCalories()))
+                            .collect(Collectors.toList());
+            int sessionMaxDay = userTrainingSessionRepository.findByUtIdOrderByDayNumberAsc(ut.getUtId()).stream()
+                    .map(com.example.fitchallenge.Entity.UserTrainingSession::getDayNumber)
+                    .filter(java.util.Objects::nonNull)
+                    .mapToInt(Integer::intValue).max().orElse(0);
+            weekPlan = com.example.fitchallenge.service.WeeklyPlanTargets.compute(
+                    ut.getStartDate(), planned, sessionMaxDay, today);
+            weeklyGoal = weekPlan.sessions();
         }
 
         // ── 5. Budget ─────────────────────────────────────────────────────
@@ -715,8 +731,10 @@ public class DashboardServiceImpl implements DashboardService {
             aiSuggestion = "Hôm nay là ngày tuyệt vời để bắt đầu! Hãy hoàn thành ít nhất 1 bài tập để giữ streak nhé.";
         } else if (caloriesConsumed.compareTo(BigDecimal.valueOf(500)) < 0) {
             aiSuggestion = "Bạn chưa ăn đủ hôm nay. Đảm bảo đủ năng lượng trước khi tập để đạt hiệu quả tốt nhất!";
-        } else {
+        } else if (weeklyGoal > 0) {
             aiSuggestion = "Bạn đang làm rất tốt tuần này! Tiếp tục duy trì nhé — mục tiêu " + weeklyGoal + " buổi/tuần là hoàn toàn trong tầm tay.";
+        } else {
+            aiSuggestion = "Bạn đang làm rất tốt tuần này! Tiếp tục duy trì nhé.";
         }
 
         // ── 9. Xu hướng calo đốt 7 ngày gần nhất ─────────────────────────
@@ -809,20 +827,26 @@ public class DashboardServiceImpl implements DashboardService {
         }
 
         // ── 12. Mục tiêu tuần này + tiến độ thật ─────────────────────────
+        // QA-30: mục tiêu buổi tập + kcal đốt chỉ có khi có kế hoạch, lấy số từ kế hoạch (WeeklyPlanTargets).
         int mainMealsGoal = mealGoalPerType * 3;
-        List<DashboardDTO.WeeklyGoal> weeklyGoals = List.of(
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Hoàn thành " + weeklyGoal + " buổi tập")
-                        .progress(workoutsThisWeek + "/" + weeklyGoal)
-                        .done(weeklyGoal > 0 && workoutsThisWeek >= weeklyGoal).build(),
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Ghi đủ bữa ăn trong tuần")
-                        .progress(mealsTotal + "/" + mainMealsGoal)
-                        .done(mealsTotal >= mainMealsGoal).build(),
-                DashboardDTO.WeeklyGoal.builder()
-                        .label("Đốt " + formatVi(3000) + " kcal")
-                        .progress(formatVi(weekBurned) + "/" + formatVi(3000))
-                        .done(weekBurned >= 3000).build());
+        List<DashboardDTO.WeeklyGoal> weeklyGoals = new ArrayList<>();
+        if (weeklyGoal > 0) {
+            weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                    .label("Hoàn thành " + weeklyGoal + " buổi tập")
+                    .progress(workoutsThisWeek + "/" + weeklyGoal)
+                    .done(workoutsThisWeek >= weeklyGoal).build());
+        }
+        weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                .label("Ghi đủ bữa ăn trong tuần")
+                .progress(mealsTotal + "/" + mainMealsGoal)
+                .done(mealsTotal >= mainMealsGoal).build());
+        int weekBurnTarget = weekPlan.kcal();
+        if (weekBurnTarget > 0) {
+            weeklyGoals.add(DashboardDTO.WeeklyGoal.builder()
+                    .label("Đốt " + formatVi(weekBurnTarget) + " kcal theo lịch tập")
+                    .progress(formatVi(weekBurned) + "/" + formatVi(weekBurnTarget))
+                    .done(weekBurned >= weekBurnTarget).build());
+        }
 
         return DashboardDTO.CustomerDashboardResponse.builder()
                 .user(userSummary)

@@ -548,7 +548,7 @@ class UserService {
               completedWorkoutsToday: Number(data.stats?.completedWorkoutsToday ?? 0),
               scheduledWorkoutsToday: Number(data.stats?.scheduledWorkoutsToday ?? 0),
               workoutsThisWeek: Number(data.stats?.workoutsThisWeek ?? 0),
-              workoutsWeeklyGoal: Number(data.stats?.workoutsWeeklyGoal ?? 5),
+              workoutsWeeklyGoal: Number(data.stats?.workoutsWeeklyGoal ?? 0), // 0 = chưa có lịch tập (QA-30)
               activePlanProgress: Number(data.stats?.activePlanProgress ?? 0),
             },
             todayWorkouts: (Array.isArray(data.todayWorkouts) ? data.todayWorkouts : []).map((w: any) => ({
